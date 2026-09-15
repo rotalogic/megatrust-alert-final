@@ -1,0 +1,1060 @@
+import React, { useState } from 'react';
+import { 
+  Settings, 
+  MapPin, 
+  Bell, 
+  Volume2, 
+  Smartphone, 
+  Users, 
+  Shield, 
+  Save, 
+  RotateCcw, 
+  Check, 
+  Plus, 
+  Trash2, 
+  Sliders,
+  Send,
+  Crosshair,
+  Clock,
+  Radio,
+  ExternalLink,
+  ShieldCheck,
+  AlertTriangle,
+  History,
+  Play,
+  Square,
+  Upload,
+  Music,
+  Volume1,
+  VolumeX
+} from 'lucide-react';
+import { AppSettings, EmergencyContact, UserLocation, SosDispatchRecord, SeismicNetworkStatus } from '../types';
+import { defaultSettings } from '../data/mockData';
+import { buildSosMessage, formatTimeLeft, getStoredSosLogs } from '../utils/deadManSwitch';
+import { sirenPlayer, AlarmToneType } from '../utils/audio';
+
+interface PengaturanViewProps {
+  userLocation: UserLocation;
+  onOpenLocationModal: () => void;
+  onUseRealGps: () => void;
+  contacts: EmergencyContact[];
+  onUpdateContacts: (contacts: EmergencyContact[]) => void;
+  deadManStatus: 'idle' | 'counting' | 'safe' | 'dispatched';
+  deadManSecondsLeft: number;
+  deadManDuration: number;
+  onChangeDeadManDuration: (seconds: number) => void;
+  onStartDeadManCountdown: (seconds?: number) => void;
+  onConfirmSafe: () => void;
+  onTestDispatchSos: () => void;
+  autoAlarmEnabled: boolean;
+  onToggleAutoAlarm: (enabled: boolean) => void;
+  onSimulateIncomingAlert: (source: 'BMKG' | 'USGS') => void;
+  networkStatuses?: Record<'BMKG' | 'USGS' | 'EMSC', SeismicNetworkStatus>;
+  onSyncRealFeeds?: (sources?: { bmkg: boolean; usgs: boolean; emsc: boolean }) => void;
+  isSyncingFeeds?: boolean;
+}
+
+export const PengaturanView: React.FC<PengaturanViewProps> = ({
+  userLocation,
+  onOpenLocationModal,
+  onUseRealGps,
+  contacts,
+  onUpdateContacts,
+  deadManStatus,
+  deadManSecondsLeft,
+  deadManDuration,
+  onChangeDeadManDuration,
+  onStartDeadManCountdown,
+  onConfirmSafe,
+  onTestDispatchSos,
+  autoAlarmEnabled,
+  onToggleAutoAlarm,
+  onSimulateIncomingAlert,
+  networkStatuses,
+  onSyncRealFeeds,
+  isSyncingFeeds = false,
+}) => {
+  const [settings, setSettings] = useState<AppSettings>(defaultSettings);
+  const [showAddContact, setShowAddContact] = useState(false);
+  const [newContactName, setNewContactName] = useState('');
+  const [newContactPhone, setNewContactPhone] = useState('');
+  const [newContactRelation, setNewContactRelation] = useState('');
+  const [saveSuccessToast, setSaveSuccessToast] = useState(false);
+  const [testNotificationSent, setTestNotificationSent] = useState(false);
+  const [sosLogs, setSosLogs] = useState<SosDispatchRecord[]>(() => getStoredSosLogs());
+
+  // Alarm Sound & Siren Settings State
+  const [activeTone, setActiveTone] = useState<AlarmToneType>(() => sirenPlayer.getTone());
+  const [alarmVolume, setAlarmVolume] = useState<number>(() => Math.round(sirenPlayer.getVolume() * 100));
+  const [isTestingAudio, setIsTestingAudio] = useState(false);
+  const [customAudioInfo, setCustomAudioInfo] = useState(() => sirenPlayer.getCustomAudioInfo());
+  const [uploadError, setUploadError] = useState<string | null>(null);
+  const fileInputRef = React.useRef<HTMLInputElement>(null);
+
+  React.useEffect(() => {
+    return () => {
+      sirenPlayer.stop();
+    };
+  }, []);
+
+  const handleToggleTestAudio = (toneToTest?: AlarmToneType) => {
+    if (isTestingAudio) {
+      sirenPlayer.stop();
+      setIsTestingAudio(false);
+    } else {
+      if (toneToTest) {
+        sirenPlayer.setTone(toneToTest);
+        setActiveTone(toneToTest);
+      }
+      setIsTestingAudio(true);
+      sirenPlayer.start(12, () => {
+        setIsTestingAudio(false);
+      });
+    }
+  };
+
+  const handleSelectTone = (tone: AlarmToneType) => {
+    sirenPlayer.setTone(tone);
+    setActiveTone(tone);
+    if (isTestingAudio) {
+      sirenPlayer.stop();
+      setIsTestingAudio(false);
+    }
+  };
+
+  const handleVolumeChange = (newVol: number) => {
+    setAlarmVolume(newVol);
+    sirenPlayer.setVolume(newVol / 100);
+  };
+
+  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setUploadError(null);
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith('audio/') && !file.name.match(/\.(mp3|wav|ogg|m4a|aac)$/i)) {
+      setUploadError('Harap pilih file format audio valid (.mp3, .wav, .ogg, .m4a).');
+      return;
+    }
+
+    // Max 10MB to avoid localStorage crash
+    if (file.size > 10 * 1024 * 1024) {
+      setUploadError('Ukuran file audio maksimal 10 MB.');
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const dataUrl = reader.result as string;
+        sirenPlayer.setCustomAudio(dataUrl, file.name);
+        setActiveTone('custom-file');
+        setCustomAudioInfo(sirenPlayer.getCustomAudioInfo());
+        setUploadError(null);
+        // Play quick 3s confirmation preview
+        sirenPlayer.stop();
+        setIsTestingAudio(true);
+        sirenPlayer.start(4, () => setIsTestingAudio(false));
+      } catch (err) {
+        setUploadError('Gagal memuat file ke penyimpanan lokal.');
+      }
+    };
+    reader.onerror = () => {
+      setUploadError('Terjadi kesalahan saat membaca file audio.');
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleRemoveCustomAudio = () => {
+    sirenPlayer.clearCustomAudio();
+    setActiveTone('uploaded-siren');
+    setCustomAudioInfo(sirenPlayer.getCustomAudioInfo());
+    if (fileInputRef.current) fileInputRef.current.value = '';
+  };
+
+  const handleSave = () => {
+    setSaveSuccessToast(true);
+    setTimeout(() => setSaveSuccessToast(false), 3000);
+  };
+
+  const handleReset = () => {
+    setSettings(defaultSettings);
+    onToggleAutoAlarm(true);
+    onChangeDeadManDuration(14400);
+    setSaveSuccessToast(true);
+    setTimeout(() => setSaveSuccessToast(false), 3000);
+  };
+
+  const handleAddContact = () => {
+    if (!newContactName || !newContactPhone) return;
+    const newC: EmergencyContact = {
+      id: `c-${Date.now()}`,
+      nama: newContactName,
+      nomor: newContactPhone,
+      hubungan: newContactRelation || 'Keluarga',
+    };
+    onUpdateContacts([...contacts, newC]);
+    setNewContactName('');
+    setNewContactPhone('');
+    setNewContactRelation('');
+    setShowAddContact(false);
+  };
+
+  const handleDeleteContact = (id: string) => {
+    onUpdateContacts(contacts.filter(c => c.id !== id));
+  };
+
+  const handleTestNotification = () => {
+    setTestNotificationSent(true);
+    if ('vibrate' in navigator) navigator.vibrate([200, 100, 200]);
+    setTimeout(() => setTestNotificationSent(false), 4000);
+  };
+
+  const sosPreviewText = buildSosMessage(userLocation, Math.round(deadManDuration / 3600) || 4);
+
+  return (
+    <div className="space-y-6">
+      {/* Save Success Toast */}
+      {saveSuccessToast && (
+        <div className="fixed bottom-6 right-6 z-50 bg-emerald-600 text-white font-bold text-xs px-4 py-3 rounded-2xl shadow-xl flex items-center gap-2 animate-in slide-in-from-bottom-5">
+          <Check className="w-4 h-4" />
+          <span>Pengaturan berhasil disimpan!</span>
+        </div>
+      )}
+
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 rounded-2xl border border-slate-200 shadow-xs">
+        <div>
+          <div className="flex items-center gap-2 mb-1">
+            <span className="p-1.5 rounded-lg bg-blue-100 text-blue-600">
+              <Settings className="w-4 h-4" />
+            </span>
+            <h2 className="text-xl font-black text-slate-900 tracking-tight">Pengaturan & Otomatisasi</h2>
+          </div>
+          <p className="text-xs text-slate-500 font-medium">
+            Alarm otomatis sumber seismik, pelacakan GPS riil, dan otomasi kontak darurat (Dead Man's Switch 4 jam).
+          </p>
+        </div>
+
+        <div className="flex items-center gap-2.5">
+          <button
+            onClick={handleReset}
+            className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 font-bold text-xs transition-colors"
+          >
+            <RotateCcw className="w-3.5 h-3.5" />
+            <span>Reset</span>
+          </button>
+          <button
+            id="btn-save-settings"
+            onClick={handleSave}
+            className="flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-black text-xs shadow-md shadow-red-600/20 transition-all cursor-pointer"
+          >
+            <Save className="w-3.5 h-3.5" />
+            <span>Simpan Perubahan</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Main Form (2 columns) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        {/* Left Column: Location, Seismic Networks, Auto-Alarm, Sliders (7 cols) */}
+        <div className="lg:col-span-7 space-y-5">
+          {/* Card 1: Lokasi Pengguna & Akses GPS Asli */}
+          <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <MapPin className="w-4 h-4 text-red-500" />
+                <h4 className="font-extrabold text-sm text-slate-900">Lokasi Acuan Pantauan</h4>
+              </div>
+              <button
+                id="btn-settings-open-location"
+                onClick={onOpenLocationModal}
+                className="text-xs font-bold text-blue-600 hover:underline cursor-pointer"
+              >
+                Pilih Lokasi Lain
+              </button>
+            </div>
+
+            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <div className="text-xs font-black text-slate-900 flex items-center gap-2">
+                    <span>{userLocation.nama}</span>
+                    {userLocation.isRealGps && (
+                      <span className="px-2 py-0.5 rounded-md bg-blue-600 text-white text-[9px] font-black uppercase">
+                        Sensor GPS Riil
+                      </span>
+                    )}
+                  </div>
+                  <div className="text-[11px] text-slate-500 mt-1 space-y-0.5">
+                    <div>
+                      Koordinat: <span className="font-mono font-bold text-slate-700">{userLocation.lat.toFixed(5)}°, {userLocation.lng.toFixed(5)}°</span>
+                    </div>
+                    <div>
+                      Elevasi: <span className="font-bold text-slate-800">{userLocation.elevasi} mdpl</span> • {userLocation.elevasi < 40 ? 'Zona Pesisir Berisiko' : 'Zona Tinggi Aman'}
+                      {userLocation.accuracyMeters && ` • Akurasi GPS: ±${userLocation.accuracyMeters} m`}
+                    </div>
+                  </div>
+                </div>
+
+                <span className={`px-2.5 py-1 rounded-lg text-[10px] font-black shrink-0 ${
+                  userLocation.elevasi < 40 ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-700'
+                }`}>
+                  {userLocation.elevasi < 40 ? 'Risiko Tsunami' : 'Aman'}
+                </span>
+              </div>
+
+              {/* Quick 1-click real GPS action */}
+              <button
+                id="btn-settings-activate-gps"
+                onClick={onUseRealGps}
+                className="w-full py-2.5 px-4 rounded-xl font-bold text-xs bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 flex items-center justify-center gap-2 transition-colors cursor-pointer"
+              >
+                <Crosshair className="w-4 h-4 text-blue-600" />
+                <span>{userLocation.isRealGps ? 'Perbarui Koordinat GPS Asli Sekarang' : 'Izinkan & Gunakan Lokasi GPS Asli Saya'}</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Card 2: Alarm Otomatis Jejaring Seismik (FEATURE 1) */}
+          <div className="bg-white rounded-2xl border border-red-200 p-6 shadow-xs space-y-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Volume2 className="w-4 h-4 text-red-600" />
+                <h4 className="font-extrabold text-sm text-slate-900">Perilaku Alarm Otomatis Seismik</h4>
+              </div>
+              <span className="px-2 py-0.5 rounded-full bg-red-100 text-red-800 text-[10px] font-extrabold">
+                {autoAlarmEnabled ? 'Aktif Otomatis' : 'Manual'}
+              </span>
+            </div>
+
+            <p className="text-xs text-slate-600 leading-relaxed">
+              Begitu sistem menerima sinyal peringatan gempa/tsunami dari jejaring resmi (BMKG InaTEWS, USGS, EMSC), sirine evakuasi darurat akan <strong>langsung otomatis berbunyi</strong> tanpa menunggu tindakan pengguna.
+            </p>
+
+            <div className="p-3.5 rounded-2xl bg-red-50/70 border border-red-200 flex items-center justify-between">
+              <div>
+                <div className="font-bold text-xs text-slate-900">Bunyikan Alarm Seketika Peringatan Diterima</div>
+                <div className="text-[11px] text-slate-500">Memicu sirine audio dan membuka layar arahan evakuasi</div>
+              </div>
+              <input
+                id="toggle-auto-alarm-seismic"
+                type="checkbox"
+                checked={autoAlarmEnabled}
+                onChange={(e) => onToggleAutoAlarm(e.target.checked)}
+                className="rounded text-red-600 focus:ring-red-500 w-5 h-5 cursor-pointer"
+              />
+            </div>
+
+            {/* Test buttons for automated incoming alerts */}
+            <div className="space-y-2 pt-1">
+              <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+                Uji Pemicu Otomatis Masuk:
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <button
+                  id="btn-test-bmkg-auto-alarm"
+                  onClick={() => onSimulateIncomingAlert('BMKG')}
+                  className="p-2.5 rounded-xl bg-slate-50 hover:bg-red-50 border border-slate-200 hover:border-red-300 text-slate-800 text-xs font-bold flex items-center justify-between transition-colors cursor-pointer"
+                >
+                  <span className="flex items-center gap-1.5">
+                    <Radio className="w-3.5 h-3.5 text-red-600 animate-pulse" />
+                    <span>BMKG M 7.4 (Tsunami)</span>
+                  </span>
+                  <span className="text-[10px] text-red-600 font-extrabold">Uji Alarm</span>
+                </button>
+
+                <button
+                  id="btn-test-usgs-auto-alarm"
+                  onClick={() => onSimulateIncomingAlert('USGS')}
+                  className="p-2.5 rounded-xl bg-slate-50 hover:bg-blue-50 border border-slate-200 hover:border-blue-300 text-slate-800 text-xs font-bold flex items-center justify-between transition-colors cursor-pointer"
+                >
+                  <span className="flex items-center gap-1.5">
+                    <Radio className="w-3.5 h-3.5 text-blue-600" />
+                    <span>USGS M 6.9 (Subduksi)</span>
+                  </span>
+                  <span className="text-[10px] text-blue-600 font-extrabold">Uji Alarm</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Card: Konfigurasi Nada Alarm & Audio Sirine (Audio Pengguna) */}
+          <div className="bg-white rounded-2xl border border-red-300 p-6 shadow-xs space-y-5">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Music className="w-4 h-4 text-red-600" />
+                <h4 className="font-extrabold text-sm text-slate-900">Nada Alarm &amp; Sirine Evakuasi</h4>
+              </div>
+              <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black ${
+                activeTone === 'uploaded-siren'
+                  ? 'bg-red-100 text-red-700'
+                  : activeTone === 'custom-file'
+                  ? 'bg-blue-100 text-blue-700'
+                  : 'bg-slate-100 text-slate-700'
+              }`}>
+                {activeTone === 'uploaded-siren'
+                  ? 'Sirine Audio Unggahan'
+                  : activeTone === 'custom-file'
+                  ? 'Audio Kustom'
+                  : 'Preset Sistem'}
+              </span>
+            </div>
+
+            <p className="text-xs text-slate-600 leading-relaxed">
+              Pilih nada suara yang dibunyikan seketika peringatan bahaya gempa megathrust atau tsunami terdeteksi. Nada default telah diatur menggunakan <strong>audio sirine wail evakuasi yang Anda berikan</strong>.
+            </p>
+
+            {/* List of available tones */}
+            <div className="space-y-2.5">
+              {/* Option 1: Audio Pengguna (Default Uploaded Siren) */}
+              <div
+                onClick={() => handleSelectTone('uploaded-siren')}
+                className={`p-3.5 rounded-2xl border transition-all cursor-pointer flex items-center justify-between ${
+                  activeTone === 'uploaded-siren'
+                    ? 'bg-red-50/90 border-red-400 ring-1 ring-red-400'
+                    : 'bg-slate-50 border-slate-200 hover:bg-slate-100'
+                }`}
+              >
+                <div className="flex items-center gap-3">
+                  <div className={`w-4 h-4 rounded-full border flex items-center justify-center ${
+                    activeTone === 'uploaded-siren' ? 'border-red-600 bg-red-600' : 'border-slate-300 bg-white'
+                  }`}>
+                    {activeTone === 'uploaded-siren' && <div className="w-1.5 h-1.5 rounded-full bg-white" />}
+                  </div>
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="font-black text-xs text-slate-900">Sirine Evakuasi Tsunami (Audio Anda)</span>
+                      <span className="text-[9px] px-2 py-0.5 rounded-full bg-red-600 text-white font-extrabold uppercase">
+                        Utama
+                      </span>
+                    </div>
+                    <div className="text-[11px] text-slate-500 mt-0.5">
+                      Frekuensi wail bergelombang mekanik 420–820 Hz penanda tsunami pesisir
+                    </div>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleToggleTestAudio('uploaded-siren');
+                  }}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer ${
+                    isTestingAudio && activeTone === 'uploaded-siren'
+                      ? 'bg-red-600 text-white'
+                      : 'bg-white hover:bg-slate-200 text-slate-800 border border-slate-200'
+                  }`}
+                >
+                  {isTestingAudio && activeTone === 'uploaded-siren' ? (
+                    <>
+                      <Square className="w-3 h-3 fill-current" />
+                      <span>Stop</span>
+                    </>
+                  ) : (
+                    <>
+                      <Play className="w-3 h-3 fill-current" />
+                      <span>Tes</span>
+                    </>
+                  )}
+                </button>
+              </div>
+
+              {/* Option 2: BMKG InaTEWS Alert Tone */}
+              <div
+                onClick={() => handleSelectTone('bmkg-inatews')}
+                className={`p-3.5 rounded-2xl border transition-all cursor-pointer flex items-center justify-between ${
+                  activeTone === 'bmkg-inatews'
+                    ? 'bg-red-50/90 border-red-400 ring-1 ring-red-400'
+                    : 'bg-slate-50 border-slate-200 hover:bg-slate-100'
+                }`}
+              >
+                <div className="flex items-center gap-3">
+                  <div className={`w-4 h-4 rounded-full border flex items-center justify-center ${
+                    activeTone === 'bmkg-inatews' ? 'border-red-600 bg-red-600' : 'border-slate-300 bg-white'
+                  }`}>
+                    {activeTone === 'bmkg-inatews' && <div className="w-1.5 h-1.5 rounded-full bg-white" />}
+                  </div>
+                  <div>
+                    <span className="font-black text-xs text-slate-900">Peringatan Siaga BMKG InaTEWS</span>
+                    <div className="text-[11px] text-slate-500 mt-0.5">
+                      Pulsing tone sirine evakuasi dini otoritas penanggulangan bencana
+                    </div>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleToggleTestAudio('bmkg-inatews');
+                  }}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer ${
+                    isTestingAudio && activeTone === 'bmkg-inatews'
+                      ? 'bg-red-600 text-white'
+                      : 'bg-white hover:bg-slate-200 text-slate-800 border border-slate-200'
+                  }`}
+                >
+                  {isTestingAudio && activeTone === 'bmkg-inatews' ? (
+                    <>
+                      <Square className="w-3 h-3 fill-current" />
+                      <span>Stop</span>
+                    </>
+                  ) : (
+                    <>
+                      <Play className="w-3 h-3 fill-current" />
+                      <span>Tes</span>
+                    </>
+                  )}
+                </button>
+              </div>
+
+              {/* Option 3: EAS Emergency Broadcast Tone */}
+              <div
+                onClick={() => handleSelectTone('eas-warning')}
+                className={`p-3.5 rounded-2xl border transition-all cursor-pointer flex items-center justify-between ${
+                  activeTone === 'eas-warning'
+                    ? 'bg-red-50/90 border-red-400 ring-1 ring-red-400'
+                    : 'bg-slate-50 border-slate-200 hover:bg-slate-100'
+                }`}
+              >
+                <div className="flex items-center gap-3">
+                  <div className={`w-4 h-4 rounded-full border flex items-center justify-center ${
+                    activeTone === 'eas-warning' ? 'border-red-600 bg-red-600' : 'border-slate-300 bg-white'
+                  }`}>
+                    {activeTone === 'eas-warning' && <div className="w-1.5 h-1.5 rounded-full bg-white" />}
+                  </div>
+                  <div>
+                    <span className="font-black text-xs text-slate-900">EAS Broadcast Emergency Tone</span>
+                    <div className="text-[11px] text-slate-500 mt-0.5">
+                      Kombinasi nada ganda 853 Hz &amp; 960 Hz standar peringatan darurat
+                    </div>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleToggleTestAudio('eas-warning');
+                  }}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer ${
+                    isTestingAudio && activeTone === 'eas-warning'
+                      ? 'bg-red-600 text-white'
+                      : 'bg-white hover:bg-slate-200 text-slate-800 border border-slate-200'
+                  }`}
+                >
+                  {isTestingAudio && activeTone === 'eas-warning' ? (
+                    <>
+                      <Square className="w-3 h-3 fill-current" />
+                      <span>Stop</span>
+                    </>
+                  ) : (
+                    <>
+                      <Play className="w-3 h-3 fill-current" />
+                      <span>Tes</span>
+                    </>
+                  )}
+                </button>
+              </div>
+
+              {/* Option 4: Custom Audio File Upload */}
+              <div
+                onClick={() => {
+                  if (customAudioInfo.hasCustom) {
+                    handleSelectTone('custom-file');
+                  } else {
+                    fileInputRef.current?.click();
+                  }
+                }}
+                className={`p-3.5 rounded-2xl border transition-all cursor-pointer ${
+                  activeTone === 'custom-file'
+                    ? 'bg-blue-50/90 border-blue-400 ring-1 ring-blue-400'
+                    : 'bg-slate-50 border-slate-200 hover:bg-slate-100'
+                }`}
+              >
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <div className={`w-4 h-4 rounded-full border flex items-center justify-center ${
+                      activeTone === 'custom-file' ? 'border-blue-600 bg-blue-600' : 'border-slate-300 bg-white'
+                    }`}>
+                      {activeTone === 'custom-file' && <div className="w-1.5 h-1.5 rounded-full bg-white" />}
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="font-black text-xs text-slate-900">Unggah File Audio Kustom</span>
+                        {customAudioInfo.hasCustom && (
+                          <span className="text-[9px] px-2 py-0.5 rounded-full bg-blue-600 text-white font-extrabold">
+                            File Terpasang
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-[11px] text-slate-500 mt-0.5">
+                        {customAudioInfo.hasCustom
+                          ? `Menggunakan file: ${customAudioInfo.fileName || 'Audio Pribadi'}`
+                          : 'Pilih atau ganti file MP3, WAV, AAC dari komputer atau ponsel Anda'}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    {customAudioInfo.hasCustom && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleToggleTestAudio('custom-file');
+                        }}
+                        className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer ${
+                          isTestingAudio && activeTone === 'custom-file'
+                            ? 'bg-blue-600 text-white'
+                            : 'bg-white hover:bg-slate-200 text-slate-800 border border-slate-200'
+                        }`}
+                      >
+                        {isTestingAudio && activeTone === 'custom-file' ? (
+                          <>
+                            <Square className="w-3 h-3 fill-current" />
+                            <span>Stop</span>
+                          </>
+                        ) : (
+                          <>
+                            <Play className="w-3 h-3 fill-current" />
+                            <span>Tes</span>
+                          </>
+                        )}
+                      </button>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        fileInputRef.current?.click();
+                      }}
+                      className="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-200 hover:bg-slate-300 text-slate-700 flex items-center gap-1 transition-colors cursor-pointer"
+                    >
+                      <Upload className="w-3 h-3" />
+                      <span>{customAudioInfo.hasCustom ? 'Ganti File' : 'Pilih File'}</span>
+                    </button>
+                  </div>
+                </div>
+
+                {customAudioInfo.hasCustom && (
+                  <div className="mt-2.5 pt-2 border-t border-slate-200 flex items-center justify-between text-[11px]">
+                    <span className="text-slate-500 font-mono">
+                      File: {customAudioInfo.fileName}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleRemoveCustomAudio();
+                      }}
+                      className="text-red-600 font-bold hover:underline cursor-pointer"
+                    >
+                      Hapus &amp; Kembalikan ke Audio Default
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Hidden file input */}
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="audio/*,.mp3,.wav,.ogg,.m4a,.aac"
+              onChange={handleFileUpload}
+              className="hidden"
+            />
+
+            {uploadError && (
+              <div className="p-3 bg-red-50 border border-red-200 text-red-700 text-xs rounded-xl flex items-center gap-2">
+                <AlertTriangle className="w-4 h-4 shrink-0" />
+                <span>{uploadError}</span>
+              </div>
+            )}
+
+            {/* Volume Control */}
+            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
+              <div className="flex items-center justify-between text-xs">
+                <div className="flex items-center gap-2">
+                  {alarmVolume === 0 ? (
+                    <VolumeX className="w-4 h-4 text-slate-400" />
+                  ) : alarmVolume < 50 ? (
+                    <Volume1 className="w-4 h-4 text-blue-600" />
+                  ) : (
+                    <Volume2 className="w-4 h-4 text-red-600" />
+                  )}
+                  <span className="font-bold text-slate-800">Kekuatan Volume Alarm</span>
+                </div>
+                <span className="font-mono font-black text-slate-900 bg-white px-2.5 py-0.5 rounded-lg border border-slate-200 text-xs">
+                  {alarmVolume}%
+                </span>
+              </div>
+
+              <input
+                type="range"
+                min="0"
+                max="100"
+                value={alarmVolume}
+                onChange={(e) => handleVolumeChange(Number(e.target.value))}
+                className="w-full accent-red-600 cursor-pointer"
+              />
+              <div className="flex justify-between text-[10px] text-slate-400 font-semibold">
+                <span>0% (Hening)</span>
+                <span>50% (Sedang)</span>
+                <span>100% (Maksimal Nyaring)</span>
+              </div>
+            </div>
+
+            {/* Quick Play/Stop Action Bar */}
+            <div className="pt-1">
+              <button
+                type="button"
+                id="btn-master-test-alarm"
+                onClick={() => handleToggleTestAudio(activeTone)}
+                className={`w-full py-3 px-4 rounded-xl font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer shadow-xs ${
+                  isTestingAudio
+                    ? 'bg-amber-500 hover:bg-amber-600 text-white shadow-amber-500/20 animate-pulse'
+                    : 'bg-red-600 hover:bg-red-700 text-white shadow-red-600/20'
+                }`}
+              >
+                {isTestingAudio ? (
+                  <>
+                    <Square className="w-4 h-4 fill-current" />
+                    <span>Hentikan Pratinjau Suara Alarm</span>
+                  </>
+                ) : (
+                  <>
+                    <Play className="w-4 h-4 fill-current" />
+                    <span>Uji Dengarkan Suara Alarm Aktif (12 Detik)</span>
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+
+          {/* Card 3: Sumber Data Seismik Aktif */}
+          <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-3">
+            <div className="flex items-center justify-between">
+              <h4 className="font-extrabold text-sm text-slate-900">Jejaring Sumber Seismik Aktif</h4>
+              {onSyncRealFeeds && (
+                <button
+                  type="button"
+                  onClick={() => onSyncRealFeeds({ bmkg: settings.sumberBmkg, usgs: settings.sumberUsgs, emsc: settings.sumberEmsc })}
+                  disabled={isSyncingFeeds}
+                  className="text-xs font-bold text-red-600 hover:text-red-700 flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                >
+                  <Radio className={`w-3.5 h-3.5 ${isSyncingFeeds ? 'animate-spin' : ''}`} />
+                  <span>{isSyncingFeeds ? 'Menyinkronkan...' : 'Uji Koneksi Seismik'}</span>
+                </button>
+              )}
+            </div>
+            <div className="space-y-2">
+              <label className="flex items-center justify-between p-3 rounded-2xl border border-slate-200 bg-slate-50 cursor-pointer text-xs">
+                <div className="space-y-0.5">
+                  <div className="flex items-center gap-2">
+                    <span className="font-bold text-slate-800">BMKG InaTEWS (Indonesia)</span>
+                    <span className="text-[10px] font-bold px-1.5 py-0.2 rounded bg-blue-100 text-blue-800">
+                      {networkStatuses?.BMKG?.latencyMs ? `${networkStatuses.BMKG.latencyMs}ms` : 'Aktif'}
+                    </span>
+                  </div>
+                  <div className="text-[11px] text-slate-500">Pusat resmi peringatan dini tsunami Nusantara (Prioritas Utama)</div>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={settings.sumberBmkg}
+                  onChange={(e) => {
+                    const updated = { ...settings, sumberBmkg: e.target.checked };
+                    setSettings(updated);
+                    if (onSyncRealFeeds) onSyncRealFeeds({ bmkg: e.target.checked, usgs: settings.sumberUsgs, emsc: settings.sumberEmsc });
+                  }}
+                  className="rounded text-blue-600 focus:ring-blue-500 w-4 h-4 cursor-pointer"
+                />
+              </label>
+
+              <label className="flex items-center justify-between p-3 rounded-2xl border border-slate-200 bg-slate-50 cursor-pointer text-xs">
+                <div className="space-y-0.5">
+                  <div className="flex items-center gap-2">
+                    <span className="font-bold text-slate-800">USGS Earthquake Hazards (AS)</span>
+                    <span className="text-[10px] font-bold px-1.5 py-0.2 rounded bg-emerald-100 text-emerald-800">
+                      {networkStatuses?.USGS?.latencyMs ? `${networkStatuses.USGS.latencyMs}ms` : 'Aktif'}
+                    </span>
+                  </div>
+                  <div className="text-[11px] text-slate-500">Validasi silang magnitudo seismograf global</div>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={settings.sumberUsgs}
+                  onChange={(e) => {
+                    const updated = { ...settings, sumberUsgs: e.target.checked };
+                    setSettings(updated);
+                    if (onSyncRealFeeds) onSyncRealFeeds({ bmkg: settings.sumberBmkg, usgs: e.target.checked, emsc: settings.sumberEmsc });
+                  }}
+                  className="rounded text-blue-600 focus:ring-blue-500 w-4 h-4 cursor-pointer"
+                />
+              </label>
+
+              <label className="flex items-center justify-between p-3 rounded-2xl border border-slate-200 bg-slate-50 cursor-pointer text-xs">
+                <div className="space-y-0.5">
+                  <div className="flex items-center gap-2">
+                    <span className="font-bold text-slate-800">EMSC (Eropa-Mediterania)</span>
+                    <span className="text-[10px] font-bold px-1.5 py-0.2 rounded bg-purple-100 text-purple-800">
+                      {networkStatuses?.EMSC?.latencyMs ? `${networkStatuses.EMSC.latencyMs}ms` : 'Aktif'}
+                    </span>
+                  </div>
+                  <div className="text-[11px] text-slate-500">Jaringan pelaporan gempa real-time internasional</div>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={settings.sumberEmsc}
+                  onChange={(e) => {
+                    const updated = { ...settings, sumberEmsc: e.target.checked };
+                    setSettings(updated);
+                    if (onSyncRealFeeds) onSyncRealFeeds({ bmkg: settings.sumberBmkg, usgs: settings.sumberUsgs, emsc: e.target.checked });
+                  }}
+                  className="rounded text-blue-600 focus:ring-blue-500 w-4 h-4 cursor-pointer"
+                />
+              </label>
+            </div>
+          </div>
+
+          {/* Card 4: Parameter Filter Radius & Magnitudo */}
+          <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-5">
+            <div className="flex items-center gap-2">
+              <Sliders className="w-4 h-4 text-slate-500" />
+              <h4 className="font-extrabold text-sm text-slate-900">Parameter Filter Gempa</h4>
+            </div>
+
+            {/* Radius Slider */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-bold text-slate-700">Radius Peringatan Maksimal</span>
+                <span className="font-black text-blue-600 px-2.5 py-0.5 bg-blue-50 rounded-lg">
+                  {settings.radiusKm} km
+                </span>
+              </div>
+              <input
+                type="range"
+                min="50"
+                max="800"
+                step="25"
+                value={settings.radiusKm}
+                onChange={(e) => setSettings({ ...settings, radiusKm: Number(e.target.value) })}
+                className="w-full accent-blue-600 cursor-pointer"
+              />
+              <div className="flex justify-between text-[10px] text-slate-400 font-semibold">
+                <span>50 km (Lokal)</span>
+                <span>400 km</span>
+                <span>800 km (Regional)</span>
+              </div>
+            </div>
+
+            {/* Min Magnitude Slider */}
+            <div className="space-y-2 pt-2 border-t border-slate-100">
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-bold text-slate-700">Ambang Batas Magnitudo Minimal</span>
+                <span className="font-black text-red-600 px-2.5 py-0.5 bg-red-50 rounded-lg">
+                  M {settings.minMagnitude.toFixed(1)}
+                </span>
+              </div>
+              <input
+                type="range"
+                min="5.0"
+                max="8.0"
+                step="0.1"
+                value={settings.minMagnitude}
+                onChange={(e) => setSettings({ ...settings, minMagnitude: Number(e.target.value) })}
+                className="w-full accent-red-600 cursor-pointer"
+              />
+              <div className="flex justify-between text-[10px] text-slate-400 font-semibold">
+                <span>M 5.0 (Ringan)</span>
+                <span>M 6.5 (Signifikan)</span>
+                <span>M 8.0 (Megathrust)</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Right Column: Dead Man's Switch 4-Hour Automation & Contacts (5 cols) */}
+        <div className="lg:col-span-5 space-y-5">
+          {/* Card 5: OTOMATISASI SOS & DEAD MAN'S SWITCH (FEATURE 3) */}
+          <div className="bg-white rounded-2xl border-2 border-amber-300 p-6 shadow-sm space-y-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Clock className="w-5 h-5 text-amber-600" />
+                <h4 className="font-extrabold text-sm text-slate-900">
+                  Otomatisasi SOS (Dead Man's Switch)
+                </h4>
+              </div>
+              <span className={`text-[10px] font-black px-2 py-0.5 rounded-full ${
+                deadManStatus === 'counting'
+                  ? 'bg-red-100 text-red-700 animate-pulse'
+                  : deadManStatus === 'safe'
+                  ? 'bg-emerald-100 text-emerald-800'
+                  : 'bg-amber-100 text-amber-900'
+              }`}>
+                {deadManStatus === 'counting' ? `⏱️ ${formatTimeLeft(deadManSecondsLeft)}` : deadManStatus === 'safe' ? 'Aman' : 'Siaga'}
+              </span>
+            </div>
+
+            <p className="text-xs text-slate-600 leading-relaxed">
+              Jika pasca gempa dalam <strong>{Math.round(deadManDuration / 3600) || 4} jam</strong> pengguna <strong>tidak menekan tombol "Saya Aman"</strong>, sistem secara otomatis akan menyebarkan koordinat GPS &amp; elevasi ke kontak darurat via WhatsApp &amp; SMS.
+            </p>
+
+            {/* Duration Selector */}
+            <div className="space-y-1.5">
+              <div className="text-[11px] font-bold text-slate-700">Durasi Batas Waktu Konfirmasi:</div>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-xs font-bold">
+                {[
+                  { label: '4 Jam', secs: 14400, desc: 'Standar Bencana' },
+                  { label: '2 Jam', secs: 7200, desc: 'Cepat' },
+                  { label: '1 Jam', secs: 3600, desc: 'Kritis' },
+                  { label: '30 Detik', secs: 30, desc: 'Mode Uji Cepat' },
+                ].map((item) => (
+                  <button
+                    key={item.secs}
+                    onClick={() => onChangeDeadManDuration(item.secs)}
+                    className={`py-2 px-2 rounded-xl border text-center transition-all cursor-pointer ${
+                      deadManDuration === item.secs
+                        ? 'bg-amber-500 text-white border-amber-600 shadow-xs'
+                        : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200'
+                    }`}
+                  >
+                    <div className="font-extrabold">{item.label}</div>
+                    <div className="text-[9px] opacity-80">{item.desc}</div>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Message Preview */}
+            <div className="space-y-1">
+              <div className="text-[11px] font-bold text-slate-700">Pratinjau Pesan SOS Otomatis:</div>
+              <div className="p-3 bg-slate-900 text-slate-100 rounded-xl text-[10px] font-mono whitespace-pre-wrap leading-tight max-h-36 overflow-y-auto border border-slate-800">
+                {sosPreviewText}
+              </div>
+            </div>
+
+            {/* Action buttons */}
+            <div className="flex flex-col sm:flex-row gap-2 pt-1">
+              <button
+                id="btn-settings-test-sos-now"
+                onClick={onTestDispatchSos}
+                className="flex-1 py-2.5 px-3 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-xs transition-colors cursor-pointer"
+              >
+                <Send className="w-3.5 h-3.5" />
+                <span>Uji Kirim SOS Otomatis</span>
+              </button>
+
+              {deadManStatus === 'counting' ? (
+                <button
+                  id="btn-settings-safe-confirm"
+                  onClick={onConfirmSafe}
+                  className="flex-1 py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                >
+                  <ShieldCheck className="w-3.5 h-3.5" />
+                  <span>Tekan "Saya Aman"</span>
+                </button>
+              ) : (
+                <button
+                  id="btn-settings-start-timer"
+                  onClick={() => onStartDeadManCountdown(deadManDuration)}
+                  className="flex-1 py-2.5 px-3 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                >
+                  <Clock className="w-3.5 h-3.5" />
+                  <span>Mulai Countdown</span>
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Card 6: Kontak Darurat Keluarga Penerima */}
+          <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Users className="w-4 h-4 text-slate-600" />
+                <h4 className="font-extrabold text-sm text-slate-900">Kontak Penerima SOS Otomatis</h4>
+              </div>
+              <button
+                id="btn-toggle-add-contact"
+                onClick={() => setShowAddContact(!showAddContact)}
+                className="px-2.5 py-1 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs flex items-center gap-1 cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Tambah</span>
+              </button>
+            </div>
+
+            {showAddContact && (
+              <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+                <input
+                  type="text"
+                  placeholder="Nama Lengkap / Kerabat"
+                  value={newContactName}
+                  onChange={(e) => setNewContactName(e.target.value)}
+                  className="w-full p-2 bg-white rounded-lg border border-slate-200 text-xs font-semibold"
+                />
+                <input
+                  type="tel"
+                  placeholder="Nomor Telepon / WhatsApp (08...)"
+                  value={newContactPhone}
+                  onChange={(e) => setNewContactPhone(e.target.value)}
+                  className="w-full p-2 bg-white rounded-lg border border-slate-200 text-xs font-semibold"
+                />
+                <input
+                  type="text"
+                  placeholder="Hubungan (Istri, Anak, Ayah, BPBD)"
+                  value={newContactRelation}
+                  onChange={(e) => setNewContactRelation(e.target.value)}
+                  className="w-full p-2 bg-white rounded-lg border border-slate-200 text-xs font-semibold"
+                />
+                <div className="flex justify-end gap-2 pt-1">
+                  <button
+                    onClick={() => setShowAddContact(false)}
+                    className="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-500"
+                  >
+                    Batal
+                  </button>
+                  <button
+                    onClick={handleAddContact}
+                    className="px-3 py-1.5 rounded-lg bg-red-600 text-white text-xs font-bold"
+                  >
+                    Simpan Kontak
+                  </button>
+                </div>
+              </div>
+            )}
+
+            <div className="space-y-2">
+              {contacts.map((c) => (
+                <div key={c.id} className="p-3 rounded-2xl border border-slate-100 bg-slate-50/70 flex items-center justify-between text-xs">
+                  <div>
+                    <div className="font-bold text-slate-800 flex items-center gap-2">
+                      <span>{c.nama}</span>
+                      {c.isPrimary && (
+                        <span className="text-[9px] px-1.5 py-0.2 rounded-md bg-blue-100 text-blue-700 font-extrabold">
+                          Utama (WA)
+                        </span>
+                      )}
+                    </div>
+                    <div className="text-[11px] text-slate-500">{c.nomor} • {c.hubungan}</div>
+                  </div>
+                  <button
+                    onClick={() => handleDeleteContact(c.id)}
+                    className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-slate-200/50 cursor-pointer"
+                    title="Hapus kontak"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};

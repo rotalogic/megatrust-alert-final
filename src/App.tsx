@@ -1,0 +1,454 @@
+import React, { useState, useEffect, useMemo } from 'react';
+import { NavTab, UserLocation, Earthquake, SafePoint, EmergencyContact, SosDispatchRecord } from './types';
+import { 
+  initialUserLocation, 
+  activeEarthquakeAlert, 
+  safePointsList, 
+  earthquakeHistory,
+  initialEmergencyContacts 
+} from './data/mockData';
+import { sirenPlayer } from './utils/audio';
+import { seismicNetworkMonitor } from './utils/seismicMonitor';
+import { getCachedSeismicFeed } from './utils/realSeismicFeed';
+import { dispatchSosToContacts, getStoredSosLogs } from './utils/deadManSwitch';
+import { getRealDeviceLocation } from './utils/geolocation';
+import { getSafePointsForLocation } from './utils/routeService';
+import { SeismicNetworkStatus } from './types';
+
+import { Sidebar } from './components/Sidebar';
+import { TopBar } from './components/TopBar';
+import { AlarmSimulationModal } from './components/AlarmSimulationModal';
+import { NotificationModal } from './components/NotificationModal';
+import { LocationModal } from './components/LocationModal';
+
+import { BerandaView } from './views/BerandaView';
+import { PetaView } from './views/PetaView';
+import { RiwayatView } from './views/RiwayatView';
+import { PanduanView } from './views/PanduanView';
+import { LatihanView } from './views/LatihanView';
+import { PengaturanView } from './views/PengaturanView';
+import { StatusSistemView } from './views/StatusSistemView';
+
+export default function App() {
+  const [currentTab, setCurrentTab] = useState<NavTab>('beranda');
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  
+  // Modals state
+  const [isAlarmModalOpen, setIsAlarmModalOpen] = useState(false);
+  const [isNotificationModalOpen, setIsNotificationModalOpen] = useState(false);
+  const [isLocationModalOpen, setIsLocationModalOpen] = useState(false);
+  const [isAudioPlaying, setIsAudioPlaying] = useState(false);
+
+  // App core data state
+  const [userLocation, setUserLocation] = useState<UserLocation>(initialUserLocation);
+  const [activeEarthquake, setActiveEarthquake] = useState<Earthquake>(activeEarthquakeAlert);
+  
+  // Dynamically calculate safe points tailored to the user's map location
+  const currentSafePoints = useMemo(() => {
+    return getSafePointsForLocation(userLocation);
+  }, [userLocation]);
+
+  const [activeSafePoint, setActiveSafePoint] = useState<SafePoint>(currentSafePoints[0] || safePointsList[0]);
+
+  // Synchronize active safe point when user location shifts
+  useEffect(() => {
+    if (currentSafePoints.length > 0) {
+      const existingMatch = currentSafePoints.find((sp) => sp.id === activeSafePoint.id);
+      if (existingMatch) {
+        setActiveSafePoint(existingMatch);
+      } else {
+        setActiveSafePoint(currentSafePoints[0]);
+      }
+    }
+  }, [currentSafePoints]);
+
+  const [contacts, setContacts] = useState<EmergencyContact[]>(initialEmergencyContacts);
+
+  // Real-Time Active Seismic Network Feeds (BMKG, USGS, EMSC)
+  const cachedFeed = getCachedSeismicFeed();
+  const [earthquakes, setEarthquakes] = useState<Earthquake[]>(cachedFeed?.earthquakes || earthquakeHistory);
+  const [networkStatuses, setNetworkStatuses] = useState<Record<'BMKG' | 'USGS' | 'EMSC', SeismicNetworkStatus>>(
+    cachedFeed?.statuses || {
+      BMKG: { isOnline: true, latencyMs: 920, eventCount: 15, lastUpdated: new Date().toISOString() },
+      USGS: { isOnline: true, latencyMs: 1250, eventCount: 20, lastUpdated: new Date().toISOString() },
+      EMSC: { isOnline: true, latencyMs: 1400, eventCount: 25, lastUpdated: new Date().toISOString() },
+    }
+  );
+  const [isSyncingFeeds, setIsSyncingFeeds] = useState(false);
+  const [lastSyncedTime, setLastSyncedTime] = useState<string>('Baru saja');
+
+  // Manual & automatic sync handler for real seismic feeds
+  const handleSyncRealFeeds = async (sources?: { bmkg: boolean; usgs: boolean; emsc: boolean }) => {
+    setIsSyncingFeeds(true);
+    try {
+      const feed = await seismicNetworkMonitor.syncWithRealFeeds(sources, userLocation);
+      if (feed.earthquakes && feed.earthquakes.length > 0) {
+        setEarthquakes(feed.earthquakes);
+      }
+      if (feed.statuses) {
+        setNetworkStatuses(feed.statuses);
+      }
+      const now = new Date();
+      setLastSyncedTime(`${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}:${now.getSeconds().toString().padStart(2, '0')} WIB`);
+    } catch (err) {
+      console.warn('Real seismic sync warning:', err);
+    } finally {
+      setIsSyncingFeeds(false);
+    }
+  };
+
+  // Feature 1: Automatic Seismic Alarm Configuration
+  const [autoAlarmEnabled, setAutoAlarmEnabled] = useState<boolean>(true);
+
+  // Feature 3: Dead Man's Switch (4-hour safety check-in & SOS automation)
+  const [deadManStatus, setDeadManStatus] = useState<'idle' | 'counting' | 'safe' | 'dispatched'>('counting');
+  const [deadManDuration, setDeadManDuration] = useState<number>(14400); // 4 hours in seconds
+  const [deadManSecondsLeft, setDeadManSecondsLeft] = useState<number>(14400);
+  const [lastSosDispatch, setLastSosDispatch] = useState<SosDispatchRecord | null>(() => {
+    const logs = getStoredSosLogs();
+    return logs.length > 0 ? logs[0] : null;
+  });
+
+  // Real-Time Seismic Feed Subscription & Live Polling
+  useEffect(() => {
+    // Start background polling with user coordinates
+    seismicNetworkMonitor.startLivePolling(userLocation);
+
+    // Subscribe to feed updates
+    const unsubscribeFeed = seismicNetworkMonitor.subscribeFeed((feed) => {
+      if (feed.earthquakes && feed.earthquakes.length > 0) {
+        setEarthquakes(feed.earthquakes);
+      }
+      if (feed.statuses) {
+        setNetworkStatuses(feed.statuses);
+      }
+      const now = new Date();
+      setLastSyncedTime(`${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}:${now.getSeconds().toString().padStart(2, '0')} WIB`);
+    });
+
+    return () => {
+      unsubscribeFeed();
+    };
+  }, [userLocation]);
+
+  // Feature 1: Automatic Seismic Alarm Listener
+  useEffect(() => {
+    const unsubscribe = seismicNetworkMonitor.subscribe((alert) => {
+      // Update active earthquake data to incoming alert
+      setActiveEarthquake(alert);
+
+      // If automatic alarm is enabled, ring the siren immediately!
+      if (autoAlarmEnabled) {
+        setIsAudioPlaying(true);
+        setIsAlarmModalOpen(true);
+        sirenPlayer.start();
+
+        // Automatically start the 4-hour countdown for user safety check-in
+        setDeadManStatus('counting');
+        setDeadManSecondsLeft(deadManDuration);
+      }
+    });
+
+    return () => unsubscribe();
+  }, [autoAlarmEnabled, deadManDuration]);
+
+  // Feature 3: Countdown Timer for Dead Man's Switch
+  useEffect(() => {
+    if (deadManStatus !== 'counting') return;
+
+    const timer = setInterval(() => {
+      setDeadManSecondsLeft((prev) => {
+        if (prev <= 1) {
+          clearInterval(timer);
+          // Automated SOS dispatch: 4 hours passed without user clicking "Saya Aman"
+          const record = dispatchSosToContacts(
+            userLocation,
+            contacts,
+            Math.round(deadManDuration / 3600) || 4
+          );
+          setLastSosDispatch(record);
+          setDeadManStatus('dispatched');
+          sirenPlayer.start();
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+
+    return () => clearInterval(timer);
+  }, [deadManStatus, userLocation, contacts, deadManDuration]);
+
+  // Feature 2: Real GPS Location Handler
+  const handleRequestRealGps = async () => {
+    try {
+      const { location, dynamicSafePoints } = await getRealDeviceLocation();
+      setUserLocation(location);
+      if (dynamicSafePoints && dynamicSafePoints.length > 0) {
+        setActiveSafePoint(dynamicSafePoints[0]);
+      }
+    } catch (err: any) {
+      console.error('GPS detection failed:', err);
+      alert(err.message || 'Gagal mengakses sensor GPS perangkat Anda. Pastikan izin lokasi diberikan pada browser.');
+    }
+  };
+
+  // Auto-detect Real GPS and fetch live seismic feeds on launch
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem('megatrust_user_location');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed && typeof parsed.lat === 'number') {
+          setUserLocation(parsed);
+        }
+      }
+    } catch {
+      // ignore
+    }
+
+    if ('geolocation' in navigator) {
+      getRealDeviceLocation()
+        .then(({ location, dynamicSafePoints }) => {
+          setUserLocation(location);
+          if (dynamicSafePoints && dynamicSafePoints.length > 0) {
+            setActiveSafePoint(dynamicSafePoints[0]);
+          }
+        })
+        .catch((err) => {
+          console.log('Background GPS acquisition:', err);
+        });
+    }
+
+    handleSyncRealFeeds();
+  }, []);
+
+  const handleToggleAlarm = () => {
+    if (isAudioPlaying) {
+      sirenPlayer.stop();
+      setIsAudioPlaying(false);
+      setIsAlarmModalOpen(false);
+    } else {
+      setIsAlarmModalOpen(true);
+      setIsAudioPlaying(true);
+    }
+  };
+
+  const handleConfirmSafe = () => {
+    setDeadManStatus('safe');
+    if (isAudioPlaying) {
+      sirenPlayer.stop();
+      setIsAudioPlaying(false);
+    }
+  };
+
+  const handleStartCountdown = (seconds?: number) => {
+    const dur = seconds || deadManDuration;
+    setDeadManDuration(dur);
+    setDeadManSecondsLeft(dur);
+    setDeadManStatus('counting');
+  };
+
+  const handleTestImmediateSos = () => {
+    const record = dispatchSosToContacts(
+      userLocation,
+      contacts,
+      Math.round(deadManDuration / 3600) || 4
+    );
+    setLastSosDispatch(record);
+    setDeadManStatus('dispatched');
+  };
+
+  const handleSimulateIncomingAlert = (source: 'BMKG' | 'USGS') => {
+    if (source === 'BMKG') {
+      seismicNetworkMonitor.simulateBmkgAlert();
+    } else {
+      seismicNetworkMonitor.simulateUsgsAlert();
+    }
+  };
+
+  const handleShareAlert = () => {
+    if (navigator.share) {
+      navigator.share({
+        title: `Peringatan Tsunami M ${activeEarthquake.magnitudo} - MegaTrust Alert`,
+        text: `PERINGATAN DINI TSUNAMI! Gempa M ${activeEarthquake.magnitudo} di ${activeEarthquake.lokasi}. Segera jauhi pantai dan menuju tempat > 40 mdpl.`,
+        url: window.location.href,
+      }).catch(() => {});
+    } else {
+      navigator.clipboard.writeText(
+        `PERINGATAN DINI TSUNAMI! Gempa M ${activeEarthquake.magnitudo} di ${activeEarthquake.lokasi}. Segera evakuasi ke tempat tinggi.`
+      );
+      alert('Teks peringatan darurat telah disalin ke clipboard!');
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-[#edf2f8] text-slate-800 flex flex-col lg:flex-row font-sans">
+      {/* Sidebar Navigation */}
+      <Sidebar
+        currentTab={currentTab}
+        onSelectTab={(tab) => setCurrentTab(tab)}
+        isOpenMobile={isMobileMenuOpen}
+        onCloseMobile={() => setIsMobileMenuOpen(false)}
+      />
+
+      {/* Main Area */}
+      <div className="flex-1 flex flex-col min-w-0">
+        {/* Top Navigation Bar */}
+        <TopBar
+          onToggleMobileMenu={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+          userLocation={userLocation}
+          onChangeLocation={() => setIsLocationModalOpen(true)}
+          onOpenNotifications={() => setIsNotificationModalOpen(true)}
+          unreadCount={earthquakes.filter(e => e.potensiTsunami).length}
+          onQuickAlarm={handleToggleAlarm}
+          isAlarmActive={isAudioPlaying}
+        />
+
+        {/* View Content Body */}
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
+          {currentTab === 'beranda' && (
+            <BerandaView
+              earthquake={activeEarthquake}
+              userLocation={userLocation}
+              safePoint={activeSafePoint}
+              safePoints={currentSafePoints}
+              onSelectSafePoint={(sp) => setActiveSafePoint(sp)}
+              onSelectTab={(tab) => setCurrentTab(tab)}
+              onPlayAlarm={handleToggleAlarm}
+              isAlarmPlaying={isAudioPlaying}
+              onShareAlert={handleShareAlert}
+              deadManStatus={deadManStatus}
+              deadManSecondsLeft={deadManSecondsLeft}
+              deadManDuration={deadManDuration}
+              onConfirmSafe={handleConfirmSafe}
+              onStartCountdown={handleStartCountdown}
+              onTestImmediateSos={handleTestImmediateSos}
+              contacts={contacts}
+              lastDispatch={lastSosDispatch}
+              onOpenLocationModal={() => setIsLocationModalOpen(true)}
+              onUseRealGps={handleRequestRealGps}
+              onSimulateIncomingAlert={handleSimulateIncomingAlert}
+              autoAlarmEnabled={autoAlarmEnabled}
+              earthquakes={earthquakes}
+              networkStatuses={networkStatuses}
+              onSyncRealFeeds={handleSyncRealFeeds}
+              isSyncingFeeds={isSyncingFeeds}
+              lastSyncedTime={lastSyncedTime}
+              onSelectEarthquake={(eq) => {
+                setActiveEarthquake(eq);
+                setCurrentTab('peta');
+              }}
+            />
+          )}
+
+          {currentTab === 'peta' && (
+            <PetaView
+              userLocation={userLocation}
+              earthquake={activeEarthquake}
+              safePoints={currentSafePoints}
+              selectedSafePoint={activeSafePoint}
+              onSelectSafePoint={(sp) => setActiveSafePoint(sp)}
+              onUpdateUserLocation={(newLoc) => setUserLocation(newLoc)}
+              onOpenAlarm={handleToggleAlarm}
+              onOpenLocationModal={() => setIsLocationModalOpen(true)}
+              onUseRealGps={handleRequestRealGps}
+            />
+          )}
+
+          {currentTab === 'riwayat' && (
+            <RiwayatView
+              userLocation={userLocation}
+              earthquakes={earthquakes}
+              networkStatuses={networkStatuses}
+              onSyncRealFeeds={handleSyncRealFeeds}
+              isSyncing={isSyncingFeeds}
+              lastSyncedTime={lastSyncedTime}
+              onSelectEarthquakeForAlarm={(eq) => {
+                setActiveEarthquake(eq);
+                setIsAlarmModalOpen(true);
+                setIsAudioPlaying(true);
+              }}
+            />
+          )}
+
+          {currentTab === 'panduan' && <PanduanView />}
+
+          {currentTab === 'latihan' && <LatihanView />}
+
+          {currentTab === 'pengaturan' && (
+            <PengaturanView
+              userLocation={userLocation}
+              onOpenLocationModal={() => setIsLocationModalOpen(true)}
+              onUseRealGps={handleRequestRealGps}
+              contacts={contacts}
+              onUpdateContacts={(newC) => setContacts(newC)}
+              deadManStatus={deadManStatus}
+              deadManSecondsLeft={deadManSecondsLeft}
+              deadManDuration={deadManDuration}
+              onChangeDeadManDuration={(secs) => {
+                setDeadManDuration(secs);
+                setDeadManSecondsLeft(secs);
+              }}
+              onStartDeadManCountdown={handleStartCountdown}
+              onConfirmSafe={handleConfirmSafe}
+              onTestDispatchSos={handleTestImmediateSos}
+              autoAlarmEnabled={autoAlarmEnabled}
+              onToggleAutoAlarm={(enabled) => setAutoAlarmEnabled(enabled)}
+              onSimulateIncomingAlert={handleSimulateIncomingAlert}
+              networkStatuses={networkStatuses}
+              onSyncRealFeeds={handleSyncRealFeeds}
+              isSyncingFeeds={isSyncingFeeds}
+            />
+          )}
+
+          {currentTab === 'status' && (
+            <StatusSistemView
+              networkStatuses={networkStatuses}
+              onSyncRealFeeds={handleSyncRealFeeds}
+              isSyncing={isSyncingFeeds}
+            />
+          )}
+        </main>
+      </div>
+
+      {/* Emergency Alarm Simulation Overlay Modal */}
+      <AlarmSimulationModal
+        isOpen={isAlarmModalOpen}
+        onClose={() => {
+          setIsAlarmModalOpen(false);
+          setIsAudioPlaying(false);
+        }}
+        earthquake={activeEarthquake}
+        onNavigateToMap={() => {
+          setIsAlarmModalOpen(false);
+          setIsAudioPlaying(false);
+          setCurrentTab('peta');
+        }}
+      />
+
+      {/* Notification Modal Tray */}
+      <NotificationModal
+        isOpen={isNotificationModalOpen}
+        onClose={() => setIsNotificationModalOpen(false)}
+        earthquakes={earthquakes}
+        onSelectEarthquake={(eq) => {
+          setActiveEarthquake(eq);
+          setCurrentTab('riwayat');
+        }}
+      />
+
+      {/* Location Selector Modal */}
+      <LocationModal
+        isOpen={isLocationModalOpen}
+        onClose={() => setIsLocationModalOpen(false)}
+        currentLocation={userLocation}
+        onSelectLocation={(loc, dynamicSafePoints) => {
+          setUserLocation(loc);
+          if (dynamicSafePoints && dynamicSafePoints.length > 0) {
+            setActiveSafePoint(dynamicSafePoints[0]);
+          }
+        }}
+      />
+    </div>
+  );
+}

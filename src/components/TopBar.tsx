@@ -1,0 +1,169 @@
+import React, { useState, useEffect } from 'react';
+import { 
+  Menu, 
+  MapPin, 
+  Radio, 
+  Bell, 
+  Clock, 
+  ChevronDown, 
+  Compass, 
+  AlertTriangle,
+  Volume2
+} from 'lucide-react';
+import { UserLocation } from '../types';
+
+interface TopBarProps {
+  onToggleMobileMenu: () => void;
+  userLocation: UserLocation;
+  onChangeLocation: () => void;
+  onOpenNotifications: () => void;
+  unreadCount: number;
+  onQuickAlarm: () => void;
+  isAlarmActive: boolean;
+}
+
+export const TopBar: React.FC<TopBarProps> = ({
+  onToggleMobileMenu,
+  userLocation,
+  onChangeLocation,
+  onOpenNotifications,
+  unreadCount,
+  onQuickAlarm,
+  isAlarmActive,
+}) => {
+  const [timeString, setTimeString] = useState('');
+
+  useEffect(() => {
+    const updateTime = () => {
+      const now = new Date();
+      // Format as "Sen, 6 Jan 2025 | 14:28 WIB"
+      const days = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+      
+      const dayName = days[now.getDay()];
+      const dayNum = now.getDate();
+      const monthName = months[now.getMonth()];
+      const year = now.getFullYear();
+      const hours = String(now.getHours()).padStart(2, '0');
+      const minutes = String(now.getMinutes()).padStart(2, '0');
+      
+      setTimeString(`${dayName}, ${dayNum} ${monthName} ${year} | ${hours}:${minutes} WIB`);
+    };
+
+    updateTime();
+    const interval = setInterval(updateTime, 10000);
+    return () => clearInterval(interval);
+  }, []);
+
+  return (
+    <header className="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200/80 px-4 lg:px-6 py-3 transition-colors">
+      <div className="flex items-center justify-between gap-3">
+        {/* Left Side: Mobile toggle + Location Pill */}
+        <div className="flex items-center gap-3">
+          <button
+            id="btn-mobile-menu"
+            onClick={onToggleMobileMenu}
+            className="p-2 rounded-xl text-slate-600 hover:bg-slate-100 lg:hidden"
+            aria-label="Buka navigasi"
+          >
+            <Menu className="w-5 h-5" />
+          </button>
+
+          {/* Location button */}
+          <button
+            id="btn-location-selector"
+            onClick={onChangeLocation}
+            className={`flex items-center gap-2 px-3 py-1.5 rounded-full border transition-colors text-xs font-semibold ${
+              userLocation.isRealGps 
+                ? 'bg-blue-50/90 hover:bg-blue-100 border-blue-200 text-blue-900'
+                : 'bg-slate-100/90 hover:bg-slate-200/80 border-slate-200 text-slate-700'
+            }`}
+            title="Klik untuk ubah atau deteksi lokasi GPS riil"
+          >
+            <MapPin className={`w-3.5 h-3.5 shrink-0 ${userLocation.isRealGps ? 'text-blue-600' : 'text-red-500'}`} />
+            <span className="hidden sm:inline text-slate-400">
+              {userLocation.isRealGps ? 'GPS Riil:' : 'Lokasi Anda:'}
+            </span>
+            <span className="font-bold text-slate-800 truncate max-w-[150px] sm:max-w-[240px]">
+              {userLocation.nama}
+            </span>
+            <span className={`text-[10px] font-bold px-1.5 py-0.2 rounded-full ${
+              userLocation.elevasi < 40 ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-700'
+            }`}>
+              {userLocation.elevasi} mdpl
+            </span>
+            {userLocation.isRealGps && (
+              <span className="text-[9px] bg-blue-600 text-white font-black px-1.5 py-0.2 rounded-full hidden md:inline">
+                GPS Asli
+              </span>
+            )}
+            <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
+          </button>
+        </div>
+
+        {/* Center: Mode Siaga & Auto-Alarm Banner */}
+        <div className="hidden xl:flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-red-50 border border-red-200 text-red-700 text-xs font-medium">
+          <span className="relative flex h-2.5 w-2.5">
+            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
+            <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-red-600"></span>
+          </span>
+          <span className="font-extrabold tracking-wide">Alarm Otomatis Aktif</span>
+          <span className="text-red-300">|</span>
+          <span className="text-slate-600">Siaga jejaring BMKG, USGS, EMSC</span>
+        </div>
+
+        {/* Right Side: Quick Siren + Time + Bell + Avatar */}
+        <div className="flex items-center gap-2.5 sm:gap-3">
+          {/* Quick Siren button */}
+          <button
+            id="btn-quick-alarm"
+            onClick={onQuickAlarm}
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full font-bold text-xs transition-all shadow-xs ${
+              isAlarmActive
+                ? 'bg-red-600 text-white animate-pulse'
+                : 'bg-red-500 hover:bg-red-600 text-white'
+            }`}
+            title="Uji alarm evakuasi darurat"
+          >
+            <Volume2 className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">
+              {isAlarmActive ? 'Hentikan Alarm' : 'Alarm Darurat'}
+            </span>
+          </button>
+
+          {/* Time indicator */}
+          <div className="hidden md:flex items-center gap-1.5 text-xs text-slate-500 font-medium px-2.5 py-1 bg-slate-50 rounded-lg border border-slate-100">
+            <Clock className="w-3.5 h-3.5 text-slate-400" />
+            <span>{timeString || 'Sen, 6 Jan 2025 | 14:28 WIB'}</span>
+          </div>
+
+          {/* Notification bell */}
+          <button
+            id="btn-notifications-toggle"
+            onClick={onOpenNotifications}
+            className="relative p-2 rounded-xl text-slate-600 hover:bg-slate-100 transition-colors"
+            aria-label="Pemberitahuan darurat"
+          >
+            <Bell className="w-5 h-5" />
+            {unreadCount > 0 && (
+              <span className="absolute top-1.5 right-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-red-600 text-[10px] font-bold text-white shadow-xs">
+                {unreadCount}
+              </span>
+            )}
+          </button>
+
+          {/* User profile avatar */}
+          <div 
+            id="user-profile-badge"
+            className="flex items-center gap-2 pl-1.5 pr-2 py-1 rounded-full bg-slate-100 border border-slate-200 cursor-pointer hover:bg-slate-200/70 transition-colors"
+          >
+            <div className="w-7 h-7 rounded-full bg-blue-600 text-white font-bold text-xs flex items-center justify-center shadow-xs">
+              HF
+            </div>
+            <span className="text-xs font-bold text-slate-700 hidden sm:inline">Hadi F.</span>
+          </div>
+        </div>
+      </div>
+    </header>
+  );
+};

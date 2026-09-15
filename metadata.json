@@ -1,0 +1,6 @@
+{
+  "name": "MegaTrust Alert",
+  "description": "Sistem Peringatan Dini Gempa dan Potensi Tsunami real-time berbasis sumber resmi BMKG, USGS, dan EMSC dengan panduan rute evakuasi dan elevasi.",
+  "requestFramePermissions": ["geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
