@@ -1,14 +1,15 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  Menu, 
-  MapPin, 
-  Radio, 
-  Bell, 
-  Clock, 
-  ChevronDown, 
-  Compass, 
+import {
+  Menu,
+  MapPin,
+  Radio,
+  Bell,
+  Clock,
+  ChevronDown,
+  Compass,
   AlertTriangle,
-  Volume2
+  Volume2,
+  LogOut
 } from 'lucide-react';
 import { UserLocation } from '../types';
 
@@ -20,6 +21,8 @@ interface TopBarProps {
   unreadCount: number;
   onQuickAlarm: () => void;
   isAlarmActive: boolean;
+  user: { name: string; email: string };
+  onLogout: () => void;
 }
 
 export const TopBar: React.FC<TopBarProps> = ({
@@ -30,8 +33,18 @@ export const TopBar: React.FC<TopBarProps> = ({
   unreadCount,
   onQuickAlarm,
   isAlarmActive,
+  user,
+  onLogout,
 }) => {
   const [timeString, setTimeString] = useState('');
+  const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
+
+  const initials = user.name
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase())
+    .join('') || 'U';
 
   useEffect(() => {
     const updateTime = () => {
@@ -152,15 +165,44 @@ export const TopBar: React.FC<TopBarProps> = ({
             )}
           </button>
 
-          {/* User profile avatar */}
-          <div 
-            id="user-profile-badge"
-            className="flex items-center gap-2 pl-1.5 pr-2 py-1 rounded-full bg-slate-100 border border-slate-200 cursor-pointer hover:bg-slate-200/70 transition-colors"
-          >
-            <div className="w-7 h-7 rounded-full bg-blue-600 text-white font-bold text-xs flex items-center justify-center shadow-xs">
-              HF
-            </div>
-            <span className="text-xs font-bold text-slate-700 hidden sm:inline">Hadi F.</span>
+          {/* User profile menu */}
+          <div className="relative">
+            <button
+              id="user-profile-badge"
+              onClick={() => setIsProfileMenuOpen((prev) => !prev)}
+              aria-expanded={isProfileMenuOpen}
+              aria-haspopup="true"
+              className="flex items-center gap-2 pl-1.5 pr-2 py-1 rounded-full bg-slate-100 border border-slate-200 cursor-pointer hover:bg-slate-200/70 transition-colors"
+            >
+              <div className="w-7 h-7 rounded-full bg-blue-600 text-white font-bold text-xs flex items-center justify-center shadow-xs">
+                {initials}
+              </div>
+              <span className="text-xs font-bold text-slate-700 hidden sm:inline max-w-[120px] truncate">
+                {user.name}
+              </span>
+            </button>
+
+            {isProfileMenuOpen && (
+              <>
+                <div className="fixed inset-0 z-40" onClick={() => setIsProfileMenuOpen(false)} />
+                <div className="absolute right-0 top-full mt-2 w-56 bg-white rounded-xl border border-slate-200 shadow-md z-50 overflow-hidden">
+                  <div className="px-3.5 py-3 border-b border-slate-100">
+                    <p className="text-xs font-bold text-slate-800 truncate">{user.name}</p>
+                    <p className="text-[11px] text-slate-400 truncate">{user.email}</p>
+                  </div>
+                  <button
+                    onClick={() => {
+                      setIsProfileMenuOpen(false);
+                      onLogout();
+                    }}
+                    className="w-full flex items-center gap-2 px-3.5 py-2.5 text-xs font-bold text-red-700 hover:bg-red-50 transition-colors cursor-pointer"
+                  >
+                    <LogOut className="w-3.5 h-3.5" />
+                    <span>Keluar</span>
+                  </button>
+                </div>
+              </>
+            )}
           </div>
         </div>
       </div>

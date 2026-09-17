@@ -1,25 +1,5 @@
 import { EmergencyContact, UserLocation, SosDeliveryResult } from '../types';
 
-const SESSION_ID_KEY = 'megatrust_dead_man_session_id';
-
-function getOrCreateSessionId(): string {
-  try {
-    let id = localStorage.getItem(SESSION_ID_KEY);
-    if (!id) {
-      id = crypto.randomUUID();
-      localStorage.setItem(SESSION_ID_KEY, id);
-    }
-    return id;
-  } catch {
-    // Privacy mode / storage blocked: fall back to an in-memory id for this
-    // tab only (server-side backup won't survive a reload, but the local
-    // client-side timer still works as before).
-    return `local-${Date.now()}`;
-  }
-}
-
-export const deadManSessionId = getOrCreateSessionId();
-
 export interface DeadManServerStatus {
   ok: boolean;
   status: 'idle' | 'counting' | 'safe' | 'dispatched';
@@ -35,7 +15,8 @@ export interface DeadManServerStatus {
  * Telegram/CallMeBot credentials are configured), and the Telegram bot token.
  * This is what lets the alert still fire if the phone dies, loses signal, or
  * the browser tab gets closed/frozen before the deadline - the countdown then
- * lives on the server, not in this tab.
+ * lives on the server, not in this tab. Identified by the logged-in user's
+ * session cookie, never by an id this code hands over.
  * Returns false if the server is unreachable so the caller can fall back to
  * the pure client-side timer.
  */
@@ -48,9 +29,9 @@ export async function registerDeadManSession(
   try {
     const res = await fetch('/api/dead-man/register', {
       method: 'POST',
+      credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        sessionId: deadManSessionId,
         durationSeconds,
         userLocation,
         contacts,
@@ -68,8 +49,9 @@ export async function sendDeadManHeartbeat(userLocation: UserLocation): Promise<
   try {
     await fetch('/api/dead-man/heartbeat', {
       method: 'POST',
+      credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ sessionId: deadManSessionId, userLocation }),
+      body: JSON.stringify({ userLocation }),
     });
   } catch {
     // Best-effort: if this fails, server-side dispatch just uses the last
@@ -81,8 +63,7 @@ export async function confirmSafeOnServer(): Promise<void> {
   try {
     await fetch('/api/dead-man/confirm-safe', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ sessionId: deadManSessionId }),
+      credentials: 'include',
     });
   } catch {
     // ignore: worst case the server dispatches an SOS the user already
@@ -92,7 +73,7 @@ export async function confirmSafeOnServer(): Promise<void> {
 
 export async function fetchDeadManStatus(): Promise<DeadManServerStatus> {
   try {
-    const res = await fetch(`/api/dead-man/status?sessionId=${encodeURIComponent(deadManSessionId)}`);
+    const res = await fetch('/api/dead-man/status', { credentials: 'include' });
     return await res.json();
   } catch {
     return { ok: false, status: 'idle' };

@@ -20,7 +20,9 @@ import {
 } from './utils/deadManApi';
 import { getRealDeviceLocation } from './utils/geolocation';
 import { getSafePointsForLocation } from './utils/routeService';
+import { useSession, signOut } from './utils/authClient';
 import { SeismicNetworkStatus, SosDeliveryResult } from './types';
+import { Loader2 } from 'lucide-react';
 
 import { Sidebar } from './components/Sidebar';
 import { TopBar } from './components/TopBar';
@@ -28,6 +30,7 @@ import { AlarmSimulationModal } from './components/AlarmSimulationModal';
 import { NotificationModal } from './components/NotificationModal';
 import { LocationModal } from './components/LocationModal';
 
+import { AuthView } from './views/AuthView';
 import { BerandaView } from './views/BerandaView';
 import { PetaView } from './views/PetaView';
 import { RiwayatView } from './views/RiwayatView';
@@ -58,7 +61,7 @@ function buildRecordFromServerDispatch(
   };
 }
 
-export default function App() {
+function AuthenticatedApp({ user, onLogout }: { user: { name: string; email: string }; onLogout: () => void }) {
   const [currentTab, setCurrentTab] = useState<NavTab>('beranda');
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   
@@ -452,6 +455,8 @@ export default function App() {
           unreadCount={earthquakes.filter(e => e.potensiTsunami).length}
           onQuickAlarm={handleToggleAlarm}
           isAlarmActive={isAudioPlaying}
+          user={user}
+          onLogout={onLogout}
         />
 
         {/* View Content Body */}
@@ -601,5 +606,40 @@ export default function App() {
         }}
       />
     </div>
+  );
+}
+
+// Gate: nothing in AuthenticatedApp (GPS polling, heartbeats, seismic feed
+// subscriptions) runs until there's a real logged-in user, since all of it is
+// scoped to that account on the server now.
+export default function App() {
+  const { data: session, isPending } = useSession();
+  // useSession() also flips isPending during background refetches (tab focus,
+  // periodic revalidation), not just on first load. Blocking on every one of
+  // those would swap AuthView out for the spinner and back, unmounting it and
+  // wiping whatever the user was mid-typing. Only the very first resolution
+  // should gate the screen; after that, keep rendering the last known state.
+  const hasResolvedOnce = useRef(false);
+  if (!isPending) {
+    hasResolvedOnce.current = true;
+  }
+
+  if (isPending && !hasResolvedOnce.current) {
+    return (
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center">
+        <Loader2 className="w-6 h-6 text-red-600 animate-spin" />
+      </div>
+    );
+  }
+
+  if (!session) {
+    return <AuthView />;
+  }
+
+  return (
+    <AuthenticatedApp
+      user={{ name: session.user.name, email: session.user.email }}
+      onLogout={() => signOut()}
+    />
   );
 }

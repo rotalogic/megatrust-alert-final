@@ -1,4 +1,7 @@
-import express from 'express';
+import 'dotenv/config';
+import express, { NextFunction, Request, Response } from 'express';
+import { toNodeHandler, fromNodeHeaders } from 'better-auth/node';
+import { auth } from './auth';
 import {
   registerSession,
   recordHeartbeat,
@@ -10,24 +13,48 @@ import {
 import { buildSosMessageServer, dispatchServerSide, ServerContact, ServerLocation } from './notify';
 
 const app = express();
+
+// Better Auth's own routes (sign up, sign in, sign out, session lookup) must be
+// mounted before express.json() - it parses the request body itself.
+app.all('/api/auth/*', toNodeHandler(auth));
+
 app.use(express.json());
 
 const PORT = process.env.PORT ? Number(process.env.PORT) : 8787;
 const SCAN_INTERVAL_MS = 30_000;
 
-// Arms (or re-arms) the countdown for a session. The client calls this the
-// moment it starts the 4-hour dead man's switch, sending everything the
-// server would need to send the SOS on its own: the duration, last known
+interface AuthedRequest extends Request {
+  userId: string;
+}
+
+// Every dead-man-switch endpoint acts on "my own" session, identified by the
+// logged-in user, never by an id the client hands over. That's what closes
+// the gap a client-supplied session id would otherwise leave open: nobody but
+// the account owner (proven by their session cookie) can arm, heartbeat,
+// cancel, or read this data.
+async function requireAuth(req: Request, res: Response, next: NextFunction) {
+  const session = await auth.api.getSession({ headers: fromNodeHeaders(req.headers) });
+  if (!session || !session.user) {
+    res.status(401).json({ ok: false, error: 'Belum login.' });
+    return;
+  }
+  (req as AuthedRequest).userId = session.user.id;
+  next();
+}
+
+// Arms (or re-arms) the countdown for the logged-in user. The client calls
+// this the moment it starts the 4-hour dead man's switch, sending everything
+// the server would need to send the SOS on its own: the duration, last known
 // location, the contact list (with whatever Telegram/CallMeBot credentials
 // are configured), and the Telegram bot token.
-app.post('/api/dead-man/register', (req, res) => {
-  const { sessionId, durationSeconds, userLocation, contacts, telegramBotToken } = req.body || {};
-  if (!sessionId || !durationSeconds || !userLocation || !Array.isArray(contacts)) {
+app.post('/api/dead-man/register', requireAuth, (req, res) => {
+  const { durationSeconds, userLocation, contacts, telegramBotToken } = req.body || {};
+  if (!durationSeconds || !userLocation || !Array.isArray(contacts)) {
     res.status(400).json({ ok: false, error: 'Data tidak lengkap.' });
     return;
   }
   const deadlineAt = registerSession({
-    id: sessionId,
+    id: (req as AuthedRequest).userId,
     durationSeconds,
     locationJson: JSON.stringify(userLocation),
     contactsJson: JSON.stringify(contacts),
@@ -38,13 +65,9 @@ app.post('/api/dead-man/register', (req, res) => {
 
 // Proves the phone is still alive and refreshes the last-known location. Does
 // NOT extend the deadline - only an explicit "Saya Aman" does that.
-app.post('/api/dead-man/heartbeat', (req, res) => {
-  const { sessionId, userLocation } = req.body || {};
-  if (!sessionId) {
-    res.status(400).json({ ok: false, error: 'sessionId wajib diisi.' });
-    return;
-  }
-  const session = recordHeartbeat(sessionId, JSON.stringify(userLocation || {}));
+app.post('/api/dead-man/heartbeat', requireAuth, (req, res) => {
+  const { userLocation } = req.body || {};
+  const session = recordHeartbeat((req as AuthedRequest).userId, JSON.stringify(userLocation || {}));
   if (!session) {
     res.json({ ok: false, reason: 'not-found' });
     return;
@@ -52,26 +75,16 @@ app.post('/api/dead-man/heartbeat', (req, res) => {
   res.json({ ok: true, status: session.status, deadlineAt: session.deadline_at });
 });
 
-app.post('/api/dead-man/confirm-safe', (req, res) => {
-  const { sessionId } = req.body || {};
-  if (!sessionId) {
-    res.status(400).json({ ok: false, error: 'sessionId wajib diisi.' });
-    return;
-  }
-  confirmSafe(sessionId);
+app.post('/api/dead-man/confirm-safe', requireAuth, (req, res) => {
+  confirmSafe((req as AuthedRequest).userId);
   res.json({ ok: true });
 });
 
 // Lets the client resync real state after a reload, phone restart, or after
 // being closed the whole time the deadline passed - including the actual
 // per-contact delivery results if the server already dispatched on its own.
-app.get('/api/dead-man/status', (req, res) => {
-  const sessionId = String(req.query.sessionId || '');
-  if (!sessionId) {
-    res.status(400).json({ ok: false, error: 'sessionId wajib diisi.' });
-    return;
-  }
-  const session = getSession(sessionId);
+app.get('/api/dead-man/status', requireAuth, (req, res) => {
+  const session = getSession((req as AuthedRequest).userId);
   if (!session) {
     res.json({ ok: true, status: 'idle' });
     return;
