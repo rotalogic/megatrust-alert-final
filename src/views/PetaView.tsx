@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { Earthquake, SafePoint, UserLocation, MapSubTab, TurnInstruction } from '../types';
 import { RealLeafletMap } from '../components/RealLeafletMap';
+import { ElevationHazardDiagram } from '../components/ElevationHazardDiagram';
 import { getSafePointsForLocation, fetchEvacuationRoute, RouteResult } from '../utils/routeService';
 
 interface PetaViewProps {
@@ -452,7 +453,7 @@ export const PetaView: React.FC<PetaViewProps> = ({
                   </p>
                 </div>
 
-                {/* 3D Hill Cross Section Dynamic SVG Diagram */}
+                {/* Diagram Penampang Elevasi & Bahaya Gelombang, dihitung nyata dari data lokasi & gempa aktif */}
                 <div className="mt-6 pt-4 border-t border-slate-100">
                   <div className="flex items-center justify-between mb-3">
                     <h4 className="font-extrabold text-sm text-slate-900">Diagram Penampang Elevasi & Bahaya Gelombang</h4>
@@ -460,51 +461,11 @@ export const PetaView: React.FC<PetaViewProps> = ({
                       Target: {activeDestination.nama} (+{activeDestination.elevasi}m)
                     </span>
                   </div>
-                  <div className="relative h-56 w-full rounded-2xl bg-gradient-to-b from-sky-50 via-slate-50 to-slate-100 p-4 border border-slate-200 overflow-hidden">
-                    <svg className="w-full h-full" viewBox="0 0 800 200" preserveAspectRatio="none">
-                      {/* Sea Water Layer on Left */}
-                      <path d="M 0,140 Q 60,135 120,140 Q 180,145 220,140 L 220,200 L 0,200 Z" fill="#0284c7" opacity="0.3" />
-                      
-                      {/* Tsunami Surge Threat Indicator */}
-                      <path d="M 0,100 Q 90,85 180,110 L 180,200 L 0,200 Z" fill="#ef4444" opacity="0.15" />
-                      <line x1="0" y1="100" x2="220" y2="100" stroke="#ef4444" strokeWidth="1.5" strokeDasharray="4 4" />
-                      <text x="10" y="92" fill="#ef4444" fontSize="10" fontWeight="bold">Potensi Limpasan Gelombang (~15-20m)</text>
-
-                      {/* Terrain Curve: Sea -> Beach -> Slope -> Hilltop */}
-                      <path
-                        d="M 120,160 Q 220,155 300,150 Q 450,140 550,70 T 780,40 L 800,40 L 800,200 L 120,200 Z"
-                        fill="#cbd5e1"
-                      />
-                      <path
-                        d="M 120,160 Q 220,155 300,150 Q 450,140 550,70 T 780,40"
-                        stroke="#0f172a"
-                        strokeWidth="3"
-                        fill="none"
-                      />
-
-                      {/* Threshold line at 40m */}
-                      <line x1="280" y1="70" x2="800" y2="70" stroke="#10b981" strokeWidth="1.5" strokeDasharray="4 4" />
-                      <text x="300" y="65" fill="#059669" fontSize="10" fontWeight="bold">Batas Aman Minimal (&ge; 40 mdpl)</text>
-
-                      {/* User Location Pin at Beach/Location */}
-                      <g transform={`translate(${userLocation.elevasi >= 40 ? 600 : 250}, ${userLocation.elevasi >= 40 ? 55 : 152})`}>
-                        <circle cx="0" cy="0" r="14" fill="rgba(239, 68, 68, 0.2)" className="animate-ping" />
-                        <circle cx="0" cy="0" r="6" fill="#ef4444" />
-                        <text x="-40" y="-12" fill="#ef4444" fontSize="11" fontWeight="bold">
-                          Posisi Anda ({userLocation.elevasi}m)
-                        </text>
-                      </g>
-
-                      {/* Safe Point Pin at Hilltop */}
-                      <g transform="translate(740, 42)">
-                        <circle cx="0" cy="0" r="18" fill="rgba(16, 185, 129, 0.25)" className="animate-pulse" />
-                        <circle cx="0" cy="0" r="6" fill="#10b981" />
-                        <text x="-120" y="-12" fill="#059669" fontSize="11" fontWeight="bold">
-                          {activeDestination.nama} (+{activeDestination.elevasi}m)
-                        </text>
-                      </g>
-                    </svg>
-                  </div>
+                  <ElevationHazardDiagram
+                    userLocation={userLocation}
+                    destination={activeDestination}
+                    earthquake={earthquake}
+                  />
                 </div>
               </div>
 

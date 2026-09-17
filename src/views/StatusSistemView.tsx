@@ -94,7 +94,7 @@ export const StatusSistemView: React.FC<StatusSistemViewProps> = ({
     { nama: 'Peta Kontur & Elevasi', desc: 'Raster topografi SRTM 30m akurasi tinggi', status: 'Aktif' },
     { nama: 'Kalkulasi Rute Evakuasi', desc: 'Algoritma OSRM routing rute bukit', status: 'Aktif' },
     { nama: 'Push Notification Gateway', desc: 'Distribusi WebPush darurat ke perangkat', status: 'Aktif' },
-    { nama: 'Dead Man\'s Switch 4 Jam', desc: 'Automasi SMS & WhatsApp SOS mandiri', status: 'Aktif' },
+    { nama: 'Dead Man\'s Switch 4 Jam', desc: 'Automasi SOS mandiri (Telegram / WhatsApp)', status: 'Aktif' },
     { nama: 'GPS & Reverse Geocoding', desc: 'Sensor GPS perangkat riil & elevasi satelit Open-Meteo', status: 'Aktif' },
     { nama: 'Sinkronisasi Cache Offline', desc: 'Penyimpanan offline peta dan panduan PWA', status: 'Aktif' },
     { nama: 'Database Seismik Real-Time', desc: 'Cache feed seismik BMKG & USGS', status: 'Aktif' },

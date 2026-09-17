@@ -17,6 +17,10 @@ export default defineConfig(() => {
       hmr: process.env.DISABLE_HMR !== 'true',
       // Disable file watching when DISABLE_HMR is true to save CPU during agent edits.
       watch: process.env.DISABLE_HMR === 'true' ? null : {},
+      // Dead man's switch API server (see server/index.ts, run via `npm run server`).
+      proxy: {
+        '/api': 'http://localhost:8787',
+      },
     },
   };
 });

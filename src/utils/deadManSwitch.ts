@@ -1,4 +1,6 @@
-import { EmergencyContact, UserLocation, SosDispatchRecord } from '../types';
+import { EmergencyContact, UserLocation, SosDispatchRecord, SosDeliveryResult } from '../types';
+import { sendTelegramMessage, getStoredTelegramBotToken } from './telegramAutomation';
+import { sendCallMeBotMessage } from './whatsappAutomation';
 
 export interface DeadManTimerState {
   status: 'idle' | 'counting' | 'safe' | 'dispatched';
@@ -49,39 +51,90 @@ export function cleanPhoneNumber(raw: string): string {
   return cleaned;
 }
 
-export function dispatchSosToContacts(
+export async function dispatchSosToContacts(
   location: UserLocation,
   contacts: EmergencyContact[],
   durationHours = 4
-): SosDispatchRecord {
+): Promise<SosDispatchRecord> {
   const message = buildSosMessage(location, durationHours);
   const recipientNames = contacts.map(c => `${c.nama} (${c.nomor})`);
+  const hasilPengiriman: SosDeliveryResult[] = [];
 
-  // Try native share if on mobile
-  if (navigator.share) {
-    navigator.share({
-      title: '🚨 SOS Otomatis - MegaTrust Alert',
-      text: message,
-    }).catch(() => {});
-  }
+  // Tiap kontak memilih salah satu jalur otomatis sendiri: Telegram diutamakan
+  // jika diisi (dan bot token sudah dikonfigurasi), lalu WhatsApp (CallMeBot)
+  // sebagai alternatif. Tanpa keduanya, kontak jatuh ke kelompok manual.
+  const botToken = getStoredTelegramBotToken();
+  const kontakManual: EmergencyContact[] = [];
 
-  // Open WhatsApp broadcast link to primary contact
-  const primaryContact = contacts.find(c => c.isPrimary) || contacts[0];
-  if (primaryContact) {
-    const cleaned = cleanPhoneNumber(primaryContact.nomor);
-    if (cleaned.startsWith('62') || cleaned.length > 8) {
-      const waUrl = `https://wa.me/${cleaned}?text=${encodeURIComponent(message)}`;
-      // Open in background or new window
-      const win = window.open(waUrl, '_blank', 'noopener,noreferrer');
-      if (win) {
-        win.blur();
-        window.focus();
+  const outcomes = await Promise.all(
+    contacts.map(async (c): Promise<SosDeliveryResult | null> => {
+      const kontak = `${c.nama} (${c.nomor})`;
+
+      if (botToken && c.telegramChatId && c.telegramChatId.trim().length > 0) {
+        const res = await sendTelegramMessage(botToken, c.telegramChatId.trim(), message);
+        return { kontak, metode: 'telegram-otomatis', berhasil: res.berhasil, keterangan: res.keterangan };
+      }
+
+      if (c.callMeBotApiKey && c.callMeBotApiKey.trim().length > 0) {
+        const res = await sendCallMeBotMessage(c.nomor, c.callMeBotApiKey.trim(), message);
+        return { kontak, metode: 'callmebot-otomatis', berhasil: res.berhasil, keterangan: res.keterangan };
+      }
+
+      kontakManual.push(c);
+      return null;
+    })
+  );
+  hasilPengiriman.push(...outcomes.filter((r): r is SosDeliveryResult => r !== null));
+
+  // Kontak tanpa Telegram maupun WhatsApp otomatis: jatuh kembali ke tautan wa.me
+  // (tetap perlu ditekan "Kirim" manual, ini keterbatasan WhatsApp, bukan sistem ini).
+  if (kontakManual.length > 0) {
+    if (navigator.share) {
+      navigator.share({
+        title: '🚨 SOS Otomatis - MegaTrust Alert',
+        text: message,
+      }).catch(() => {});
+    }
+
+    const primaryContact = kontakManual.find(c => c.isPrimary) || kontakManual[0];
+    if (primaryContact) {
+      const cleaned = cleanPhoneNumber(primaryContact.nomor);
+      if (cleaned.startsWith('62') || cleaned.length > 8) {
+        const waUrl = `https://wa.me/${cleaned}?text=${encodeURIComponent(message)}`;
+        const win = window.open(waUrl, '_blank', 'noopener,noreferrer');
+        if (win) {
+          win.blur();
+          window.focus();
+        }
       }
     }
+
+    kontakManual.forEach(c => {
+      hasilPengiriman.push({
+        kontak: `${c.nama} (${c.nomor})`,
+        metode: 'wa-manual',
+        berhasil: false,
+        keterangan: 'Belum tersambung Telegram/WhatsApp otomatis: jendela WhatsApp dibuka otomatis, tapi tombol "Kirim" perlu ditekan manual.',
+      });
+    });
   }
 
   const now = new Date();
   const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')} WIB`;
+
+  const totalOtomatis = contacts.length - kontakManual.length;
+  const berhasilOtomatis = hasilPengiriman.filter(r => r.metode !== 'wa-manual' && r.berhasil).length;
+
+  let status: SosDispatchRecord['status'];
+  if (totalOtomatis === 0) {
+    status = 'Dalam Pemantauan';
+  } else if (berhasilOtomatis === totalOtomatis) {
+    status = 'Terkirim Otomatis';
+  } else if (berhasilOtomatis > 0) {
+    status = 'Terkirim Sebagian';
+  } else {
+    status = 'Gagal Terkirim';
+  }
 
   const record: SosDispatchRecord = {
     id: `sos-${Date.now()}`,
@@ -91,8 +144,9 @@ export function dispatchSosToContacts(
     lng: location.lng,
     elevasi: location.elevasi,
     penerima: recipientNames,
-    status: 'Terkirim Otomatis',
+    status,
     isiPesan: message,
+    hasilPengiriman,
   };
 
   // Persist record

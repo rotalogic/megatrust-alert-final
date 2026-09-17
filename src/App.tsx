@@ -1,19 +1,26 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { NavTab, UserLocation, Earthquake, SafePoint, EmergencyContact, SosDispatchRecord } from './types';
-import { 
-  initialUserLocation, 
-  activeEarthquakeAlert, 
-  safePointsList, 
+import {
+  initialUserLocation,
+  activeEarthquakeAlert,
+  safePointsList,
   earthquakeHistory,
-  initialEmergencyContacts 
+  initialEmergencyContacts
 } from './data/mockData';
 import { sirenPlayer } from './utils/audio';
 import { seismicNetworkMonitor } from './utils/seismicMonitor';
 import { getCachedSeismicFeed } from './utils/realSeismicFeed';
 import { dispatchSosToContacts, getStoredSosLogs } from './utils/deadManSwitch';
+import { getStoredTelegramBotToken } from './utils/telegramAutomation';
+import {
+  registerDeadManSession,
+  sendDeadManHeartbeat,
+  confirmSafeOnServer,
+  fetchDeadManStatus,
+} from './utils/deadManApi';
 import { getRealDeviceLocation } from './utils/geolocation';
 import { getSafePointsForLocation } from './utils/routeService';
-import { SeismicNetworkStatus } from './types';
+import { SeismicNetworkStatus, SosDeliveryResult } from './types';
 
 import { Sidebar } from './components/Sidebar';
 import { TopBar } from './components/TopBar';
@@ -28,6 +35,28 @@ import { PanduanView } from './views/PanduanView';
 import { LatihanView } from './views/LatihanView';
 import { PengaturanView } from './views/PengaturanView';
 import { StatusSistemView } from './views/StatusSistemView';
+
+// Reconstructs a client-facing SosDispatchRecord from what the server reports,
+// so the UI can show the same real per-contact results regardless of whether
+// the SOS was actually sent by this tab or by the server while it was closed.
+function buildRecordFromServerDispatch(
+  dispatch: { message: string; results: SosDeliveryResult[] },
+  location: UserLocation,
+  recordKey?: number | null
+): SosDispatchRecord {
+  return {
+    id: `sos-server-${recordKey || Date.now()}`,
+    waktu: new Date().toLocaleTimeString('id-ID'),
+    lokasiNama: location.nama,
+    lat: location.lat,
+    lng: location.lng,
+    elevasi: location.elevasi,
+    penerima: dispatch.results.map((r) => r.kontak),
+    status: dispatch.results.every((r) => r.berhasil) ? 'Terkirim Otomatis' : 'Terkirim Sebagian',
+    isiPesan: dispatch.message,
+    hasilPengiriman: dispatch.results,
+  };
+}
 
 export default function App() {
   const [currentTab, setCurrentTab] = useState<NavTab>('beranda');
@@ -62,7 +91,28 @@ export default function App() {
     }
   }, [currentSafePoints]);
 
-  const [contacts, setContacts] = useState<EmergencyContact[]>(initialEmergencyContacts);
+  const [contacts, setContacts] = useState<EmergencyContact[]>(() => {
+    try {
+      const saved = localStorage.getItem('megatrust_emergency_contacts');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch {
+      // ignore malformed storage
+    }
+    return initialEmergencyContacts;
+  });
+
+  // Persist emergency contacts (incl. Telegram chat IDs) so real automation
+  // survives page reloads instead of resetting to demo data every visit.
+  useEffect(() => {
+    try {
+      localStorage.setItem('megatrust_emergency_contacts', JSON.stringify(contacts));
+    } catch {
+      // ignore storage quota / privacy mode errors
+    }
+  }, [contacts]);
 
   // Real-Time Active Seismic Network Feeds (BMKG, USGS, EMSC)
   const cachedFeed = getCachedSeismicFeed();
@@ -108,6 +158,36 @@ export default function App() {
     const logs = getStoredSosLogs();
     return logs.length > 0 ? logs[0] : null;
   });
+  // True once the server has confirmed it holds this countdown too, so the SOS
+  // still fires from the deadline even if this tab/phone goes dark. Guards
+  // against double-dispatch: the local timer skips its own send when the
+  // server is already backing it up.
+  const serverBackedRef = useRef(false);
+
+  // Resync real state from the server on load: if the phone was off, offline,
+  // or the tab was closed when the deadline passed, the server may have
+  // already dispatched the SOS on its own using the last reported location.
+  useEffect(() => {
+    fetchDeadManStatus().then((server) => {
+      if (!server.ok) return;
+
+      if (server.status === 'dispatched' && server.dispatch) {
+        const loc = server.location || userLocation;
+        setLastSosDispatch(buildRecordFromServerDispatch(server.dispatch, loc, server.deadlineAt));
+        setDeadManStatus('dispatched');
+      } else if (server.status === 'counting' && server.deadlineAt) {
+        serverBackedRef.current = true;
+        const secondsLeft = Math.max(0, Math.round((server.deadlineAt - Date.now()) / 1000));
+        setDeadManDuration(server.durationSeconds || deadManDuration);
+        setDeadManSecondsLeft(secondsLeft);
+        setDeadManStatus('counting');
+      } else if (server.status === 'safe') {
+        setDeadManStatus('safe');
+      }
+    });
+    // Only ever needs to run once per page load to resync with reality.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Real-Time Seismic Feed Subscription & Live Polling
   useEffect(() => {
@@ -131,6 +211,32 @@ export default function App() {
     };
   }, [userLocation]);
 
+  // Keep refs in sync so the countdown-arming logic (called from effects and
+  // handlers alike) always reaches the server with fresh data, without having
+  // to widen effect dependency arrays and cause unwanted resubscribes.
+  const userLocationRef = useRef(userLocation);
+  useEffect(() => { userLocationRef.current = userLocation; }, [userLocation]);
+  const contactsRef = useRef(contacts);
+  useEffect(() => { contactsRef.current = contacts; }, [contacts]);
+
+  // Arms (or re-arms) the dead man's switch both locally and, best-effort, on
+  // the server - so the SOS still fires from the real deadline even if this
+  // phone dies, loses signal, or the tab is closed before time is up.
+  const armDeadManSwitch = (durationSeconds: number) => {
+    setDeadManDuration(durationSeconds);
+    setDeadManSecondsLeft(durationSeconds);
+    setDeadManStatus('counting');
+    serverBackedRef.current = false;
+    registerDeadManSession(
+      durationSeconds,
+      userLocationRef.current,
+      contactsRef.current,
+      getStoredTelegramBotToken()
+    ).then((ok) => {
+      serverBackedRef.current = ok;
+    });
+  };
+
   // Feature 1: Automatic Seismic Alarm Listener
   useEffect(() => {
     const unsubscribe = seismicNetworkMonitor.subscribe((alert) => {
@@ -144,13 +250,23 @@ export default function App() {
         sirenPlayer.start();
 
         // Automatically start the 4-hour countdown for user safety check-in
-        setDeadManStatus('counting');
-        setDeadManSecondsLeft(deadManDuration);
+        armDeadManSwitch(deadManDuration);
       }
     });
 
     return () => unsubscribe();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoAlarmEnabled, deadManDuration]);
+
+  // Heartbeat: proves to the server this phone is still alive and refreshes
+  // the last-known location, while the countdown is running. Does not affect
+  // the deadline - only "Saya Aman" can stop it.
+  useEffect(() => {
+    if (deadManStatus !== 'counting') return;
+    sendDeadManHeartbeat(userLocation);
+    const heartbeat = setInterval(() => sendDeadManHeartbeat(userLocation), 60_000);
+    return () => clearInterval(heartbeat);
+  }, [deadManStatus, userLocation]);
 
   // Feature 3: Countdown Timer for Dead Man's Switch
   useEffect(() => {
@@ -160,15 +276,35 @@ export default function App() {
       setDeadManSecondsLeft((prev) => {
         if (prev <= 1) {
           clearInterval(timer);
-          // Automated SOS dispatch: 4 hours passed without user clicking "Saya Aman"
-          const record = dispatchSosToContacts(
-            userLocation,
-            contacts,
-            Math.round(deadManDuration / 3600) || 4
-          );
-          setLastSosDispatch(record);
           setDeadManStatus('dispatched');
           sirenPlayer.start();
+
+          if (serverBackedRef.current) {
+            // The server holds this same deadline and will dispatch on its own
+            // (that's the whole point - it doesn't need this tab to still be
+            // open). Poll briefly for the real per-contact result instead of
+            // sending a second, duplicate copy of the same alert ourselves.
+            let attempts = 0;
+            const poll = setInterval(() => {
+              attempts += 1;
+              fetchDeadManStatus().then((server) => {
+                if (server.status === 'dispatched' && server.dispatch) {
+                  clearInterval(poll);
+                  setLastSosDispatch(buildRecordFromServerDispatch(server.dispatch, server.location || userLocation, server.deadlineAt));
+                } else if (attempts >= 12) {
+                  clearInterval(poll);
+                }
+              });
+            }, 3000);
+          } else {
+            // Server registration failed earlier (offline/unreachable): fall
+            // back to sending directly from this tab, same as before.
+            dispatchSosToContacts(
+              userLocation,
+              contacts,
+              Math.round(deadManDuration / 3600) || 4
+            ).then((record) => setLastSosDispatch(record));
+          }
           return 0;
         }
         return prev - 1;
@@ -177,6 +313,21 @@ export default function App() {
 
     return () => clearInterval(timer);
   }, [deadManStatus, userLocation, contacts, deadManDuration]);
+
+  // Repeat the siren every 15 minutes while SOS stays unacknowledged, since the
+  // victim may be unconscious or trapped and unable to press "Saya Aman". Stops
+  // the moment deadManStatus leaves 'dispatched' (cleanup below).
+  useEffect(() => {
+    if (deadManStatus !== 'dispatched') return;
+
+    const REPEAT_INTERVAL_MS = 15 * 60 * 1000;
+    const repeat = setInterval(() => {
+      setIsAudioPlaying(true);
+      sirenPlayer.start();
+    }, REPEAT_INTERVAL_MS);
+
+    return () => clearInterval(repeat);
+  }, [deadManStatus]);
 
   // Feature 2: Real GPS Location Handler
   const handleRequestRealGps = async () => {
@@ -235,21 +386,20 @@ export default function App() {
 
   const handleConfirmSafe = () => {
     setDeadManStatus('safe');
-    if (isAudioPlaying) {
-      sirenPlayer.stop();
-      setIsAudioPlaying(false);
-    }
+    serverBackedRef.current = false;
+    confirmSafeOnServer();
+    // Stop unconditionally: the repeating 15-minute siren may have already
+    // finished its own playback cycle, leaving isAudioPlaying stale.
+    sirenPlayer.stop();
+    setIsAudioPlaying(false);
   };
 
   const handleStartCountdown = (seconds?: number) => {
-    const dur = seconds || deadManDuration;
-    setDeadManDuration(dur);
-    setDeadManSecondsLeft(dur);
-    setDeadManStatus('counting');
+    armDeadManSwitch(seconds || deadManDuration);
   };
 
-  const handleTestImmediateSos = () => {
-    const record = dispatchSosToContacts(
+  const handleTestImmediateSos = async () => {
+    const record = await dispatchSosToContacts(
       userLocation,
       contacts,
       Math.round(deadManDuration / 3600) || 4
@@ -392,6 +542,7 @@ export default function App() {
               onStartDeadManCountdown={handleStartCountdown}
               onConfirmSafe={handleConfirmSafe}
               onTestDispatchSos={handleTestImmediateSos}
+              lastDispatch={lastSosDispatch}
               autoAlarmEnabled={autoAlarmEnabled}
               onToggleAutoAlarm={(enabled) => setAutoAlarmEnabled(enabled)}
               onSimulateIncomingAlert={handleSimulateIncomingAlert}
