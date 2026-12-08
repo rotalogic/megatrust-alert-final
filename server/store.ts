@@ -1,0 +1,168 @@
+import { DatabaseSync } from 'node:sqlite';
+import { randomUUID } from 'node:crypto';
+import { SosContact, SosLocation, SosRecord } from '../shared/sos';
+
+export type TimerStatus = 'idle' | 'counting' | 'sending' | 'safe' | 'dispatched';
+
+export interface AccountSettings {
+  contacts: SosContact[];
+  telegramBotToken: string;
+  durationSeconds: number;
+}
+
+export interface Timer {
+  userId: string;
+  runId: string;
+  status: TimerStatus;
+  durationSeconds: number;
+  deadlineAt: number;
+  isTest: boolean;
+  location: SosLocation | null;
+}
+
+const DEFAULT_SETTINGS: AccountSettings = { contacts: [], telegramBotToken: '', durationSeconds: 14400 };
+
+type Row = Record<string, any>;
+
+export function createStore(filename: string) {
+  const db = new DatabaseSync(filename);
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS user_settings (
+      user_id TEXT PRIMARY KEY,
+      contacts_json TEXT NOT NULL,
+      bot_token TEXT NOT NULL,
+      duration_seconds INTEGER NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS sos_timers (
+      user_id TEXT PRIMARY KEY,
+      run_id TEXT NOT NULL,
+      status TEXT NOT NULL,
+      duration_seconds INTEGER NOT NULL,
+      deadline_at INTEGER NOT NULL,
+      is_test INTEGER NOT NULL,
+      location_json TEXT
+    );
+    CREATE TABLE IF NOT EXISTS sos_log (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL,
+      run_id TEXT NOT NULL,
+      created_at INTEGER NOT NULL,
+      entry_json TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS sos_log_user ON sos_log (user_id, created_at DESC);
+  `);
+
+  const toTimer = (row: Row): Timer => ({
+    userId: row.user_id,
+    runId: row.run_id,
+    status: row.status,
+    durationSeconds: row.duration_seconds,
+    deadlineAt: row.deadline_at,
+    isTest: !!row.is_test,
+    location: row.location_json ? JSON.parse(row.location_json) : null,
+  });
+
+  const toJson = (value: unknown) => (value ? JSON.stringify(value) : null);
+
+  return {
+    close: () => db.close(),
+
+    getSettings(userId: string): AccountSettings {
+      const row = db.prepare('SELECT * FROM user_settings WHERE user_id = ?').get(userId) as Row | undefined;
+      if (!row) return { ...DEFAULT_SETTINGS };
+      return {
+        contacts: JSON.parse(row.contacts_json),
+        telegramBotToken: row.bot_token,
+        durationSeconds: row.duration_seconds,
+      };
+    },
+
+    saveSettings(userId: string, settings: AccountSettings): void {
+      db.prepare(
+        `INSERT INTO user_settings (user_id, contacts_json, bot_token, duration_seconds) VALUES (?, ?, ?, ?)
+         ON CONFLICT(user_id) DO UPDATE SET contacts_json = excluded.contacts_json,
+           bot_token = excluded.bot_token, duration_seconds = excluded.duration_seconds`
+      ).run(userId, JSON.stringify(settings.contacts), settings.telegramBotToken, settings.durationSeconds);
+    },
+
+    getTimer(userId: string): Timer | null {
+      const row = db.prepare('SELECT * FROM sos_timers WHERE user_id = ?').get(userId) as Row | undefined;
+      return row ? toTimer(row) : null;
+    },
+
+    startTimer(timer: Omit<Timer, 'runId'>): Timer {
+      const runId = randomUUID();
+      db.prepare(
+        `INSERT OR REPLACE INTO sos_timers
+           (user_id, run_id, status, duration_seconds, deadline_at, is_test, location_json)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`
+      ).run(
+        timer.userId,
+        runId,
+        timer.status,
+        timer.durationSeconds,
+        timer.deadlineAt,
+        timer.isTest ? 1 : 0,
+        toJson(timer.location)
+      );
+      return { ...timer, runId };
+    },
+
+    updateLocation(userId: string, location: SosLocation): void {
+      db.prepare(`UPDATE sos_timers SET location_json = ? WHERE user_id = ? AND status = 'counting'`).run(
+        toJson(location),
+        userId
+      );
+    },
+
+    markSafe(userId: string): void {
+      db.prepare(`UPDATE sos_timers SET status = 'safe' WHERE user_id = ?`).run(userId);
+    },
+
+    overdueTimers(now: number): Timer[] {
+      const rows = db.prepare(`SELECT * FROM sos_timers WHERE status = 'counting' AND deadline_at <= ?`).all(now);
+      return (rows as Row[]).map(toTimer);
+    },
+
+    /** Moves one run between states; false means someone else changed it first. */
+    transition(userId: string, runId: string, from: TimerStatus, to: TimerStatus): boolean {
+      const result = db
+        .prepare('UPDATE sos_timers SET status = ? WHERE user_id = ? AND run_id = ? AND status = ?')
+        .run(to, userId, runId, from);
+      return Number(result.changes) === 1;
+    },
+
+    /** A crash mid-send leaves 'sending'; resend, since a duplicate beats silence. */
+    requeueInterrupted(): void {
+      db.exec(`UPDATE sos_timers SET status = 'counting' WHERE status = 'sending'`);
+    },
+
+    addLog(userId: string, entry: Omit<SosRecord, 'id'>): SosRecord {
+      const saved = { id: randomUUID(), ...entry };
+      db.prepare('INSERT INTO sos_log (id, user_id, run_id, created_at, entry_json) VALUES (?, ?, ?, ?, ?)').run(
+        saved.id,
+        userId,
+        saved.runId,
+        saved.createdAt,
+        JSON.stringify(saved)
+      );
+      return saved;
+    },
+
+    history(userId: string, limit = 10): SosRecord[] {
+      const rows = db
+        .prepare('SELECT entry_json FROM sos_log WHERE user_id = ? ORDER BY created_at DESC LIMIT ?')
+        .all(userId, limit) as Row[];
+      return rows.map((row) => JSON.parse(row.entry_json));
+    },
+
+    logForRun(userId: string, runId: string): SosRecord | null {
+      const row = db
+        .prepare('SELECT entry_json FROM sos_log WHERE user_id = ? AND run_id = ? ORDER BY created_at DESC LIMIT 1')
+        .get(userId, runId) as Row | undefined;
+      return row ? JSON.parse(row.entry_json) : null;
+    },
+  };
+}
+
+export type Store = ReturnType<typeof createStore>;

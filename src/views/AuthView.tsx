@@ -80,8 +80,7 @@ export const AuthView: React.FC = () => {
             {mode === 'masuk' ? 'Masuk ke Akun Anda' : 'Buat Akun Baru'}
           </h1>
           <p className="text-xs text-slate-500 font-medium mt-1.5 leading-relaxed">
-            Akun Anda menyimpan kontak darurat dan pengaturan otomatisasi SOS (Telegram/WhatsApp) dengan aman,
-            hanya bisa diubah oleh Anda yang sudah masuk.
+            Kontak darurat, bot token, dan riwayat SOS disimpan di akun Anda, sehingga server bisa mengirim pesan walau HP mati.
           </p>
 
           <button

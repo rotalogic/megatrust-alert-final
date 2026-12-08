@@ -67,23 +67,7 @@ export interface SystemLog {
   status: 'Berhasil' | 'Gagal' | 'Proses';
 }
 
-export interface EmergencyContact {
-  id: string;
-  nama: string;
-  nomor: string;
-  hubungan: string;
-  isPrimary?: boolean;
-  /** Chat ID Telegram milik kontak ini (didapat setelah kontak menekan Start pada
-   * bot aplikasi). Jika diisi (dan bot token sudah dikonfigurasi), pesan SOS
-   * dikirim otomatis lewat Telegram Bot API tanpa perlu interaksi manusia. */
-  telegramChatId?: string;
-  /** API key CallMeBot milik kontak ini (alternatif WhatsApp otomatis, dipakai
-   * hanya jika telegramChatId kosong). Didapat lewat aktivasi satu kali per
-   * nomor lewat CallMeBot. */
-  callMeBotApiKey?: string;
-  // Jika baik telegramChatId maupun callMeBotApiKey kosong, sistem jatuh kembali
-  // ke tautan wa.me yang masih perlu ditekan "Kirim" secara manual.
-}
+export type { SosContact as EmergencyContact, SosDeliveryResult, SosRecord } from '../shared/sos';
 
 export interface DrillRecord {
   id: string;
@@ -102,36 +86,12 @@ export interface UserLocation {
   isRealGps?: boolean;
   accuracyMeters?: number;
   updatedAt?: string;
+  recordedAt?: string;
+  /** Stand-in shown before any real position is known; never sent in an SOS. */
+  isPlaceholder?: boolean;
 }
 
 export type DeadManStatus = 'idle' | 'counting' | 'safe' | 'dispatched';
-
-export interface DeadManSwitchConfig {
-  enabled: boolean;
-  durationSeconds: number; // default 14400 (4 jam)
-  autoTriggerOnEarthquake: boolean;
-}
-
-export interface SosDeliveryResult {
-  kontak: string;
-  metode: 'telegram-otomatis' | 'callmebot-otomatis' | 'wa-manual';
-  berhasil: boolean;
-  keterangan: string;
-}
-
-export interface SosDispatchRecord {
-  id: string;
-  waktu: string;
-  lokasiNama: string;
-  lat: number;
-  lng: number;
-  elevasi: number;
-  penerima: string[];
-  status: 'Terkirim Otomatis' | 'Terkirim Sebagian' | 'Gagal Terkirim' | 'Aman (Dibatalkan)' | 'Dalam Pemantauan';
-  isiPesan: string;
-  /** Hasil pengiriman nyata per kontak (sukses/gagal dari Telegram Bot API, atau status manual wa.me). */
-  hasilPengiriman?: SosDeliveryResult[];
-}
 
 export interface AppSettings {
   radiusKm: number;

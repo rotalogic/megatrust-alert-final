@@ -25,10 +25,9 @@ import {
   ExternalLink,
   Image as ImageIcon
 } from 'lucide-react';
-import { Earthquake, SafePoint, UserLocation, NavTab, EmergencyContact, SosDispatchRecord, SeismicNetworkStatus } from '../types';
+import { Earthquake, SafePoint, UserLocation, NavTab, SeismicNetworkStatus } from '../types';
 import { safePointsList } from '../data/mockData';
 import { RealLeafletMap } from '../components/RealLeafletMap';
-import { SafetyCheckinBanner } from '../components/SafetyCheckinBanner';
 import { calculateHaversineDistanceKm } from '../utils/realSeismicFeed';
 
 interface BerandaViewProps {
@@ -40,15 +39,8 @@ interface BerandaViewProps {
   isAlarmPlaying: boolean;
   onShareAlert: () => void;
   // Dead man's switch & SOS automation
-  deadManStatus: 'idle' | 'counting' | 'safe' | 'dispatched';
-  deadManSecondsLeft: number;
-  deadManDuration: number;
-  onConfirmSafe: () => void;
-  onStartCountdown: (seconds?: number) => void;
-  onTestImmediateSos: () => void;
-  contacts: EmergencyContact[];
-  lastDispatch?: SosDispatchRecord | null;
   // Location & Seismic Automation
+  safetyBanner: React.ReactNode;
   onOpenLocationModal: () => void;
   onUseRealGps: () => void;
   onSimulateIncomingAlert: (source: 'BMKG' | 'USGS') => void;
@@ -74,14 +66,7 @@ export const BerandaView: React.FC<BerandaViewProps> = ({
   onPlayAlarm,
   isAlarmPlaying,
   onShareAlert,
-  deadManStatus,
-  deadManSecondsLeft,
-  deadManDuration,
-  onConfirmSafe,
-  onStartCountdown,
-  onTestImmediateSos,
-  contacts,
-  lastDispatch,
+  safetyBanner,
   onOpenLocationModal,
   onUseRealGps,
   onSimulateIncomingAlert,
@@ -108,17 +93,7 @@ export const BerandaView: React.FC<BerandaViewProps> = ({
   return (
     <div className="space-y-6">
       {/* DEAD MAN'S SWITCH 4-HOUR SAFETY CHECK-IN AUTOMATION BANNER */}
-      <SafetyCheckinBanner
-        status={deadManStatus}
-        secondsLeft={deadManSecondsLeft}
-        durationSeconds={deadManDuration}
-        onConfirmSafe={onConfirmSafe}
-        onStartCountdown={onStartCountdown}
-        onTestImmediateSos={onTestImmediateSos}
-        userLocation={userLocation}
-        contacts={contacts}
-        lastDispatch={lastDispatch}
-      />
+      {safetyBanner}
 
       {/* QUICK STATUS STRIP: REAL GPS & SEISMIC NETWORK AUTO-ALARM */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
@@ -133,7 +108,7 @@ export const BerandaView: React.FC<BerandaViewProps> = ({
             <div>
               <div className="flex items-center gap-1.5">
                 <span className="font-extrabold text-xs text-slate-900">
-                  {userLocation.isRealGps ? 'Sensor GPS Riil Terhubung' : 'Titik Pantau Terverifikasi'}
+                  {userLocation.isPlaceholder ? 'GPS Belum Terhubung' : userLocation.isRealGps ? 'Sensor GPS Riil Terhubung' : 'Titik Pantau Pilihan'}
                 </span>
                 <span className={`text-[10px] font-bold px-1.5 py-0.2 rounded-full ${
                   userLocation.isRealGps ? 'bg-blue-100 text-blue-700' : 'bg-slate-100 text-slate-600'

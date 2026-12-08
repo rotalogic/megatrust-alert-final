@@ -23,6 +23,7 @@ interface TopBarProps {
   isAlarmActive: boolean;
   user: { name: string; email: string };
   onLogout: () => void;
+  isTimerRunning: boolean;
 }
 
 export const TopBar: React.FC<TopBarProps> = ({
@@ -35,6 +36,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   isAlarmActive,
   user,
   onLogout,
+  isTimerRunning,
 }) => {
   const [timeString, setTimeString] = useState('');
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
@@ -190,6 +192,11 @@ export const TopBar: React.FC<TopBarProps> = ({
                     <p className="text-xs font-bold text-slate-800 truncate">{user.name}</p>
                     <p className="text-[11px] text-slate-400 truncate">{user.email}</p>
                   </div>
+                  {isTimerRunning && (
+                    <p className="px-3.5 py-2.5 text-[11px] leading-relaxed text-amber-900 bg-amber-50">
+                      Timer SOS tetap berjalan di server setelah Anda keluar.
+                    </p>
+                  )}
                   <button
                     onClick={() => {
                       setIsProfileMenuOpen(false);

@@ -1,255 +1,227 @@
 import React from 'react';
-import { 
-  ShieldCheck, 
-  AlertTriangle, 
-  Clock, 
-  Radio, 
-  Share2, 
-  CheckCircle2, 
-  RotateCcw,
-  Send,
-  ExternalLink,
-  MapPin
-} from 'lucide-react';
-import { formatTimeLeft } from '../utils/deadManSwitch';
-import { EmergencyContact, UserLocation, SosDispatchRecord } from '../types';
+import { AlertTriangle, CheckCircle2, Clock, Loader2, RotateCcw, Send, ShieldCheck } from 'lucide-react';
+import { formatDuration, formatTimeLeft, summarizeReach, whatsappLink } from '../../shared/sos';
+import type { SosStatus } from '../../shared/sos';
+import type { SosTimer } from '../hooks/useSosTimer';
+import type { EmergencyContact } from '../types';
 
 interface SafetyCheckinBannerProps {
-  status: 'idle' | 'counting' | 'safe' | 'dispatched';
-  secondsLeft: number;
+  sos: SosTimer;
   durationSeconds: number;
+  contacts: EmergencyContact[];
+  botToken: string;
+  contactsReady: boolean;
   onConfirmSafe: () => void;
   onStartCountdown: (seconds?: number) => void;
-  onTestImmediateSos: () => void;
-  userLocation: UserLocation;
-  contacts: EmergencyContact[];
-  lastDispatch?: SosDispatchRecord | null;
+  onSendNow: () => void;
+  onOpenContacts: () => void;
 }
 
+const HEADLINES: Record<SosStatus, { badge: string; title: string }> = {
+  'Terkirim Otomatis': { badge: 'SOS TERKIRIM', title: 'Semua kontak darurat sudah menerima pesan' },
+  'Terkirim Sebagian': { badge: 'SOS TERKIRIM SEBAGIAN', title: 'Sebagian kontak belum menerima pesan' },
+  'Gagal Terkirim': { badge: 'SOS BELUM TERKIRIM', title: 'Pengiriman otomatis gagal. Hubungi kontak Anda langsung' },
+  'Belum Terkonfirmasi': { badge: 'SOS BELUM PASTI', title: 'Server tidak terjangkau, penerimaan belum bisa dipastikan' },
+  'Tidak Ada Kontak Otomatis': { badge: 'SOS BELUM TERKIRIM', title: 'Tidak ada kontak otomatis. Kirim sendiri lewat tombol di bawah' },
+};
+
 export const SafetyCheckinBanner: React.FC<SafetyCheckinBannerProps> = ({
-  status,
-  secondsLeft,
+  sos,
   durationSeconds,
+  contacts,
+  botToken,
+  contactsReady,
   onConfirmSafe,
   onStartCountdown,
-  onTestImmediateSos,
-  userLocation,
-  contacts,
-  lastDispatch,
+  onSendNow,
+  onOpenContacts,
 }) => {
-  const durationHours = Math.round(durationSeconds / 3600);
+  const reach = summarizeReach(contacts, botToken);
+  const duration = formatDuration(durationSeconds);
 
-  if (status === 'idle') {
+  const reachWarning =
+    !contactsReady || (reach.total > 0 && reach.manual === 0)
+      ? null
+      : reach.total === 0
+      ? 'Belum ada kontak darurat. SOS tidak akan sampai ke siapa pun.'
+      : reach.otomatis === 0
+      ? 'Semua kontak masih manual. Kalau HP mati atau Anda pingsan, tidak ada yang menerima pesan.'
+      : `${reach.manual} kontak masih manual dan tidak akan menerima pesan kalau HP mati.`;
+
+  const warning = reachWarning && (
+    <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-amber-300 bg-amber-50 p-3 text-amber-900">
+      <AlertTriangle className="w-4 h-4 shrink-0" />
+      <p className="flex-1 min-w-48 text-xs font-bold">{reachWarning}</p>
+      <button onClick={onOpenContacts} className="min-h-11 px-3 rounded-lg bg-white border border-amber-300 text-xs font-bold cursor-pointer">
+        Atur Kontak
+      </button>
+    </div>
+  );
+
+  if (sos.status === 'idle') {
     return (
-      <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
-            <Clock className="w-5 h-5" />
-          </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="font-extrabold text-xs text-slate-900">
-                Otomatisasi Kontak Darurat (Dead Man's Switch {durationHours} Jam)
-              </span>
-              <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold">
-                Siaga Otomatis
-              </span>
+      <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+              <Clock className="w-5 h-5" />
             </div>
-            <p className="text-[11px] text-slate-500 mt-0.5">
-              Jika terjadi gempa dan tombol "Saya Aman" tidak ditekan dalam {durationHours} jam, sistem akan otomatis mengirim koordinat GPS ke {contacts.length} kontak darurat.
-            </p>
+            <div>
+              <p className="font-extrabold text-xs text-slate-900">Timer SOS belum aktif ({duration})</p>
+              <p className="text-[11px] text-slate-600 mt-0.5">
+                Aktifkan setelah gempa. Kalau "Saya Aman" tidak ditekan sampai waktu habis, lokasi Anda dikirim ke {reach.otomatis} kontak otomatis.
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              id="btn-start-manual-safety-check"
+              onClick={() => onStartCountdown(durationSeconds)}
+              className="min-h-11 px-3.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold cursor-pointer"
+            >
+              Aktifkan Timer Sekarang
+            </button>
+            <button
+              id="btn-test-quick-countdown"
+              onClick={() => onStartCountdown(30)}
+              className="min-h-11 px-3.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-xs font-bold cursor-pointer"
+              title="Pesan yang terkirim diberi label uji coba"
+            >
+              Uji Coba 30 Detik
+            </button>
           </div>
         </div>
-
-        <div className="flex items-center gap-2 shrink-0">
-          <button
-            id="btn-start-manual-safety-check"
-            onClick={() => onStartCountdown(durationSeconds)}
-            className="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors"
-          >
-            Aktifkan Timer Sekarang
-          </button>
-          <button
-            id="btn-test-quick-countdown"
-            onClick={() => onStartCountdown(30)}
-            className="px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold transition-colors"
-            title="Mulai countdown 30 detik untuk demonstrasi cepat"
-          >
-            Demo 30 Detik
-          </button>
-        </div>
+        {warning}
       </div>
     );
   }
 
-  if (status === 'counting') {
-    const isCritical = secondsLeft < 600; // < 10 mins or test mode
+  if (sos.status === 'counting') {
     return (
-      <div className={`rounded-2xl border p-4 shadow-md transition-all ${
-        isCritical 
-          ? 'bg-red-50 border-red-300 ring-2 ring-red-400/50' 
-          : 'bg-amber-50/90 border-amber-300'
-      }`}>
+      <div className="rounded-2xl border border-amber-300 bg-amber-50/90 p-4 shadow-md">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="flex items-start sm:items-center gap-3.5">
-            <div className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 ${
-              isCritical ? 'bg-red-600 text-white animate-bounce' : 'bg-amber-500 text-white'
-            }`}>
-              <AlertTriangle className="w-6 h-6" />
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-[11px] font-black text-red-700">{sos.isTest ? 'UJI COBA' : 'PEMANTAUAN KESELAMATAN'}</span>
+              <span className="px-2 py-0.5 rounded-md bg-white border border-slate-200 text-[11px] font-black font-mono">
+                {formatTimeLeft(sos.secondsLeft)} tersisa
+              </span>
             </div>
-
-            <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-[11px] font-black uppercase tracking-wider text-red-700">
-                  PEMANTAUAN KESELAMATAN PASCA BENCANA
-                </span>
-                <span className="px-2 py-0.5 rounded-md bg-white text-slate-900 border border-slate-200 text-[11px] font-black font-mono shadow-xs">
-                  ⏱️ {formatTimeLeft(secondsLeft)} Tersisa
-                </span>
-              </div>
-              <h4 className="text-sm font-black text-slate-900 mt-1 leading-snug">
-                Konfirmasi Kondisi Anda: Tekan tombol "Saya Aman"
-              </h4>
-              <p className="text-xs text-slate-600 mt-0.5">
-                Jika timer habis, koordinat GPS ({userLocation.lat.toFixed(4)}, {userLocation.lng.toFixed(4)}) &amp; elevasi ({userLocation.elevasi} mdpl) akan otomatis dikirimkan ke kontak darurat via Telegram atau WhatsApp (kontak yang belum tersambung akan dibukakan jendela WhatsApp manual).
-              </p>
-            </div>
+            <h4 className="text-sm font-black text-slate-900 mt-1">Tekan "Saya Aman" sebelum waktu habis</h4>
+            <p role="status" className={`text-xs mt-0.5 font-medium ${sos.serverBacked ? 'text-slate-600' : 'text-red-700'}`}>
+              {sos.serverBacked
+                ? 'Tercatat di server: SOS tetap terkirim ke kontak otomatis walau HP ini mati.'
+                : 'Belum tercatat di server. Biarkan halaman ini terbuka; kalau HP mati, SOS tidak terkirim.'}
+            </p>
           </div>
-
           <div className="flex flex-wrap items-center gap-2.5 shrink-0">
             <button
               id="btn-i-am-safe-confirm"
               onClick={onConfirmSafe}
-              className="px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs sm:text-sm shadow-md shadow-emerald-600/20 flex items-center gap-2 transition-all hover:scale-105 cursor-pointer"
+              className="min-h-11 px-5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-black text-sm flex items-center gap-2 cursor-pointer"
             >
               <ShieldCheck className="w-5 h-5" />
-              <span>SAYA AMAN</span>
+              SAYA AMAN
             </button>
-
             <button
               id="btn-force-sos-now"
-              onClick={onTestImmediateSos}
-              className="px-3.5 py-3 rounded-xl bg-white text-red-700 border border-red-300 hover:bg-red-50 text-xs font-bold flex items-center gap-1.5 transition-colors"
-              title="Kirimkan SOS darurat sekarang juga tanpa menunggu timer"
+              onClick={onSendNow}
+              className="min-h-11 px-3.5 rounded-xl bg-white text-red-700 border border-red-300 hover:bg-red-50 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
             >
-              <Send className="w-4 h-4 text-red-600" />
-              <span>Kirim SOS Sekarang</span>
+              <Send className="w-4 h-4" />
+              Kirim SOS Sekarang
             </button>
           </div>
         </div>
+        {warning}
       </div>
     );
   }
 
-  if (status === 'safe') {
+  if (sos.status === 'safe') {
     return (
-      <div className="bg-emerald-50 rounded-2xl border border-emerald-300 p-4 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 animate-in fade-in duration-200">
+      <div
+        role="status"
+        className={`rounded-2xl border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+          sos.safePending ? 'bg-red-50 border-red-300' : 'bg-emerald-50 border-emerald-300'
+        }`}
+      >
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0">
-            <CheckCircle2 className="w-5 h-5" />
-          </div>
+          {sos.safePending ? (
+            <Loader2 className="w-6 h-6 text-red-700 animate-spin shrink-0" />
+          ) : (
+            <CheckCircle2 className="w-6 h-6 text-emerald-700 shrink-0" />
+          )}
           <div>
-            <div className="font-extrabold text-xs text-emerald-900">
-              Kondisi Aman Berhasil Dikonfirmasi!
-            </div>
-            <p className="text-[11px] text-emerald-700 mt-0.5">
-              Timer otomatis dihentikan. Pengiriman SOS darurat dibatalkan. Keluarga Anda dapat diinfokan bahwa Anda selamat.
+            <p className={`font-extrabold text-xs ${sos.safePending ? 'text-red-900' : 'text-emerald-900'}`}>
+              {sos.safePending ? '"Saya Aman" belum sampai ke server' : 'Anda sudah menyatakan aman'}
+            </p>
+            <p className={`text-[11px] mt-0.5 ${sos.safePending ? 'text-red-800' : 'text-emerald-800'}`}>
+              {sos.safePending
+                ? 'Mencoba lagi otomatis. Jangan tutup halaman, atau server tetap mengirim SOS.'
+                : 'Timer berhenti dan tidak ada SOS yang akan dikirim.'}
             </p>
           </div>
         </div>
-
-        <div className="flex items-center gap-2 shrink-0">
-          <button
-            onClick={() => onStartCountdown(durationSeconds)}
-            className="px-3 py-2 rounded-xl bg-white border border-emerald-300 text-emerald-800 text-xs font-bold hover:bg-emerald-100/50 flex items-center gap-1.5 transition-colors"
-          >
-            <RotateCcw className="w-3.5 h-3.5" />
-            <span>Mulai Ulang Pemantauan</span>
-          </button>
-        </div>
+        <button
+          onClick={() => onStartCountdown(durationSeconds)}
+          className="min-h-11 px-3 rounded-xl bg-white border border-slate-300 text-slate-800 text-xs font-bold flex items-center gap-1.5 shrink-0 cursor-pointer"
+        >
+          <RotateCcw className="w-3.5 h-3.5" />
+          Mulai Timer Baru
+        </button>
       </div>
     );
   }
 
-  // status === 'dispatched'
-  const hasil = lastDispatch?.hasilPengiriman || [];
-  const otomatisBerhasil = hasil.filter(h => h.metode !== 'wa-manual' && h.berhasil).length;
-  const otomatisGagal = hasil.filter(h => h.metode !== 'wa-manual' && !h.berhasil).length;
-  const manual = hasil.filter(h => h.metode === 'wa-manual').length;
-  const headline = otomatisBerhasil > 0
-    ? `${otomatisBerhasil} Kontak Menerima Pesan Otomatis Tanpa Sentuhan Manusia`
-    : manual > 0
-    ? 'Jendela WhatsApp Dibuka, Perlu Ditekan "Kirim" Secara Manual'
-    : 'Menunggu Kontak Darurat Diaktifkan (Lihat Pengaturan)';
+  const record = sos.record && sos.record.trigger !== 'test' ? sos.record : null;
+  const headline = record && !sos.isSending ? HEADLINES[record.status] : { badge: 'MENGIRIM SOS', title: 'Menunggu hasil pengiriman' };
 
   return (
-    <div className="bg-red-600 text-white rounded-2xl border border-red-700 p-4 shadow-xl animate-in slide-in-from-top-3 duration-300">
+    <div role="alert" className="bg-red-700 text-white rounded-2xl p-4 shadow-xl">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="flex items-start sm:items-center gap-3.5">
-          <div className="w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center shrink-0 animate-pulse">
-            <AlertTriangle className="w-6 h-6 text-white" />
-          </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-white text-red-700 uppercase tracking-wider">
-                SOS OTOMATIS TERKIRIM
-              </span>
-              <span className="text-xs text-red-200 font-medium">Waktu Habis (Tidak ada respons "Saya Aman")</span>
-            </div>
-            <h4 className="text-sm font-extrabold text-white mt-1">{headline}</h4>
-            <p className="text-xs text-red-100 mt-0.5">
-              Lokasi: {userLocation.nama} ({userLocation.lat.toFixed(4)}, {userLocation.lng.toFixed(4)}) • Elevasi: {userLocation.elevasi} mdpl
-            </p>
-            <p className="text-xs text-red-100 mt-0.5">
-              Sirine akan berbunyi ulang otomatis setiap 15 menit sampai Anda menekan "Saya Sudah Aman Sekarang".
-            </p>
-          </div>
+        <div>
+          <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-white text-red-800">
+            {record?.isTest ? `UJI COBA: ${headline.badge}` : headline.badge}
+          </span>
+          <h4 className="text-sm font-extrabold mt-1.5">{headline.title}</h4>
+          <p className="text-xs text-red-100 mt-0.5">Sirine berbunyi lagi setiap 15 menit sampai Anda menekan tombol aman.</p>
         </div>
-
         <div className="flex flex-wrap items-center gap-2 shrink-0">
-          <button
-            onClick={onConfirmSafe}
-            className="px-4 py-2.5 rounded-xl bg-white text-emerald-800 hover:bg-emerald-50 font-extrabold text-xs flex items-center gap-1.5 shadow-md transition-all"
-          >
-            <ShieldCheck className="w-4 h-4 text-emerald-600" />
-            <span>Saya Sudah Aman Sekarang</span>
+          <button onClick={onConfirmSafe} className="min-h-11 px-4 rounded-xl bg-white text-emerald-800 font-extrabold text-xs flex items-center gap-1.5 cursor-pointer">
+            <ShieldCheck className="w-4 h-4" />
+            Saya Sudah Aman Sekarang
           </button>
-
           <button
-            onClick={onTestImmediateSos}
-            className="px-3.5 py-2.5 rounded-xl bg-red-800 hover:bg-red-900 text-white border border-red-500 font-bold text-xs flex items-center gap-1.5 transition-colors"
+            onClick={onSendNow}
+            disabled={sos.isSending}
+            className="min-h-11 px-3.5 rounded-xl bg-red-900 border border-red-400 font-bold text-xs flex items-center gap-1.5 disabled:opacity-60 cursor-pointer"
           >
-            <Share2 className="w-4 h-4" />
-            <span>Kirim Ulang SOS</span>
+            {sos.isSending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+            Kirim Ulang SOS
           </button>
         </div>
       </div>
 
-      {hasil.length > 0 && (
-        <div className="mt-3.5 pt-3.5 border-t border-red-500/60 space-y-1.5">
-          {hasil.map((h, i) => (
-            <div key={i} className="flex items-center gap-2 text-xs">
-              {h.berhasil ? (
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-300 shrink-0" />
-              ) : (
-                <AlertTriangle className="w-3.5 h-3.5 text-amber-300 shrink-0" />
-              )}
-              <span className="font-bold text-white">{h.kontak}</span>
-              <span className="text-red-100">
-                {h.metode === 'telegram-otomatis'
-                  ? (h.berhasil ? '• Otomatis via Telegram' : '• Gagal dikirim otomatis (Telegram)')
-                  : h.metode === 'callmebot-otomatis'
-                  ? (h.berhasil ? '• Otomatis via WhatsApp' : '• Gagal dikirim otomatis (WhatsApp)')
-                  : '• Mode manual (wa.me)'}
-              </span>
-            </div>
-          ))}
-          {(otomatisGagal > 0 || manual > 0) && (
-            <p className="text-[11px] text-red-100/90 pt-1">
-              Hubungkan Telegram atau WhatsApp (CallMeBot) di Pengaturan &rarr; Kontak Darurat agar semua kontak menerima pesan 100% otomatis.
-            </p>
-          )}
-        </div>
+      {record && (
+        <ul className="mt-3.5 pt-3.5 border-t border-red-500 space-y-2">
+          {record.results.map((result) => {
+            const contact = contacts.find((c) => c.id === result.contactId);
+            const link = !result.berhasil && contact ? whatsappLink(contact.nomor, record.message) : null;
+            return (
+              <li key={result.contactId} className="flex flex-wrap items-center gap-2 text-xs">
+                {result.berhasil ? <CheckCircle2 className="w-4 h-4 shrink-0" /> : <AlertTriangle className="w-4 h-4 text-amber-300 shrink-0" />}
+                <span className="font-bold">{result.kontak}</span>
+                <span className="text-red-100 flex-1 min-w-40">{result.keterangan}</span>
+                {link && (
+                  <a href={link} target="_blank" rel="noopener noreferrer" className="min-h-11 px-3 rounded-lg bg-white text-red-800 font-bold inline-flex items-center">
+                    Kirim lewat WhatsApp
+                  </a>
+                )}
+              </li>
+            );
+          })}
+        </ul>
       )}
     </div>
   );

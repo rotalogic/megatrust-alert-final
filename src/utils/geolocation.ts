@@ -150,6 +150,7 @@ export async function getRealDeviceLocation(): Promise<GpsDetectionResult> {
           isRealGps: true,
           accuracyMeters: Math.round(accuracy),
           updatedAt: timeStr,
+          recordedAt: now.toISOString(),
         };
 
         const dynamicSafePoints = generateLocalSafePoints(latitude, longitude, finalElevation);
@@ -243,7 +244,7 @@ export async function lookupCoordinates(lat: number, lng: number): Promise<UserL
     lng,
     elevasi: elev,
     isRisky: elev < 40,
-    isRealGps: true,
+    isRealGps: false,
   };
 }
 
@@ -257,7 +258,7 @@ export const REAL_INDONESIA_COASTAL_REGIONS: UserLocation[] = [
     lng: 100.3543,
     elevasi: 4,
     isRisky: true,
-    isRealGps: true,
+    isRealGps: false,
   },
   {
     nama: 'Pesisir Pelabuhan Ratu, Sukabumi (Megathrust Selat Sunda)',
@@ -265,7 +266,7 @@ export const REAL_INDONESIA_COASTAL_REGIONS: UserLocation[] = [
     lng: 106.5408,
     elevasi: 6,
     isRisky: true,
-    isRealGps: true,
+    isRealGps: false,
   },
   {
     nama: 'Pesisir Cilacap & Pantai Teluk Penyu, Jawa Tengah',
@@ -273,7 +274,7 @@ export const REAL_INDONESIA_COASTAL_REGIONS: UserLocation[] = [
     lng: 109.0223,
     elevasi: 5,
     isRisky: true,
-    isRealGps: true,
+    isRealGps: false,
   },
   {
     nama: 'Pesisir Pacitan & Teluk Pacitan, Jawa Timur',
@@ -281,7 +282,7 @@ export const REAL_INDONESIA_COASTAL_REGIONS: UserLocation[] = [
     lng: 111.0963,
     elevasi: 7,
     isRisky: true,
-    isRealGps: true,
+    isRealGps: false,
   },
   {
     nama: 'Pesisir Meulaboh, Aceh Barat (Megathrust Aceh-Andaman)',
@@ -289,7 +290,7 @@ export const REAL_INDONESIA_COASTAL_REGIONS: UserLocation[] = [
     lng: 96.1285,
     elevasi: 3,
     isRisky: true,
-    isRealGps: true,
+    isRealGps: false,
   },
   {
     nama: 'Pesisir Kuta & Sanur, Denpasar, Bali',
@@ -297,7 +298,7 @@ export const REAL_INDONESIA_COASTAL_REGIONS: UserLocation[] = [
     lng: 115.1728,
     elevasi: 4,
     isRisky: true,
-    isRealGps: true,
+    isRealGps: false,
   },
   {
     nama: 'Pesisir Ampenan & Mataram, Nusa Tenggara Barat',
@@ -305,7 +306,7 @@ export const REAL_INDONESIA_COASTAL_REGIONS: UserLocation[] = [
     lng: 116.0821,
     elevasi: 8,
     isRisky: true,
-    isRealGps: true,
+    isRealGps: false,
   },
   {
     nama: 'Pesisir Teluk Palu & Donggala, Sulawesi Tengah',
@@ -313,6 +314,6 @@ export const REAL_INDONESIA_COASTAL_REGIONS: UserLocation[] = [
     lng: 119.8707,
     elevasi: 5,
     isRisky: true,
-    isRealGps: true,
+    isRealGps: false,
   },
 ];

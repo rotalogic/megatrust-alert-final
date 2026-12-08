@@ -32,14 +32,12 @@ import {
   CheckCircle2,
   Bot
 } from 'lucide-react';
-import { AppSettings, EmergencyContact, UserLocation, SosDispatchRecord, SeismicNetworkStatus } from '../types';
+import { AppSettings, EmergencyContact, UserLocation, SosRecord, SeismicNetworkStatus } from '../types';
 import { defaultSettings } from '../data/mockData';
-import { buildSosMessage, formatTimeLeft, getStoredSosLogs } from '../utils/deadManSwitch';
+import { buildSosMessage, channelFor, formatDuration, formatTimeLeft, formatWib } from '../../shared/sos';
 import {
   TELEGRAM_BOTFATHER_USERNAME,
   TELEGRAM_NEWBOT_COMMAND,
-  getStoredTelegramBotToken,
-  setStoredTelegramBotToken,
   buildTelegramGetUpdatesUrl,
 } from '../utils/telegramAutomation';
 import { CALLMEBOT_ACTIVATION_NUMBER, CALLMEBOT_ACTIVATION_MESSAGE } from '../utils/whatsappAutomation';
@@ -50,7 +48,10 @@ interface PengaturanViewProps {
   onOpenLocationModal: () => void;
   onUseRealGps: () => void;
   contacts: EmergencyContact[];
-  onUpdateContacts: (contacts: EmergencyContact[]) => void;
+  contactsState: 'loading' | 'ready' | 'error';
+  onUpdateContacts: (contacts: EmergencyContact[]) => Promise<void>;
+  telegramBotToken: string;
+  onSaveBotToken: (token: string) => Promise<void>;
   deadManStatus: 'idle' | 'counting' | 'safe' | 'dispatched';
   deadManSecondsLeft: number;
   deadManDuration: number;
@@ -58,7 +59,9 @@ interface PengaturanViewProps {
   onStartDeadManCountdown: (seconds?: number) => void;
   onConfirmSafe: () => void;
   onTestDispatchSos: () => void;
-  lastDispatch?: SosDispatchRecord | null;
+  isTestSending: boolean;
+  lastDispatch: SosRecord | null;
+  sosHistory: SosRecord[];
   autoAlarmEnabled: boolean;
   onToggleAutoAlarm: (enabled: boolean) => void;
   onSimulateIncomingAlert: (source: 'BMKG' | 'USGS') => void;
@@ -72,7 +75,10 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
   onOpenLocationModal,
   onUseRealGps,
   contacts,
+  contactsState,
   onUpdateContacts,
+  telegramBotToken,
+  onSaveBotToken,
   deadManStatus,
   deadManSecondsLeft,
   deadManDuration,
@@ -80,7 +86,9 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
   onStartDeadManCountdown,
   onConfirmSafe,
   onTestDispatchSos,
+  isTestSending,
   lastDispatch,
+  sosHistory,
   autoAlarmEnabled,
   onToggleAutoAlarm,
   onSimulateIncomingAlert,
@@ -97,19 +105,13 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
   const [newContactChatId, setNewContactChatId] = useState('');
   const [newContactApiKey, setNewContactApiKey] = useState('');
   const [showTelegramHelp, setShowTelegramHelp] = useState(false);
-  const [telegramBotToken, setTelegramBotToken] = useState(() => getStoredTelegramBotToken());
+  const [tokenDraft, setTokenDraft] = useState(telegramBotToken);
+  const [contactError, setContactError] = useState<string | null>(null);
+  const [tokenError, setTokenError] = useState<string | null>(null);
+  React.useEffect(() => setTokenDraft(telegramBotToken), [telegramBotToken]);
   const [botTokenSaved, setBotTokenSaved] = useState(false);
   const [saveSuccessToast, setSaveSuccessToast] = useState(false);
   const [testNotificationSent, setTestNotificationSent] = useState(false);
-  const [sosLogs, setSosLogs] = useState<SosDispatchRecord[]>(() => getStoredSosLogs());
-
-  // Keep the local SOS log list in sync with the latest real dispatch result
-  React.useEffect(() => {
-    if (lastDispatch) {
-      setSosLogs((prev) => [lastDispatch, ...prev.filter(l => l.id !== lastDispatch.id)].slice(0, 20));
-    }
-  }, [lastDispatch]);
-
   // Alarm Sound & Siren Settings State
   const [activeTone, setActiveTone] = useState<AlarmToneType>(() => sirenPlayer.getTone());
   const [alarmVolume, setAlarmVolume] = useState<number>(() => Math.round(sirenPlayer.getVolume() * 100));
@@ -212,17 +214,34 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
     setTimeout(() => setSaveSuccessToast(false), 3000);
   };
 
-  const handleAddContact = () => {
-    if (!newContactName || !newContactPhone) return;
-    const newC: EmergencyContact = {
-      id: `c-${Date.now()}`,
-      nama: newContactName,
-      nomor: newContactPhone,
-      hubungan: newContactRelation || 'Keluarga',
-      telegramChatId: newContactMethod === 'telegram' ? newContactChatId.trim() || undefined : undefined,
-      callMeBotApiKey: newContactMethod === 'callmebot' ? newContactApiKey.trim() || undefined : undefined,
-    };
-    onUpdateContacts([...contacts, newC]);
+  const updateContacts = async (next: EmergencyContact[]) => {
+    setContactError(null);
+    try {
+      await onUpdateContacts(next);
+      return true;
+    } catch (err) {
+      setContactError((err as Error).message);
+      return false;
+    }
+  };
+
+  const handleAddContact = async () => {
+    if (!newContactName.trim() || !newContactPhone.trim()) {
+      setContactError('Isi nama dan nomor telepon kontak.');
+      return;
+    }
+    const saved = await updateContacts([
+      ...contacts,
+      {
+        id: `c-${Date.now()}`,
+        nama: newContactName,
+        nomor: newContactPhone,
+        hubungan: newContactRelation || 'Keluarga',
+        telegramChatId: newContactMethod === 'telegram' ? newContactChatId.trim() || undefined : undefined,
+        callMeBotApiKey: newContactMethod === 'callmebot' ? newContactApiKey.trim() || undefined : undefined,
+      },
+    ]);
+    if (!saved) return;
     setNewContactName('');
     setNewContactPhone('');
     setNewContactRelation('');
@@ -232,19 +251,22 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
     setShowAddContact(false);
   };
 
-  const handleDeleteContact = (id: string) => {
-    onUpdateContacts(contacts.filter(c => c.id !== id));
-  };
+  const handleDeleteContact = (id: string) => updateContacts(contacts.filter(c => c.id !== id));
 
-  const handleSaveBotToken = () => {
-    setStoredTelegramBotToken(telegramBotToken);
-    setBotTokenSaved(true);
-    setTimeout(() => setBotTokenSaved(false), 2500);
+  const handleSaveBotToken = async () => {
+    setTokenError(null);
+    try {
+      await onSaveBotToken(tokenDraft.trim());
+      setBotTokenSaved(true);
+      setTimeout(() => setBotTokenSaved(false), 2500);
+    } catch (err) {
+      setTokenError((err as Error).message);
+    }
   };
 
   const handleCheckChatIds = () => {
-    if (!telegramBotToken.trim()) return;
-    window.open(buildTelegramGetUpdatesUrl(telegramBotToken.trim()), '_blank', 'noopener,noreferrer');
+    if (!tokenDraft.trim()) return;
+    window.open(buildTelegramGetUpdatesUrl(tokenDraft.trim()), '_blank', 'noopener,noreferrer');
   };
 
   const handleTestNotification = () => {
@@ -253,7 +275,13 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
     setTimeout(() => setTestNotificationSent(false), 4000);
   };
 
-  const sosPreviewText = buildSosMessage(userLocation, Math.round(deadManDuration / 3600) || 4);
+  const sosPreviewText = buildSosMessage({
+    location: userLocation,
+    trigger: 'timer',
+    isTest: deadManDuration <= 60,
+    durationSeconds: deadManDuration,
+  });
+  const testRecord = lastDispatch?.trigger === 'test' ? lastDispatch : null;
 
   return (
     <div className="space-y-6">
@@ -944,7 +972,7 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
             </div>
 
             <p className="text-xs text-slate-600 leading-relaxed">
-              Jika pasca gempa dalam <strong>{Math.round(deadManDuration / 3600) || 4} jam</strong> pengguna <strong>tidak menekan tombol "Saya Aman"</strong>, sistem secara otomatis akan menyebarkan koordinat GPS &amp; elevasi ke kontak darurat via Telegram atau WhatsApp.
+              Jika dalam <strong>{formatDuration(deadManDuration)}</strong> setelah timer diaktifkan pengguna <strong>tidak menekan tombol "Saya Aman"</strong>, server mengirim lokasi Anda ke kontak yang tersambung Telegram atau WhatsApp otomatis.
             </p>
 
             {/* Duration Selector */}
@@ -986,10 +1014,11 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
               <button
                 id="btn-settings-test-sos-now"
                 onClick={onTestDispatchSos}
-                className="flex-1 py-2.5 px-3 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-xs transition-colors cursor-pointer"
+                disabled={isTestSending}
+                className="min-h-11 disabled:opacity-60 flex-1 py-2.5 px-3 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-xs transition-colors cursor-pointer"
               >
                 <Send className="w-3.5 h-3.5" />
-                <span>Uji Kirim SOS Otomatis</span>
+                <span>{isTestSending ? 'Mengirim uji coba...' : 'Kirim Pesan Uji Coba'}</span>
               </button>
 
               {deadManStatus === 'counting' ? (
@@ -1012,6 +1041,16 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
                 </button>
               )}
             </div>
+            {testRecord && (
+              <ul role="status" className="space-y-1 rounded-xl border border-slate-200 bg-slate-50 p-3 text-[11px]">
+                <li className="font-extrabold text-slate-800">Hasil uji coba: {testRecord.status}</li>
+                {testRecord.results.map((r) => (
+                  <li key={r.contactId} className={r.berhasil ? 'text-emerald-800' : 'text-amber-800'}>
+                    {r.kontak}: {r.keterangan}
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
 
           {/* Card 5b: Bot Token Telegram (satu untuk seluruh aplikasi) */}
@@ -1045,7 +1084,7 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
                   <li>Klik "Cek Chat ID Terbaru" untuk membuka daftar update bot di tab baru, lalu salin <span className="font-mono">chat.id</span> milik masing-masing kontak ke form Tambah Kontak.</li>
                 </ol>
                 <p className="text-emerald-700">
-                  Tidak mau pakai Telegram? Pilih metode "WhatsApp" saat menambah kontak (pakai CallMeBot, aktivasi per nomor). Tanpa keduanya, sistem tetap membuka jendela WhatsApp otomatis tapi tombol "Kirim" perlu ditekan manual.
+                  Tidak mau pakai Telegram? Pilih metode "WhatsApp" saat menambah kontak (pakai CallMeBot, aktivasi per nomor). Tanpa keduanya, kontak hanya mendapat pesan jika ada yang menekan tombol WhatsApp di layar SOS.
                 </p>
               </div>
             )}
@@ -1055,8 +1094,9 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
               <input
                 type="text"
                 placeholder="Bot Token dari BotFather (mis. 123456:ABC-...)"
-                value={telegramBotToken}
-                onChange={(e) => setTelegramBotToken(e.target.value)}
+                aria-label="Bot Token Telegram"
+                value={tokenDraft}
+                onChange={(e) => setTokenDraft(e.target.value)}
                 className="w-full p-2 pl-8 bg-white rounded-lg border border-slate-200 text-xs font-semibold font-mono"
               />
             </div>
@@ -1069,12 +1109,13 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
               </button>
               <button
                 onClick={handleCheckChatIds}
-                disabled={!telegramBotToken.trim()}
+                disabled={!tokenDraft.trim()}
                 className="flex-1 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 disabled:opacity-40 disabled:cursor-not-allowed text-slate-700 font-bold text-xs cursor-pointer"
               >
                 Cek Chat ID Terbaru
               </button>
             </div>
+            {tokenError && <p role="alert" className="text-xs font-bold text-red-700">{tokenError}</p>}
           </div>
 
           {/* Card 6: Kontak Darurat Keluarga Penerima */}
@@ -1177,7 +1218,7 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
 
                 {newContactMethod === 'manual' && (
                   <p className="text-[10px] text-slate-500 leading-relaxed">
-                    Kontak ini akan dibukakan jendela WhatsApp otomatis saat SOS terpicu, tapi tombol "Kirim" perlu ditekan manual.
+                    Kontak ini tidak menerima apa pun secara otomatis. Layar SOS menampilkan tombol WhatsApp yang harus ditekan seseorang.
                   </p>
                 )}
 
@@ -1198,9 +1239,21 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
               </div>
             )}
 
+            {contactError && <p role="alert" className="text-xs font-bold text-red-700">{contactError}</p>}
+
             <div className="space-y-2">
+              {contacts.length === 0 && (
+                <p className="rounded-2xl border border-dashed border-slate-300 p-4 text-xs text-slate-600">
+                  {contactsState === 'loading'
+                    ? 'Memuat kontak...'
+                    : contactsState === 'error'
+                    ? 'Kontak belum bisa dimuat dari server.'
+                    : 'Belum ada kontak. Tambahkan minimal satu kontak Telegram atau WhatsApp otomatis.'}
+                </p>
+              )}
               {contacts.map((c) => {
-                const hasilKontak = lastDispatch?.hasilPengiriman?.find(h => h.kontak === `${c.nama} (${c.nomor})`);
+                const channel = channelFor(c, telegramBotToken);
+                const hasilKontak = lastDispatch?.results.find((r) => r.contactId === c.id);
                 return (
                   <div key={c.id} className="p-3 rounded-2xl border border-slate-100 bg-slate-50/70 flex items-center justify-between text-xs gap-2">
                     <div className="min-w-0">
@@ -1211,11 +1264,11 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
                             Utama (WA)
                           </span>
                         )}
-                        {c.telegramChatId && telegramBotToken.trim() ? (
+                        {channel === 'telegram-otomatis' ? (
                           <span className="text-[9px] px-1.5 py-0.2 rounded-md bg-emerald-100 text-emerald-700 font-extrabold flex items-center gap-0.5">
                             <CheckCircle2 className="w-2.5 h-2.5" /> Otomatis (Telegram)
                           </span>
-                        ) : c.callMeBotApiKey ? (
+                        ) : channel === 'callmebot-otomatis' ? (
                           <span className="text-[9px] px-1.5 py-0.2 rounded-md bg-emerald-100 text-emerald-700 font-extrabold flex items-center gap-0.5">
                             <CheckCircle2 className="w-2.5 h-2.5" /> Otomatis (WhatsApp)
                           </span>
@@ -1228,7 +1281,7 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
                       <div className="text-[11px] text-slate-500">{c.nomor} • {c.hubungan}</div>
                       {hasilKontak && (
                         <div className={`text-[10px] mt-0.5 font-semibold ${hasilKontak.berhasil ? 'text-emerald-600' : 'text-amber-600'}`}>
-                          Pengiriman SOS terakhir: {hasilKontak.berhasil ? 'Berhasil' : 'Belum berhasil'} ({hasilKontak.keterangan})
+                          Pengiriman terakhir: {hasilKontak.keterangan}
                         </div>
                       )}
                     </div>
@@ -1236,6 +1289,7 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
                       onClick={() => handleDeleteContact(c.id)}
                       className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-slate-200/50 cursor-pointer shrink-0"
                       title="Hapus kontak"
+                      aria-label={`Hapus kontak ${c.nama}`}
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -1245,48 +1299,40 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
             </div>
           </div>
 
-          {/* Card 7: Riwayat Pengiriman SOS Nyata (bukti hasil, bukan klaim) */}
-          {sosLogs.length > 0 && (
+          {sosHistory.length > 0 && (
             <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-3">
               <div className="flex items-center gap-2">
                 <History className="w-4 h-4 text-slate-600" />
                 <h4 className="font-extrabold text-sm text-slate-900">Riwayat Pengiriman SOS</h4>
               </div>
               <div className="space-y-2">
-                {sosLogs.slice(0, 3).map((log) => (
+                {sosHistory.slice(0, 3).map((log) => (
                   <div key={log.id} className="p-3 rounded-2xl border border-slate-100 bg-slate-50/70 text-xs space-y-1.5">
-                    <div className="flex items-center justify-between">
-                      <span className="font-bold text-slate-800">{log.waktu}</span>
-                      <span className={`text-[9px] px-1.5 py-0.5 rounded-md font-extrabold ${
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-bold text-slate-800">{formatWib(new Date(log.createdAt))}</span>
+                      <span className={`text-[10px] px-1.5 py-0.5 rounded-md font-extrabold ${
                         log.status === 'Terkirim Otomatis'
-                          ? 'bg-emerald-100 text-emerald-700'
-                          : log.status === 'Terkirim Sebagian'
-                          ? 'bg-amber-100 text-amber-700'
+                          ? 'bg-emerald-100 text-emerald-800'
                           : log.status === 'Gagal Terkirim'
-                          ? 'bg-red-100 text-red-700'
-                          : 'bg-slate-200 text-slate-700'
+                          ? 'bg-red-100 text-red-800'
+                          : 'bg-amber-100 text-amber-900'
                       }`}>
-                        {log.status}
+                        {log.isTest ? `Uji coba: ${log.status}` : log.status}
                       </span>
                     </div>
-                    <div className="text-[11px] text-slate-500">{log.lokasiNama} • {log.elevasi} mdpl</div>
-                    {log.hasilPengiriman && log.hasilPengiriman.length > 0 && (
-                      <div className="space-y-0.5 pt-1 border-t border-slate-200/70">
-                        {log.hasilPengiriman.map((h, i) => (
-                          <div key={i} className="flex items-center gap-1.5 text-[10px] text-slate-600">
-                            {h.berhasil ? (
-                              <CheckCircle2 className="w-3 h-3 text-emerald-600 shrink-0" />
-                            ) : (
-                              <AlertTriangle className="w-3 h-3 text-amber-600 shrink-0" />
-                            )}
-                            <span className="font-semibold">{h.kontak}</span>
-                            <span className="text-slate-400">
-                              {h.metode === 'telegram-otomatis' ? '(otomatis, Telegram)' : h.metode === 'callmebot-otomatis' ? '(otomatis, WhatsApp)' : '(manual)'}
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-                    )}
+                    <div className="text-[11px] text-slate-600">{log.location?.nama ?? 'Lokasi belum terbaca'}</div>
+                    <ul className="space-y-0.5 pt-1 border-t border-slate-200/70">
+                      {log.results.map((r) => (
+                        <li key={r.contactId} className="flex items-start gap-1.5 text-[11px] text-slate-700">
+                          {r.berhasil ? (
+                            <CheckCircle2 className="w-3 h-3 mt-0.5 text-emerald-700 shrink-0" />
+                          ) : (
+                            <AlertTriangle className="w-3 h-3 mt-0.5 text-amber-700 shrink-0" />
+                          )}
+                          <span><span className="font-semibold">{r.kontak}</span>: {r.keterangan}</span>
+                        </li>
+                      ))}
+                    </ul>
                   </div>
                 ))}
               </div>

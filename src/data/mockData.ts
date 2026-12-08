@@ -1,12 +1,13 @@
-import { Earthquake, SafePoint, TurnInstruction, SystemLog, EmergencyContact, DrillRecord, UserLocation, AppSettings } from '../types';
+import { Earthquake, SafePoint, TurnInstruction, SystemLog, DrillRecord, UserLocation, AppSettings } from '../types';
 
 export const initialUserLocation: UserLocation = {
-  nama: 'Mendeteksi Posisi Sensor GPS...',
+  nama: 'Lokasi belum terbaca',
   lat: -6.2088,
   lng: 106.8456,
   elevasi: 12,
   isRisky: true,
-  isRealGps: true,
+  isRealGps: false,
+  isPlaceholder: true,
 };
 
 export const activeEarthquakeAlert: Earthquake = {
@@ -249,12 +250,6 @@ export const initialSystemLogs: SystemLog[] = [
   { id: 'log-4', waktu: '14:24:20', kategori: 'Data', pesan: 'Verifikasi konfirmasi silang USGS (M 7.1) dan EMSC (M 7.0)', status: 'Berhasil' },
   { id: 'log-5', waktu: '14:20:00', kategori: 'Cache', pesan: 'Pembaruan peta kontur elevasi offline selesai', status: 'Berhasil' },
   { id: 'log-6', waktu: '14:15:32', kategori: 'Sistem', pesan: 'Ping gateway InaTEWS BMKG: Latensi 28ms', status: 'Berhasil' },
-];
-
-export const initialEmergencyContacts: EmergencyContact[] = [
-  { id: 'c-1', nama: 'Ayah (Haji Firdaus)', nomor: '+62 812-3456-7890', hubungan: 'Orang Tua', isPrimary: true },
-  { id: 'c-2', nama: 'Ibu (Hj. Nurul)', nomor: '+62 813-9876-5432', hubungan: 'Orang Tua' },
-  { id: 'c-3', nama: 'Pusat Darurat Bencana (BPBD / Basarnas)', nomor: '112 / 115', hubungan: 'Instansi Darurat Nasional' },
 ];
 
 export const initialDrillHistory: DrillRecord[] = [
