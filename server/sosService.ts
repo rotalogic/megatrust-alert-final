@@ -12,6 +12,11 @@ const RETRY_LEASE_MS = 120_000;
 
 export class TimerConflictError extends Error {}
 
+export interface QuakeTrigger {
+  time: number;
+  reason: string;
+}
+
 export function createSosService(store: Store, deliver: Deliver, now: () => number = Date.now) {
   async function send(
     userId: string,
@@ -85,13 +90,21 @@ export function createSosService(store: Store, deliver: Deliver, now: () => numb
   }
 
   return {
-    arm(userId: string, input: { durationSeconds: number; location: SosLocation | null; isTest: boolean }): Timer {
+    arm(
+      userId: string,
+      input: { durationSeconds: number; location: SosLocation | null; isTest: boolean; quake?: QuakeTrigger }
+    ): Timer {
       const isTest = input.isTest || input.durationSeconds <= REHEARSAL_SECONDS;
       const current = store.getTimer(userId);
+      const isRealRunning = !!current && !current.isTest && ['counting', 'sending', 'dispatched'].includes(current.status);
       if (isTest && current?.status === 'counting' && !current.isTest) {
         throw new TimerConflictError('Timer darurat sedang berjalan. Tekan "Saya Aman" dulu sebelum uji coba.');
       }
-      return store.startTimer({
+      // An aftershock, or the same quake seen by another device, never pushes a deadline back.
+      if (input.quake && current && (isRealRunning || input.quake.time <= store.getCover(userId).coveredUntil)) {
+        return current;
+      }
+      const timer = store.startTimer({
         userId,
         status: 'counting',
         durationSeconds: input.durationSeconds,
@@ -99,12 +112,25 @@ export function createSosService(store: Store, deliver: Deliver, now: () => numb
         isTest,
         location: input.location,
       });
+      if (!isTest) {
+        store.setCover(userId, { coveredUntil: now(), runId: timer.runId, reason: input.quake?.reason ?? null });
+      }
+      return timer;
+    },
+
+    confirmSafe(userId: string): void {
+      const timer = store.getTimer(userId);
+      store.markSafe(userId);
+      if (timer && !timer.isTest) store.setCover(userId, { coveredUntil: now(), runId: null, reason: null });
     },
 
     state(userId: string) {
       const timer = store.getTimer(userId);
-      if (!timer) return { status: 'idle' as const };
+      const cover = store.getCover(userId);
+      if (!timer) return { status: 'idle' as const, coveredUntil: cover.coveredUntil };
       return {
+        coveredUntil: cover.coveredUntil,
+        reason: cover.runId === timer.runId ? cover.reason : null,
         status: timer.status,
         durationSeconds: timer.durationSeconds,
         remainingSeconds: Math.max(0, Math.ceil((timer.deadlineAt - now()) / 1000)),

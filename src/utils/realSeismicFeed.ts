@@ -1,10 +1,16 @@
 import { Earthquake, SeismicNetworkStatus, UserLocation } from '../types';
+import { distanceKm as calculateHaversineDistanceKm } from '../../shared/quake';
+
+export { calculateHaversineDistanceKm };
 
 // Real-time API Endpoints for Active Seismic Source Networks
 const BMKG_AUTOGEMPA_URL = 'https://data.bmkg.go.id/DataMKG/TEWS/autogempa.json';
 const BMKG_GEMPATERKINI_URL = 'https://data.bmkg.go.id/DataMKG/TEWS/gempaterkini.json';
 const USGS_M45_URL = 'https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_day.geojson';
 const EMSC_URL = 'https://www.seismicportal.eu/fdsnws/event/1/query?format=json&limit=25';
+
+// A hanging source must not hold back the others, or no quake would ever be seen.
+const feedRequest = (): RequestInit => ({ cache: 'no-cache', signal: AbortSignal.timeout(10_000) });
 
 // Format relative time in Indonesian
 export function getIndonesianRelativeTime(date: Date): string {
@@ -31,18 +37,6 @@ export function formatToWib(date: Date): string {
   return `${time} WIB`;
 }
 
-// Calculate Haversine distance in km
-export function calculateHaversineDistanceKm(lat1: number, lon1: number, lat2: number, lon2: number): number {
-  const R = 6371; // Earth radius in km
-  const dLat = ((lat2 - lat1) * Math.PI) / 180;
-  const dLon = ((lon2 - lon1) * Math.PI) / 180;
-  const a =
-    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-    Math.cos((lat1 * Math.PI) / 180) * Math.cos((lat2 * Math.PI) / 180) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
-  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-  return Math.round(R * c);
-}
-
 // 1. Fetch BMKG Real Data
 export async function fetchBmkgRealData(userLoc?: UserLocation): Promise<{
   earthquakes: Earthquake[];
@@ -55,8 +49,8 @@ export async function fetchBmkgRealData(userLoc?: UserLocation): Promise<{
   try {
     // Fetch latest auto earthquake & recent M5.0+ list in parallel
     const [autoRes, terkiniRes] = await Promise.allSettled([
-      fetch(BMKG_AUTOGEMPA_URL, { cache: 'no-cache' }),
-      fetch(BMKG_GEMPATERKINI_URL, { cache: 'no-cache' }),
+      fetch(BMKG_AUTOGEMPA_URL, feedRequest()),
+      fetch(BMKG_GEMPATERKINI_URL, feedRequest()),
     ]);
 
     latencyMs = Math.round(performance.now() - startTime);
@@ -95,7 +89,7 @@ export async function fetchBmkgRealData(userLoc?: UserLocation): Promise<{
           lng,
           shakemapUrl: g.Shakemap ? `https://data.bmkg.go.id/DataMKG/TEWS/${g.Shakemap}` : undefined,
           dirasakan: g.Dirasakan,
-          isoDate: dateObj.toISOString(),
+          isoDate: g.DateTime ? dateObj.toISOString() : undefined,
           wilayahTerdampak: g.Dirasakan ? [g.Dirasakan] : undefined,
         });
       }
@@ -140,7 +134,7 @@ export async function fetchBmkgRealData(userLoc?: UserLocation): Promise<{
               potensiTsunami: isTsunami,
               lat,
               lng,
-              isoDate: dateObj.toISOString(),
+              isoDate: item.DateTime ? dateObj.toISOString() : undefined,
             });
           }
         });
@@ -181,7 +175,7 @@ export async function fetchUsgsRealData(userLoc?: UserLocation): Promise<{
 }> {
   const startTime = performance.now();
   try {
-    const res = await fetch(USGS_M45_URL, { cache: 'no-cache' });
+    const res = await fetch(USGS_M45_URL, feedRequest());
     const latencyMs = Math.round(performance.now() - startTime);
 
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -217,7 +211,7 @@ export async function fetchUsgsRealData(userLoc?: UserLocation): Promise<{
           lat,
           lng,
           eventUrl: f.properties?.url,
-          isoDate: dateObj.toISOString(),
+          isoDate: f.properties?.time ? dateObj.toISOString() : undefined,
         });
       });
     }
@@ -256,7 +250,7 @@ export async function fetchEmscRealData(userLoc?: UserLocation): Promise<{
 }> {
   const startTime = performance.now();
   try {
-    const res = await fetch(EMSC_URL, { cache: 'no-cache' });
+    const res = await fetch(EMSC_URL, feedRequest());
     const latencyMs = Math.round(performance.now() - startTime);
 
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -291,7 +285,7 @@ export async function fetchEmscRealData(userLoc?: UserLocation): Promise<{
           potensiTsunami: isTsunami,
           lat,
           lng,
-          isoDate: dateObj.toISOString(),
+          isoDate: f.properties?.time ? dateObj.toISOString() : undefined,
         });
       });
     }

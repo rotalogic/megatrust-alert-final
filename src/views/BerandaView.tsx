@@ -151,17 +151,17 @@ export const BerandaView: React.FC<BerandaViewProps> = ({
               <div className="flex items-center gap-2 mt-1 text-[11px] text-slate-500 flex-wrap">
                 <span className="flex items-center gap-1 font-semibold text-blue-700">
                   <span className="w-1.5 h-1.5 rounded-full bg-blue-600"></span>
-                  BMKG {networkStatuses?.BMKG?.latencyMs ? `${networkStatuses.BMKG.latencyMs}ms` : 'Aktif'}
+                  BMKG {networkStatuses?.BMKG?.online ? `${networkStatuses.BMKG.latencyMs}ms` : 'terputus'}
                 </span>
                 <span className="text-slate-300">•</span>
                 <span className="flex items-center gap-1 font-semibold text-emerald-700">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>
-                  USGS {networkStatuses?.USGS?.latencyMs ? `${networkStatuses.USGS.latencyMs}ms` : 'Aktif'}
+                  USGS {networkStatuses?.USGS?.online ? `${networkStatuses.USGS.latencyMs}ms` : 'terputus'}
                 </span>
                 <span className="text-slate-300">•</span>
                 <span className="flex items-center gap-1 font-semibold text-purple-700">
                   <span className="w-1.5 h-1.5 rounded-full bg-purple-600"></span>
-                  EMSC {networkStatuses?.EMSC?.latencyMs ? `${networkStatuses.EMSC.latencyMs}ms` : 'Aktif'}
+                  EMSC {networkStatuses?.EMSC?.online ? `${networkStatuses.EMSC.latencyMs}ms` : 'terputus'}
                 </span>
               </div>
             </div>
@@ -171,7 +171,7 @@ export const BerandaView: React.FC<BerandaViewProps> = ({
             {onSyncRealFeeds && (
               <button
                 id="btn-beranda-sync-real-feeds"
-                onClick={onSyncRealFeeds}
+                onClick={() => onSyncRealFeeds()}
                 disabled={isSyncingFeeds}
                 className="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
                 title="Tarik data gempa asli terbaru dari sensor BMKG, USGS, dan EMSC"

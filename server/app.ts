@@ -3,8 +3,10 @@ import express, { Express, Request, RequestHandler, Response } from 'express';
 import { Store } from './store';
 import { SosService, TimerConflictError } from './sosService';
 import {
+  isCriterion,
   isPreferredDuration,
   isTimerDuration,
+  parseQuake,
   parseBotToken,
   parseContacts,
   parseLocation,
@@ -69,6 +71,11 @@ export function createApp({ store, service, getUserId, authHandler, cronSecret }
         if (!isPreferredDuration(body.durationSeconds)) return fail(res, 400, 'Durasi tidak didukung.');
         settings.durationSeconds = body.durationSeconds;
       }
+      for (const name of ['radiusKm', 'minMagnitude'] as const) {
+        if (body[name] === undefined) continue;
+        if (!isCriterion(name, body[name])) return fail(res, 400, 'Ambang pemicu di luar rentang.');
+        settings[name] = body[name];
+      }
       store.saveSettings(userId, settings);
       res.json({ ok: true, settings });
     })
@@ -79,9 +86,14 @@ export function createApp({ store, service, getUserId, authHandler, cronSecret }
   app.post(
     '/api/sos/timer',
     forUser((userId, req, res) => {
-      const { durationSeconds, location, isTest } = req.body ?? {};
+      const { durationSeconds, location, isTest, quake } = req.body ?? {};
       if (!isTimerDuration(durationSeconds)) return fail(res, 400, 'Durasi timer tidak valid.');
-      service.arm(userId, { durationSeconds, location: parseLocation(location), isTest: isTest === true });
+      service.arm(userId, {
+        durationSeconds,
+        location: parseLocation(location),
+        isTest: isTest === true,
+        quake: parseQuake(quake),
+      });
       res.json({ ok: true, ...service.state(userId) });
     })
   );
@@ -98,7 +110,7 @@ export function createApp({ store, service, getUserId, authHandler, cronSecret }
   app.post(
     '/api/sos/safe',
     forUser((userId, _req, res) => {
-      store.markSafe(userId);
+      service.confirmSafe(userId);
       res.json({ ok: true });
     })
   );

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, ApiError } from '../utils/api';
 import { sendFromBrowser } from '../utils/sosFallback';
+import { describeQuake, QuakeMatch } from '../../shared/quake';
 import type { DeadManStatus, EmergencyContact, SosRecord, UserLocation } from '../types';
 
 interface ServerTimer {
@@ -9,7 +10,11 @@ interface ServerTimer {
   remainingSeconds?: number;
   isTest?: boolean;
   dispatch?: SosRecord | null;
+  coveredUntil?: number;
+  reason?: string | null;
 }
+
+type QuakeTrigger = { time: number; reason: string };
 
 interface Timer {
   status: DeadManStatus;
@@ -24,7 +29,7 @@ interface Timer {
 const IDLE: Timer = { status: 'idle', durationSeconds: 14400, deadline: 0, isTest: false, serverBacked: false, isSending: false };
 const SERVER_GRACE_MS = 90_000;
 
-export function useSosTimer(location: UserLocation, contacts: EmergencyContact[], botToken: string) {
+export function useSosTimer(userId: string, location: UserLocation, contacts: EmergencyContact[], botToken: string) {
   const [timer, setTimer] = useState<Timer>(IDLE);
   const [record, setRecord] = useState<SosRecord | null>(null);
   const [history, setHistory] = useState<SosRecord[]>([]);
@@ -32,6 +37,22 @@ export function useSosTimer(location: UserLocation, contacts: EmergencyContact[]
   const [isTestSending, setIsTestSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [now, setNow] = useState(Date.now());
+  const [reason, setReason] = useState<string | null>(null);
+  /** Set once the first server check has finished, successfully or not. */
+  const [ready, setReady] = useState(false);
+
+  // Kept on the phone too, so a reload without signal does not re-trigger an answered quake.
+  const coverKey = `megatrust_quake_cover_${userId}`;
+  const coveredUntil = useRef(Number(localStorage.getItem(coverKey)) || 0);
+  const cover = useCallback(
+    (until: number) => {
+      if (until <= coveredUntil.current) return;
+      coveredUntil.current = until;
+      localStorage.setItem(coverKey, String(until));
+    },
+    [coverKey]
+  );
+  const quakeRef = useRef<QuakeTrigger | undefined>(undefined);
 
   // Bumped by every local action so a slower, older server reply is ignored.
   const generation = useRef(0);
@@ -57,7 +78,9 @@ export function useSosTimer(location: UserLocation, contacts: EmergencyContact[]
       isSending: server.status === 'sending',
     });
     if (server.dispatch) setRecord(server.dispatch);
-  }, []);
+    setReason(server.reason ?? null);
+    cover(server.coveredUntil ?? 0);
+  }, [cover]);
 
   const sync = useCallback(async () => {
     const startedAt = generation.current;
@@ -74,7 +97,12 @@ export function useSosTimer(location: UserLocation, contacts: EmergencyContact[]
     async (durationSeconds: number, isTest: boolean) => {
       const startedAt = generation.current;
       try {
-        const server = await api<ServerTimer>('/sos/timer', 'POST', { durationSeconds, isTest, location: currentLocation() });
+        const server = await api<ServerTimer>('/sos/timer', 'POST', {
+          durationSeconds,
+          isTest,
+          location: currentLocation(),
+          quake: quakeRef.current,
+        });
         if (startedAt === generation.current) apply(server);
       } catch (err) {
         if (startedAt !== generation.current) return;
@@ -90,7 +118,7 @@ export function useSosTimer(location: UserLocation, contacts: EmergencyContact[]
   );
 
   const arm = useCallback(
-    (durationSeconds: number, options: { isTest?: boolean } = {}) => {
+    (durationSeconds: number, options: { isTest?: boolean; quake?: QuakeTrigger } = {}) => {
       const isTest = options.isTest || durationSeconds <= 60;
       const running = latest.current.timer;
       if (isTest && running.status === 'counting' && !running.isTest) {
@@ -99,6 +127,9 @@ export function useSosTimer(location: UserLocation, contacts: EmergencyContact[]
       }
       generation.current += 1;
       fallbackRan.current = false;
+      quakeRef.current = options.quake;
+      setReason(options.quake?.reason ?? null);
+      if (!isTest) cover(Date.now());
       setError(null);
       setSafePending(false);
       setRecord(null);
@@ -106,7 +137,18 @@ export function useSosTimer(location: UserLocation, contacts: EmergencyContact[]
       setTimer({ status: 'counting', durationSeconds, deadline: Date.now() + durationSeconds * 1000, isTest, serverBacked: false, isSending: false });
       register(durationSeconds, isTest);
     },
-    [register]
+    [register, cover]
+  );
+
+  /** Starts the real countdown for a quake; false when one is already running. */
+  const armFromQuake = useCallback(
+    (match: QuakeMatch, durationSeconds: number) => {
+      const t = latest.current.timer;
+      if ((t.status === 'counting' || t.status === 'dispatched') && !t.isTest) return false;
+      arm(durationSeconds, { quake: { time: match.time, reason: describeQuake(match) } });
+      return true;
+    },
+    [arm]
   );
 
   const pushSafe = useCallback(async () => {
@@ -122,9 +164,10 @@ export function useSosTimer(location: UserLocation, contacts: EmergencyContact[]
     generation.current += 1;
     setError(null);
     setSafePending(true);
+    if (!latest.current.timer.isTest) cover(Date.now());
     setTimer((t) => ({ ...t, status: 'safe', isSending: false }));
     pushSafe();
-  }, [pushSafe]);
+  }, [pushSafe, cover]);
 
   const fallbackSend = useCallback(async (trigger: 'timer' | 'manual') => {
     const { timer: t, contacts: list, botToken: token } = latest.current;
@@ -171,7 +214,9 @@ export function useSosTimer(location: UserLocation, contacts: EmergencyContact[]
   }, [refreshHistory]);
 
   useEffect(() => {
-    sync().catch(() => setError('Server SOS tidak bisa dihubungi.'));
+    sync()
+      .catch(() => setError('Server SOS tidak bisa dihubungi.'))
+      .finally(() => setReady(true));
     refreshHistory();
   }, [sync, refreshHistory]);
 
@@ -262,6 +307,10 @@ export function useSosTimer(location: UserLocation, contacts: EmergencyContact[]
   return {
     ...timer,
     secondsLeft,
+    reason,
+    ready,
+    coveredUntil: () => coveredUntil.current,
+    armFromQuake,
     record,
     history,
     safePending,

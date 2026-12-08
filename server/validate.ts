@@ -1,4 +1,5 @@
 import { SosContact, SosLocation } from '../shared/sos';
+import { CRITERIA_LIMITS, QuakeCriteria } from '../shared/quake';
 
 const BOT_TOKEN = /^\d{3,20}:[A-Za-z0-9_-]{5,100}$/;
 const CHAT_ID = /^(-?\d{1,20}|@\w{5,32})$/;
@@ -58,4 +59,15 @@ export function parseLocation(value: unknown): SosLocation | null {
     isRealGps: l.isRealGps === true,
     recordedAt: text(l.recordedAt, 40) && !Number.isNaN(Date.parse(l.recordedAt)) ? l.recordedAt : undefined,
   };
+}
+
+export function isCriterion(name: keyof QuakeCriteria, value: unknown): value is number {
+  const [min, max] = CRITERIA_LIMITS[name];
+  return typeof value === 'number' && value >= min && value <= max;
+}
+
+export function parseQuake(value: unknown): { time: number; reason: string } | undefined {
+  const q = (value ?? {}) as Record<string, unknown>;
+  if (typeof q.time !== 'number' || !Number.isFinite(q.time) || !text(q.reason, 200)) return undefined;
+  return { time: q.time, reason: q.reason };
 }

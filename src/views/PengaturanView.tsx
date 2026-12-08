@@ -34,6 +34,7 @@ import {
 } from 'lucide-react';
 import { AppSettings, EmergencyContact, UserLocation, SosRecord, SeismicNetworkStatus } from '../types';
 import { defaultSettings } from '../data/mockData';
+import { DEFAULT_CRITERIA, QuakeCriteria } from '../../shared/quake';
 import { buildSosMessage, channelFor, formatDuration, formatTimeLeft, formatWib } from '../../shared/sos';
 import {
   TELEGRAM_BOTFATHER_USERNAME,
@@ -52,6 +53,8 @@ interface PengaturanViewProps {
   onUpdateContacts: (contacts: EmergencyContact[]) => Promise<void>;
   telegramBotToken: string;
   onSaveBotToken: (token: string) => Promise<void>;
+  criteria: QuakeCriteria;
+  onChangeCriteria: (patch: Partial<QuakeCriteria>) => void;
   deadManStatus: 'idle' | 'counting' | 'safe' | 'dispatched';
   deadManSecondsLeft: number;
   deadManDuration: number;
@@ -79,6 +82,8 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
   onUpdateContacts,
   telegramBotToken,
   onSaveBotToken,
+  criteria,
+  onChangeCriteria,
   deadManStatus,
   deadManSecondsLeft,
   deadManDuration,
@@ -109,6 +114,12 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
   const [contactError, setContactError] = useState<string | null>(null);
   const [tokenError, setTokenError] = useState<string | null>(null);
   React.useEffect(() => setTokenDraft(telegramBotToken), [telegramBotToken]);
+  const [draft, setDraft] = useState(criteria);
+  React.useEffect(() => setDraft(criteria), [criteria.radiusKm, criteria.minMagnitude]);
+  // Saved when the slider is released, not on every step of the drag.
+  const commit = (name: keyof QuakeCriteria) => () => {
+    if (draft[name] !== criteria[name]) onChangeCriteria({ [name]: draft[name] });
+  };
   const [botTokenSaved, setBotTokenSaved] = useState(false);
   const [saveSuccessToast, setSaveSuccessToast] = useState(false);
   const [testNotificationSent, setTestNotificationSent] = useState(false);
@@ -210,6 +221,7 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
     setSettings(defaultSettings);
     onToggleAutoAlarm(true);
     onChangeDeadManDuration(14400);
+    onChangeCriteria(DEFAULT_CRITERIA);
     setSaveSuccessToast(true);
     setTimeout(() => setSaveSuccessToast(false), 3000);
   };
@@ -405,8 +417,8 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
 
             <div className="p-3.5 rounded-2xl bg-red-50/70 border border-red-200 flex items-center justify-between">
               <div>
-                <div className="font-bold text-xs text-slate-900">Bunyikan Alarm Seketika Peringatan Diterima</div>
-                <div className="text-[11px] text-slate-500">Memicu sirine audio dan membuka layar arahan evakuasi</div>
+                <div className="font-bold text-xs text-slate-900">Respons Otomatis Saat Gempa</div>
+                <div className="text-[11px] text-slate-500">Membunyikan sirine dan menyalakan timer SOS, selama aplikasi terbuka</div>
               </div>
               <input
                 id="toggle-auto-alarm-seismic"
@@ -896,7 +908,7 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
           <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-5">
             <div className="flex items-center gap-2">
               <Sliders className="w-4 h-4 text-slate-500" />
-              <h4 className="font-extrabold text-sm text-slate-900">Parameter Filter Gempa</h4>
+              <h4 className="font-extrabold text-sm text-slate-900">Ambang Pemicu Otomatis</h4>
             </div>
 
             {/* Radius Slider */}
@@ -904,7 +916,7 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
               <div className="flex items-center justify-between text-xs">
                 <span className="font-bold text-slate-700">Radius Peringatan Maksimal</span>
                 <span className="font-black text-blue-600 px-2.5 py-0.5 bg-blue-50 rounded-lg">
-                  {settings.radiusKm} km
+                  {draft.radiusKm} km
                 </span>
               </div>
               <input
@@ -912,8 +924,11 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
                 min="50"
                 max="800"
                 step="25"
-                value={settings.radiusKm}
-                onChange={(e) => setSettings({ ...settings, radiusKm: Number(e.target.value) })}
+                aria-label="Radius pemicu dalam kilometer"
+                value={draft.radiusKm}
+                onChange={(e) => setDraft({ ...draft, radiusKm: Number(e.target.value) })}
+                onPointerUp={commit('radiusKm')}
+                onKeyUp={commit('radiusKm')}
                 className="w-full accent-blue-600 cursor-pointer"
               />
               <div className="flex justify-between text-[10px] text-slate-400 font-semibold">
@@ -928,7 +943,7 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
               <div className="flex items-center justify-between text-xs">
                 <span className="font-bold text-slate-700">Ambang Batas Magnitudo Minimal</span>
                 <span className="font-black text-red-600 px-2.5 py-0.5 bg-red-50 rounded-lg">
-                  M {settings.minMagnitude.toFixed(1)}
+                  M {draft.minMagnitude.toFixed(1)}
                 </span>
               </div>
               <input
@@ -936,8 +951,11 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
                 min="5.0"
                 max="8.0"
                 step="0.1"
-                value={settings.minMagnitude}
-                onChange={(e) => setSettings({ ...settings, minMagnitude: Number(e.target.value) })}
+                aria-label="Magnitudo minimal pemicu"
+                value={draft.minMagnitude}
+                onChange={(e) => setDraft({ ...draft, minMagnitude: Number(e.target.value) })}
+                onPointerUp={commit('minMagnitude')}
+                onKeyUp={commit('minMagnitude')}
                 className="w-full accent-red-600 cursor-pointer"
               />
               <div className="flex justify-between text-[10px] text-slate-400 font-semibold">

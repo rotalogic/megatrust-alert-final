@@ -1,14 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../utils/api';
 import type { EmergencyContact } from '../types';
+import { DEFAULT_CRITERIA } from '../../shared/quake';
 
 export interface AccountSettings {
   contacts: EmergencyContact[];
   telegramBotToken: string;
   durationSeconds: number;
+  radiusKm: number;
+  minMagnitude: number;
 }
 
-const EMPTY: AccountSettings = { contacts: [], telegramBotToken: '', durationSeconds: 14400 };
+const EMPTY: AccountSettings = { contacts: [], telegramBotToken: '', durationSeconds: 14400, ...DEFAULT_CRITERIA };
 
 export function useAccountSettings() {
   const [settings, setSettings] = useState<AccountSettings>(EMPTY);

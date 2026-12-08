@@ -6,6 +6,7 @@ import { seismicNetworkMonitor } from './utils/seismicMonitor';
 import { getCachedSeismicFeed } from './utils/realSeismicFeed';
 import { useAccountSettings } from './hooks/useAccountSettings';
 import { useSosTimer } from './hooks/useSosTimer';
+import { findTriggerQuakes, isSameEvent, QuakeMatch } from '../shared/quake';
 import { getRealDeviceLocation } from './utils/geolocation';
 import { getSafePointsForLocation } from './utils/routeService';
 import { useSession, signOut } from './utils/authClient';
@@ -37,7 +38,9 @@ const notSynced = (source: SeismicNetworkStatus['source']): SeismicNetworkStatus
   eventCount: 0,
 });
 
-function AuthenticatedApp({ user, onLogout }: { user: { name: string; email: string }; onLogout: () => void }) {
+type SessionUser = { id: string; name: string; email: string };
+
+function AuthenticatedApp({ user, onLogout }: { user: SessionUser; onLogout: () => void }) {
   const [currentTab, setCurrentTab] = useState<NavTab>('beranda');
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   
@@ -108,7 +111,8 @@ function AuthenticatedApp({ user, onLogout }: { user: { name: string; email: str
 
   const account = useAccountSettings();
   const { contacts, telegramBotToken } = account.settings;
-  const sos = useSosTimer(userLocation, contacts, telegramBotToken);
+  const sos = useSosTimer(user.id, userLocation, contacts, telegramBotToken);
+  const { radiusKm, minMagnitude } = account.settings;
   const [selectedDuration, setSelectedDuration] = useState<number | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
   const preferredDuration = account.settings.durationSeconds;
@@ -139,7 +143,23 @@ function AuthenticatedApp({ user, onLogout }: { user: { name: string; email: str
   const latest = useRef({ sos, preferredDuration });
   latest.current = { sos, preferredDuration };
 
-  // Alerts only come from the simulate buttons today, so the countdown they start is a rehearsal.
+  // A real quake near the user raises the alarm and starts the SOS countdown.
+  const alarmed = useRef<QuakeMatch[]>([]);
+  useEffect(() => {
+    if (!autoAlarmEnabled || !sos.ready || account.state === 'loading') return;
+    const match = findTriggerQuakes(earthquakes, userLocation, { radiusKm, minMagnitude }, sos.coveredUntil(), Date.now()).find(
+      (candidate) => !alarmed.current.some((seen) => isSameEvent(seen, candidate))
+    );
+    if (!match) return;
+    alarmed.current.push(match);
+    setActiveEarthquake(match.quake);
+    setIsAudioPlaying(true);
+    setIsAlarmModalOpen(true);
+    sirenPlayer.start();
+    sos.armFromQuake(match, preferredDuration);
+  }, [earthquakes, userLocation, autoAlarmEnabled, sos.ready, account.state, radiusKm, minMagnitude]);
+
+  // The simulate buttons are drills, so the countdown they start is labelled as a rehearsal.
   useEffect(() => {
     const unsubscribe = seismicNetworkMonitor.subscribe((alert) => {
       setActiveEarthquake(alert);
@@ -329,6 +349,15 @@ function AuthenticatedApp({ user, onLogout }: { user: { name: string; email: str
                   contacts={contacts}
                   botToken={telegramBotToken}
                   contactsReady={account.state === 'ready'}
+                  autoTrigger={
+                    !autoAlarmEnabled
+                      ? 'off'
+                      : userLocation.isPlaceholder
+                      ? 'no-location'
+                      : !Object.values(networkStatuses).some((s) => s.online)
+                      ? 'no-feed'
+                      : { radiusKm, minMagnitude }
+                  }
                   onConfirmSafe={handleConfirmSafe}
                   onStartCountdown={handleStartCountdown}
                   onSendNow={sos.sendNow}
@@ -394,6 +423,8 @@ function AuthenticatedApp({ user, onLogout }: { user: { name: string; email: str
               onUpdateContacts={(next) => saveSettings({ contacts: next })}
               telegramBotToken={telegramBotToken}
               onSaveBotToken={(token) => saveSettings({ telegramBotToken: token })}
+              criteria={{ radiusKm, minMagnitude }}
+              onChangeCriteria={(patch) => saveSettings(patch).catch((err) => setSaveError(err.message))}
               deadManStatus={sos.status}
               deadManSecondsLeft={sos.secondsLeft}
               deadManDuration={deadManDuration}
@@ -489,7 +520,7 @@ export default function App() {
   return (
     <AuthenticatedApp
       key={session.user.id}
-      user={{ name: session.user.name, email: session.user.email }}
+      user={{ id: session.user.id, name: session.user.name, email: session.user.email }}
       onLogout={() => signOut()}
     />
   );

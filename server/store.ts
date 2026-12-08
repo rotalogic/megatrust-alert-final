@@ -1,6 +1,7 @@
 import { DatabaseSync } from 'node:sqlite';
 import { randomUUID } from 'node:crypto';
 import { SosContact, SosLocation, SosRecord } from '../shared/sos';
+import { DEFAULT_CRITERIA } from '../shared/quake';
 
 export type TimerStatus = 'idle' | 'counting' | 'sending' | 'safe' | 'dispatched';
 
@@ -8,6 +9,15 @@ export interface AccountSettings {
   contacts: SosContact[];
   telegramBotToken: string;
   durationSeconds: number;
+  radiusKm: number;
+  minMagnitude: number;
+}
+
+export interface QuakeCover {
+  /** Quakes that started before this moment are already answered for. */
+  coveredUntil: number;
+  runId: string | null;
+  reason: string | null;
 }
 
 export interface Timer {
@@ -20,7 +30,12 @@ export interface Timer {
   location: SosLocation | null;
 }
 
-const DEFAULT_SETTINGS: AccountSettings = { contacts: [], telegramBotToken: '', durationSeconds: 14400 };
+const DEFAULT_SETTINGS: AccountSettings = {
+  contacts: [],
+  telegramBotToken: '',
+  durationSeconds: 14400,
+  ...DEFAULT_CRITERIA,
+};
 
 type Row = Record<string, any>;
 
@@ -55,8 +70,20 @@ export function createStore(filename: string) {
       attempt INTEGER NOT NULL,
       next_at INTEGER NOT NULL
     );
+    CREATE TABLE IF NOT EXISTS quake_cover (
+      user_id TEXT PRIMARY KEY,
+      covered_until INTEGER NOT NULL,
+      run_id TEXT,
+      reason TEXT
+    );
     CREATE INDEX IF NOT EXISTS sos_log_user ON sos_log (user_id, created_at DESC);
   `);
+
+  const columns = new Set((db.prepare('PRAGMA table_info(user_settings)').all() as Row[]).map((c) => c.name));
+  if (!columns.has('radius_km')) {
+    db.exec(`ALTER TABLE user_settings ADD COLUMN radius_km INTEGER NOT NULL DEFAULT ${DEFAULT_CRITERIA.radiusKm}`);
+    db.exec(`ALTER TABLE user_settings ADD COLUMN min_magnitude REAL NOT NULL DEFAULT ${DEFAULT_CRITERIA.minMagnitude}`);
+  }
 
   const toTimer = (row: Row): Timer => ({
     userId: row.user_id,
@@ -107,15 +134,38 @@ export function createStore(filename: string) {
         contacts: JSON.parse(row.contacts_json),
         telegramBotToken: row.bot_token,
         durationSeconds: row.duration_seconds,
+        radiusKm: row.radius_km,
+        minMagnitude: row.min_magnitude,
       };
     },
 
     saveSettings(userId: string, settings: AccountSettings): void {
       db.prepare(
-        `INSERT INTO user_settings (user_id, contacts_json, bot_token, duration_seconds) VALUES (?, ?, ?, ?)
-         ON CONFLICT(user_id) DO UPDATE SET contacts_json = excluded.contacts_json,
-           bot_token = excluded.bot_token, duration_seconds = excluded.duration_seconds`
-      ).run(userId, JSON.stringify(settings.contacts), settings.telegramBotToken, settings.durationSeconds);
+        `INSERT OR REPLACE INTO user_settings
+           (user_id, contacts_json, bot_token, duration_seconds, radius_km, min_magnitude)
+         VALUES (?, ?, ?, ?, ?, ?)`
+      ).run(
+        userId,
+        JSON.stringify(settings.contacts),
+        settings.telegramBotToken,
+        settings.durationSeconds,
+        settings.radiusKm,
+        settings.minMagnitude
+      );
+    },
+
+    getCover(userId: string): QuakeCover {
+      const row = db.prepare('SELECT * FROM quake_cover WHERE user_id = ?').get(userId) as Row | undefined;
+      return { coveredUntil: row?.covered_until ?? 0, runId: row?.run_id ?? null, reason: row?.reason ?? null };
+    },
+
+    setCover(userId: string, cover: QuakeCover): void {
+      db.prepare('INSERT OR REPLACE INTO quake_cover (user_id, covered_until, run_id, reason) VALUES (?, ?, ?, ?)').run(
+        userId,
+        cover.coveredUntil,
+        cover.runId,
+        cover.reason
+      );
     },
 
     getTimer(userId: string): Timer | null {

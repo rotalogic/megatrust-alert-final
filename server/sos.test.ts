@@ -6,6 +6,7 @@ import { createSosService, Deliver, TimerConflictError } from './sosService';
 import { createApp } from './app';
 import { deliverToContacts } from './notify';
 import { SosContact, SosLocation } from '../shared/sos';
+import { DEFAULT_CRITERIA } from '../shared/quake';
 
 const telegramContact: SosContact = { id: 'a', nama: 'Ani', nomor: '081234567890', hubungan: 'Ibu', telegramChatId: '1' };
 const manualContact: SosContact = { id: 'b', nama: 'Budi', nomor: '081298765432', hubungan: 'Ayah' };
@@ -26,7 +27,7 @@ function setup(deliver?: Deliver) {
       }),
     () => clock.now
   );
-  store.saveSettings('u1', { contacts: [telegramContact], telegramBotToken: '1:token', durationSeconds: 14400 });
+  store.saveSettings('u1', { contacts: [telegramContact], telegramBotToken: '1:token', durationSeconds: 14400, ...DEFAULT_CRITERIA });
   return { store, service, sent, clock };
 }
 
@@ -70,7 +71,7 @@ test('"Saya Aman" saat pesan sedang dikirim tidak tertimpa status terkirim', asy
 test('kontak yang diubah di tengah hitung mundur ikut dipakai', async () => {
   const { store, service, clock } = setup();
   service.arm('u1', { durationSeconds: 3600, location, isTest: false });
-  store.saveSettings('u1', { contacts: [manualContact], telegramBotToken: '', durationSeconds: 14400 });
+  store.saveSettings('u1', { contacts: [manualContact], telegramBotToken: '', durationSeconds: 14400, ...DEFAULT_CRITERIA });
   clock.now += 3600_000;
   await service.dispatchOverdue();
 
@@ -86,7 +87,7 @@ test('status mengikuti jawaban asli penyedia', async () => {
   const entry = await service.sendNow('u1', { location, isTest: false });
   assert.equal(entry.status, 'Gagal Terkirim');
 
-  store.saveSettings('u1', { contacts: [telegramContact, manualContact], telegramBotToken: '1:token', durationSeconds: 14400 });
+  store.saveSettings('u1', { contacts: [telegramContact, manualContact], telegramBotToken: '1:token', durationSeconds: 14400, ...DEFAULT_CRITERIA });
   const partial = await createSosService(store, (c, t, m) => deliverToContacts(c, t, m, okFetch)).sendNow('u1', {
     location,
     isTest: false,

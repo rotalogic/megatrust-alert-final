@@ -2,6 +2,7 @@ import React from 'react';
 import { AlertTriangle, CheckCircle2, Clock, Loader2, RotateCcw, Send, ShieldCheck } from 'lucide-react';
 import { formatDuration, formatTimeLeft, summarizeReach, whatsappLink } from '../../shared/sos';
 import type { SosStatus } from '../../shared/sos';
+import type { QuakeCriteria } from '../../shared/quake';
 import type { SosTimer } from '../hooks/useSosTimer';
 import type { EmergencyContact } from '../types';
 
@@ -11,6 +12,7 @@ interface SafetyCheckinBannerProps {
   contacts: EmergencyContact[];
   botToken: string;
   contactsReady: boolean;
+  autoTrigger: QuakeCriteria | 'off' | 'no-location' | 'no-feed';
   onConfirmSafe: () => void;
   onStartCountdown: (seconds?: number) => void;
   onSendNow: () => void;
@@ -31,6 +33,7 @@ export const SafetyCheckinBanner: React.FC<SafetyCheckinBannerProps> = ({
   contacts,
   botToken,
   contactsReady,
+  autoTrigger,
   onConfirmSafe,
   onStartCountdown,
   onSendNow,
@@ -47,6 +50,15 @@ export const SafetyCheckinBanner: React.FC<SafetyCheckinBannerProps> = ({
       : reach.otomatis === 0
       ? 'Semua kontak masih manual. Kalau HP mati atau Anda pingsan, tidak ada yang menerima pesan.'
       : `${reach.manual} kontak masih manual dan tidak akan menerima pesan kalau HP mati.`;
+
+  const triggerNote =
+    autoTrigger === 'off'
+      ? 'Pemicu otomatis dimatikan di Pengaturan.'
+      : autoTrigger === 'no-location'
+      ? 'Pemicu otomatis belum bekerja: lokasi Anda belum terbaca.'
+      : autoTrigger === 'no-feed'
+      ? 'Pemicu otomatis belum bekerja: data gempa belum tersambung.'
+      : `Menyala otomatis saat ada gempa M ${autoTrigger.minMagnitude.toFixed(1)} ke atas dalam ${autoTrigger.radiusKm} km, selama aplikasi terbuka.`;
 
   const warning = reachWarning && (
     <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-amber-300 bg-amber-50 p-3 text-amber-900">
@@ -69,7 +81,10 @@ export const SafetyCheckinBanner: React.FC<SafetyCheckinBannerProps> = ({
             <div>
               <p className="font-extrabold text-xs text-slate-900">Timer SOS belum aktif ({duration})</p>
               <p className="text-[11px] text-slate-600 mt-0.5">
-                Aktifkan setelah gempa. Kalau "Saya Aman" tidak ditekan sampai waktu habis, lokasi Anda dikirim ke {reach.otomatis} kontak otomatis.
+                Kalau "Saya Aman" tidak ditekan sampai waktu habis, lokasi Anda dikirim ke {reach.otomatis} kontak otomatis.
+              </p>
+              <p className={`text-[11px] mt-0.5 font-bold ${autoTrigger === 'no-location' || autoTrigger === 'no-feed' ? 'text-amber-800' : 'text-slate-600'}`}>
+                {triggerNote}
               </p>
             </div>
           </div>
@@ -108,6 +123,7 @@ export const SafetyCheckinBanner: React.FC<SafetyCheckinBannerProps> = ({
               </span>
             </div>
             <h4 className="text-sm font-black text-slate-900 mt-1">Tekan "Saya Aman" sebelum waktu habis</h4>
+            {sos.reason && <p className="text-xs font-bold text-red-800 mt-0.5">Dinyalakan otomatis: {sos.reason}</p>}
             <p role="status" className={`text-xs mt-0.5 font-medium ${sos.serverBacked ? 'text-slate-600' : 'text-red-700'}`}>
               {sos.serverBacked
                 ? 'Tercatat di server: SOS tetap terkirim ke kontak otomatis walau HP ini mati.'
