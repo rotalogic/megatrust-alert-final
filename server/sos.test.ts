@@ -145,3 +145,57 @@ test('API memisahkan data antar akun dan menolak tanpa login', async () => {
     server.close();
   }
 });
+
+function flakyProvider(statuses: number[]) {
+  let calls = 0;
+  const impl = (async () => {
+    const status = statuses[Math.min(calls++, statuses.length - 1)];
+    return new Response(JSON.stringify({ ok: status === 200 }), { status });
+  }) as typeof fetch;
+  return { deliver: ((c, t, m) => deliverToContacts(c, t, m, impl)) as Deliver, calls: () => calls };
+}
+
+test('gangguan sementara dicoba ulang sampai terkirim', async () => {
+  const provider = flakyProvider([503, 200]);
+  const { store, service, clock } = setup(provider.deliver);
+  await service.sendNow('u1', { location, isTest: false });
+  assert.equal(store.history('u1')[0].status, 'Gagal Terkirim');
+
+  await service.retryFailed();
+  assert.equal(provider.calls(), 1);
+  clock.now += 30_000;
+  await Promise.all([service.retryFailed(), service.retryFailed()]);
+
+  assert.equal(provider.calls(), 2);
+  assert.equal(store.history('u1')[0].status, 'Terkirim Otomatis');
+});
+
+test('"Saya Aman" menghentikan pengiriman ulang', async () => {
+  const provider = flakyProvider([503]);
+  const { store, service, clock } = setup(provider.deliver);
+  await service.sendNow('u1', { location, isTest: false });
+  store.markSafe('u1');
+  clock.now += 3600_000;
+  await service.retryFailed();
+
+  assert.equal(provider.calls(), 1);
+});
+
+test('penolakan tetap tidak diulang, dan pengulangan ada batasnya', async () => {
+  const rejected = flakyProvider([401]);
+  const first = setup(rejected.deliver);
+  await first.service.sendNow('u1', { location, isTest: false });
+  first.clock.now += 3600_000;
+  await first.service.retryFailed();
+  assert.equal(rejected.calls(), 1);
+
+  const down = flakyProvider([503]);
+  const second = setup(down.deliver);
+  await second.service.sendNow('u1', { location, isTest: false });
+  for (let i = 0; i < 12; i++) {
+    second.clock.now += 3600_000;
+    await second.service.retryFailed();
+  }
+  assert.equal(down.calls(), 9);
+  assert.equal(second.store.history('u1')[0].results[0].bisaDicobaLagi, false);
+});

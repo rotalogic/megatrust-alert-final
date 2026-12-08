@@ -119,6 +119,7 @@ export function createApp({ store, service, getUserId, authHandler, cronSecret }
     const given = req.get('authorization')?.replace(/^Bearer /, '') ?? '';
     if (!cronSecret) return fail(res, 404, 'Tidak aktif.');
     if (!secretMatches(given, cronSecret)) return fail(res, 401, 'Secret salah.');
+    await service.retryFailed();
     res.json({ ok: true, dispatchedCount: await service.dispatchOverdue() });
   });
 

@@ -184,9 +184,11 @@ export function useSosTimer(location: UserLocation, contacts: EmergencyContact[]
   const secondsLeft = timer.status === 'counting' ? Math.max(0, Math.ceil((timer.deadline - now) / 1000)) : 0;
   const isDue = timer.status === 'counting' && secondsLeft === 0;
 
+  const isRetrying = timer.status === 'dispatched' && !!record?.results.some((r) => r.bisaDicobaLagi);
+
   // Keep asking the server while it may be about to send, or retry registering.
   useEffect(() => {
-    if (timer.status !== 'counting' && !timer.isSending) return;
+    if (timer.status !== 'counting' && !timer.isSending && !isRetrying) return;
     const poll = setInterval(() => {
       const t = latest.current.timer;
       if (t.status === 'counting' && !t.serverBacked) {
@@ -198,7 +200,7 @@ export function useSosTimer(location: UserLocation, contacts: EmergencyContact[]
       }
     }, isDue || timer.isSending ? 3000 : 15_000);
     return () => clearInterval(poll);
-  }, [timer.status, timer.isSending, isDue, register, sync]);
+  }, [timer.status, timer.isSending, isRetrying, isDue, register, sync]);
 
   // The phone sends on its own only if the server cannot be relied on.
   useEffect(() => {

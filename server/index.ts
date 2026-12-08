@@ -31,7 +31,8 @@ if (isProduction) {
   app.get(/^(?!\/api\/).*/, (_req, res) => res.sendFile(path.join(distDir, 'index.html')));
 }
 
-const scan = () => service.dispatchOverdue().catch((err) => console.error('[sos] Pemindaian gagal:', err));
+const scan = () =>
+  Promise.all([service.dispatchOverdue(), service.retryFailed()]).catch((err) => console.error('[sos] Pemindaian gagal:', err));
 scan();
 // Needs an always-on process; on scale-to-zero hosting, call POST /api/sos/check on a schedule too.
 setInterval(scan, SCAN_INTERVAL_MS);

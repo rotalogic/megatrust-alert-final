@@ -1,9 +1,10 @@
 import { channelFor, toInternationalNumber, SosContact, SosDeliveryResult } from '../shared/sos';
 
 type Fetch = typeof fetch;
-type Outcome = Pick<SosDeliveryResult, 'berhasil' | 'keterangan'>;
+type Outcome = Pick<SosDeliveryResult, 'berhasil' | 'keterangan' | 'bisaDicobaLagi'>;
 
 const SEND_TIMEOUT_MS = 15_000;
+const isPassing = (status: number) => status === 429 || status >= 500;
 
 async function sendTelegram(fetchImpl: Fetch, botToken: string, chatId: string, text: string): Promise<Outcome> {
   try {
@@ -15,9 +16,13 @@ async function sendTelegram(fetchImpl: Fetch, botToken: string, chatId: string, 
     });
     const data = (await res.json().catch(() => null)) as { ok?: boolean; description?: string } | null;
     if (res.ok && data?.ok) return { berhasil: true, keterangan: 'Diterima Telegram.' };
-    return { berhasil: false, keterangan: `Telegram menolak: ${data?.description || `HTTP ${res.status}`}` };
+    return {
+      berhasil: false,
+      bisaDicobaLagi: isPassing(res.status),
+      keterangan: `Telegram menolak: ${data?.description || `HTTP ${res.status}`}`,
+    };
   } catch (err) {
-    return { berhasil: false, keterangan: `Tidak bisa menghubungi Telegram: ${(err as Error).message}` };
+    return { berhasil: false, bisaDicobaLagi: true, keterangan: `Tidak bisa menghubungi Telegram: ${(err as Error).message}` };
   }
 }
 
@@ -31,9 +36,9 @@ async function sendCallMeBot(fetchImpl: Fetch, nomor: string, apiKey: string, te
     });
     const body = await res.text().catch(() => '');
     if (res.ok && /queued/i.test(body)) return { berhasil: true, keterangan: 'Masuk antrean CallMeBot.' };
-    return { berhasil: false, keterangan: `CallMeBot menolak (HTTP ${res.status}).` };
+    return { berhasil: false, bisaDicobaLagi: isPassing(res.status), keterangan: `CallMeBot menolak (HTTP ${res.status}).` };
   } catch (err) {
-    return { berhasil: false, keterangan: `Tidak bisa menghubungi CallMeBot: ${(err as Error).message}` };
+    return { berhasil: false, bisaDicobaLagi: true, keterangan: `Tidak bisa menghubungi CallMeBot: ${(err as Error).message}` };
   }
 }
 

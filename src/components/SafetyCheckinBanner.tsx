@@ -212,7 +212,10 @@ export const SafetyCheckinBanner: React.FC<SafetyCheckinBannerProps> = ({
               <li key={result.contactId} className="flex flex-wrap items-center gap-2 text-xs">
                 {result.berhasil ? <CheckCircle2 className="w-4 h-4 shrink-0" /> : <AlertTriangle className="w-4 h-4 text-amber-300 shrink-0" />}
                 <span className="font-bold">{result.kontak}</span>
-                <span className="text-red-100 flex-1 min-w-40">{result.keterangan}</span>
+                <span className="text-red-100 flex-1 min-w-40">
+                  {result.keterangan}
+                  {result.bisaDicobaLagi && ' Server mencoba lagi otomatis.'}
+                </span>
                 {link && (
                   <a href={link} target="_blank" rel="noopener noreferrer" className="min-h-11 px-3 rounded-lg bg-white text-red-800 font-bold inline-flex items-center">
                     Kirim lewat WhatsApp

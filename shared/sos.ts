@@ -10,6 +10,8 @@ export interface SosDeliveryResult {
   /** The request left the browser but the provider's answer could not be read. */
   belumTerkonfirmasi?: boolean;
   keterangan: string;
+  /** Failed for a passing reason; the server will try this contact again. */
+  bisaDicobaLagi?: boolean;
 }
 
 export type SosStatus =

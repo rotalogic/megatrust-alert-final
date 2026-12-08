@@ -49,6 +49,12 @@ export function createStore(filename: string) {
       created_at INTEGER NOT NULL,
       entry_json TEXT NOT NULL
     );
+    CREATE TABLE IF NOT EXISTS sos_retries (
+      user_id TEXT PRIMARY KEY,
+      run_id TEXT NOT NULL,
+      attempt INTEGER NOT NULL,
+      next_at INTEGER NOT NULL
+    );
     CREATE INDEX IF NOT EXISTS sos_log_user ON sos_log (user_id, created_at DESC);
   `);
 
@@ -64,8 +70,35 @@ export function createStore(filename: string) {
 
   const toJson = (value: unknown) => (value ? JSON.stringify(value) : null);
 
+  const clearRetry = (userId: string) => void db.prepare('DELETE FROM sos_retries WHERE user_id = ?').run(userId);
+
   return {
     close: () => db.close(),
+    clearRetry,
+
+    scheduleRetry(userId: string, runId: string, attempt: number, nextAt: number): void {
+      db.prepare('INSERT OR REPLACE INTO sos_retries (user_id, run_id, attempt, next_at) VALUES (?, ?, ?, ?)').run(
+        userId,
+        runId,
+        attempt,
+        nextAt
+      );
+    },
+
+    dueRetries(now: number): { userId: string; runId: string; attempt: number }[] {
+      const rows = db.prepare('SELECT * FROM sos_retries WHERE next_at <= ?').all(now) as Row[];
+      return rows.map((row) => ({ userId: row.user_id, runId: row.run_id, attempt: row.attempt }));
+    },
+
+    /** Pushes the retry into the future so an overlapping scan cannot send it twice. */
+    claimRetry(userId: string, now: number, until: number): boolean {
+      const result = db.prepare('UPDATE sos_retries SET next_at = ? WHERE user_id = ? AND next_at <= ?').run(until, userId, now);
+      return Number(result.changes) === 1;
+    },
+
+    updateLog(entry: SosRecord): void {
+      db.prepare('UPDATE sos_log SET entry_json = ? WHERE id = ?').run(JSON.stringify(entry), entry.id);
+    },
 
     getSettings(userId: string): AccountSettings {
       const row = db.prepare('SELECT * FROM user_settings WHERE user_id = ?').get(userId) as Row | undefined;
@@ -92,6 +125,7 @@ export function createStore(filename: string) {
 
     startTimer(timer: Omit<Timer, 'runId'>): Timer {
       const runId = randomUUID();
+      clearRetry(timer.userId);
       db.prepare(
         `INSERT OR REPLACE INTO sos_timers
            (user_id, run_id, status, duration_seconds, deadline_at, is_test, location_json)
@@ -116,6 +150,7 @@ export function createStore(filename: string) {
     },
 
     markSafe(userId: string): void {
+      clearRetry(userId);
       db.prepare(`UPDATE sos_timers SET status = 'safe' WHERE user_id = ?`).run(userId);
     },
 
