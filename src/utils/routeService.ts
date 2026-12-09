@@ -52,153 +52,17 @@ export function getCompassDirection(lat1: number, lon1: number, lat2: number, lo
 }
 
 /**
- * Known curated safe high-ground points for common preset coastal regions in Lombok
+ * Add only points confirmed by an official source such as BPBD, with the
+ * elevation that source gives. There are none yet.
  */
-const REGIONAL_SAFE_POINTS: Record<string, Omit<SafePoint, 'jarakKm' | 'waktuMenit'>[]> = {
-  senggigi: [
-    {
-      id: 'sp-senggigi-1',
-      nama: 'Bukit Malimbu (Zona Hijau)',
-      elevasi: 52,
-      tipe: 'bukit',
-      alamat: 'Jl. Raya Malimbu, Senggigi Barat',
-      lat: -8.475,
-      lng: 116.031,
-    },
-    {
-      id: 'sp-senggigi-2',
-      nama: 'SDN 1 Senggigi (Titik Evakuasi)',
-      elevasi: 45,
-      tipe: 'sekolah',
-      alamat: 'Jl. Pariwisata No. 14, Senggigi',
-      lat: -8.489,
-      lng: 116.042,
-    },
-    {
-      id: 'sp-senggigi-3',
-      nama: 'Puncak Bukit Loco Highland',
-      elevasi: 65,
-      tipe: 'bukit',
-      alamat: 'Kawasan Perbukitan Loco, Senggigi',
-      lat: -8.491,
-      lng: 116.044,
-    },
-    {
-      id: 'sp-senggigi-4',
-      nama: 'Masjid Batu Layar (Dataran Tinggi)',
-      elevasi: 48,
-      tipe: 'masjid',
-      alamat: 'Jl. Raya Batu Layar, Lombok Barat',
-      lat: -8.512,
-      lng: 116.055,
-    },
-  ],
-  mandalika: [
-    {
-      id: 'sp-mandalika-1',
-      nama: 'Bukit Merese Kuta Mandalika',
-      elevasi: 65,
-      tipe: 'bukit',
-      alamat: 'Tanjung Aan, Kuta Mandalika, Pujut',
-      lat: -8.9102,
-      lng: 116.3125,
-    },
-    {
-      id: 'sp-mandalika-2',
-      nama: 'Bukit Seger (TES Mandalika)',
-      elevasi: 54,
-      tipe: 'bukit',
-      alamat: 'Kuta Selatan, Sirkuit Mandalika',
-      lat: -8.8985,
-      lng: 116.2941,
-    },
-    {
-      id: 'sp-mandalika-3',
-      nama: 'Puncak Bukit Prabu',
-      elevasi: 82,
-      tipe: 'bukit',
-      alamat: 'Desa Prabu, Jalur Perbukitan Mandalika',
-      lat: -8.8845,
-      lng: 116.262,
-    },
-    {
-      id: 'sp-mandalika-4',
-      nama: 'Gedung Ketinggian TES Kuta',
-      elevasi: 44,
-      tipe: 'sekolah',
-      alamat: 'Jl. Pariwisata Kuta, Lombok Tengah',
-      lat: -8.8885,
-      lng: 116.275,
-    },
-  ],
-  lembar: [
-    {
-      id: 'sp-lembar-1',
-      nama: 'Bukit Pandanan Pelabuhan Lembar',
-      elevasi: 58,
-      tipe: 'bukit',
-      alamat: 'Kawasan Dataran Tinggi Pelabuhan Lembar',
-      lat: -8.7185,
-      lng: 116.0825,
-    },
-    {
-      id: 'sp-lembar-2',
-      nama: 'Kantor Camat & Sekolah Lembar Atas',
-      elevasi: 46,
-      tipe: 'sekolah',
-      alamat: 'Jl. Raya Lembar, Lombok Barat',
-      lat: -8.7245,
-      lng: 116.088,
-    },
-    {
-      id: 'sp-lembar-3',
-      nama: 'Puncak Bukit Cemare Dataran Tinggi',
-      elevasi: 68,
-      tipe: 'bukit',
-      alamat: 'Lembar Selatan, Lombok Barat',
-      lat: -8.7395,
-      lng: 116.065,
-    },
-  ],
-  mataram: [
-    {
-      id: 'sp-mataram-1',
-      nama: 'Gedung Evakuasi Kantor Gubernur NTB',
-      elevasi: 45,
-      tipe: 'sekolah',
-      alamat: 'Jl. Pejanggik, Kota Mataram',
-      lat: -8.5833,
-      lng: 116.1089,
-    },
-    {
-      id: 'sp-mataram-2',
-      nama: 'Perbukitan Sayang-Sayang',
-      elevasi: 56,
-      tipe: 'bukit',
-      alamat: 'Kec. Cakranegara Utara, Mataram',
-      lat: -8.562,
-      lng: 116.135,
-    },
-    {
-      id: 'sp-mataram-3',
-      nama: 'Puncak Bukit Sasak Giri Menang',
-      elevasi: 74,
-      tipe: 'bukit',
-      alamat: 'Kawasan Gerung - Giri Menang',
-      lat: -8.625,
-      lng: 116.12,
-    },
-  ],
-};
+const VERIFIED_SAFE_POINTS: Omit<SafePoint, 'jarakKm' | 'waktuMenit'>[] = [];
 
 /** Farther than this, a point cannot be reached on foot in time. */
 const MAX_WALK_KM = 10;
 
 /** Known points within walking range, nearest first. Empty where there is no data. */
 export function getSafePointsForLocation({ lat, lng }: UserLocation): SafePoint[] {
-  return Object.values(REGIONAL_SAFE_POINTS)
-    .flat()
-    .map((point) => {
+  return VERIFIED_SAFE_POINTS.map((point) => {
       // Straight-line distance; the street route is usually longer.
       const dist = calculateDistanceKm(lat, lng, point.lat, point.lng);
       return { ...point, jarakKm: Math.max(dist, 0.2), waktuMenit: walkingMinutes(dist) };
