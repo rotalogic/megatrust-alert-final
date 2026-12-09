@@ -1,11 +1,21 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
-import {defineConfig} from 'vite';
+import {defineConfig, type Plugin} from 'vite';
+import {parseSafePoints} from './shared/safePoints';
+
+/** Validates the evacuation points while bundling, so a bad row stops the build. */
+const safePointsData = (): Plugin => ({
+  name: 'titik-evakuasi',
+  transform(code, id) {
+    if (!id.endsWith('/data/titik-evakuasi.csv')) return null;
+    return {code: `export default ${JSON.stringify(parseSafePoints(code))};`, map: null};
+  },
+});
 
 export default defineConfig(() => {
   return {
-    plugins: [react(), tailwindcss()],
+    plugins: [react(), tailwindcss(), safePointsData()],
     resolve: {
       alias: {
         '@': path.resolve(__dirname, '.'),

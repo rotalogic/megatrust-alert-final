@@ -31,6 +31,7 @@ import { calculateHaversineDistanceKm } from '../utils/realSeismicFeed';
 import { elevationZone, knownElevation, SAFE_ELEVATION_M } from '../utils/elevation';
 import { NO_SAFE_POINT_MESSAGE } from '../utils/routeService';
 import { GoogleMapsLink } from '../components/GoogleMapsLink';
+import { SafePointSource } from '../components/SafePointSource';
 import { tsunamiStatement } from '../../shared/quake';
 
 interface BerandaViewProps {
@@ -418,44 +419,19 @@ export const BerandaView: React.FC<BerandaViewProps> = ({
             <div className="w-full h-full bg-slate-900 p-6 flex flex-col justify-between text-white relative">
               <div className="flex items-center justify-between">
                 <div>
-                  <div className="text-xs font-bold text-red-400 uppercase tracking-wider">Profil Elevasi Penyelamatan</div>
-                  <h4 className="text-base font-extrabold text-white mt-0.5">Analisis Ketinggian Rute Evakuasi</h4>
+                  <div className="text-xs font-bold text-red-400 uppercase tracking-wider">Elevasi</div>
+                  <h4 className="text-base font-extrabold text-white mt-0.5">Ketinggian Anda dan Tujuan</h4>
                 </div>
                 <div className="px-3 py-1 rounded-xl bg-red-500/20 text-red-300 border border-red-500/30 text-xs font-black">
                   Kenaikan: {myElevation === null ? 'belum diketahui' : `+${safePoint.elevasi - myElevation} m`}
                 </div>
               </div>
 
-              {/* Cross-section visual diagram */}
-              <div className="relative h-36 w-full my-auto flex items-end">
-                {/* SVG Slope Graphic */}
-                <svg className="w-full h-full" viewBox="0 0 600 120" preserveAspectRatio="none">
-                  <defs>
-                    <linearGradient id="slopeGrad" x1="0%" y1="100%" x2="100%" y2="0%">
-                      <stop offset="0%" stopColor="#ef4444" stopOpacity="0.4" />
-                      <stop offset="40%" stopColor="#f59e0b" stopOpacity="0.4" />
-                      <stop offset="100%" stopColor="#10b981" stopOpacity="0.5" />
-                    </linearGradient>
-                  </defs>
-                  {/* Danger zone water line */}
-                  <rect x="0" y="80" width="160" height="40" fill="#0284c7" opacity="0.25" />
-                  {/* Slope fill */}
-                  <path d="M 0,110 Q 200,105 380,50 T 600,10 L 600,120 L 0,120 Z" fill="url(#slopeGrad)" />
-                  {/* Slope line */}
-                  <path d="M 0,110 Q 200,105 380,50 T 600,10" stroke="#10b981" strokeWidth="3" fill="none" />
-                  
-                  {/* 40m Safety Threshold Line */}
-                  <line x1="0" y1="55" x2="600" y2="55" stroke="#f59e0b" strokeWidth="1.5" strokeDasharray="5 5" opacity="0.6" />
-                  <text x="10" y="50" fill="#fbbf24" fontSize="10" fontWeight="bold">Batas Aman 40 mdpl</text>
-
-                  {/* Start Point Dot */}
-                  <circle cx="20" cy="110" r="6" fill="#ef4444" />
-                  <text x="32" y="112" fill="#fca5a5" fontSize="11" fontWeight="bold">Anda ({myElevation === null ? '?' : `${myElevation}m`})</text>
-
-                  {/* Target Point Dot */}
-                  <circle cx="580" cy="10" r="7" fill="#10b981" />
-                  <text x="440" y="24" fill="#a7f3d0" fontSize="11" fontWeight="bold">{safePoint.nama} (+{safePoint.elevasi}m)</text>
-                </svg>
+              <div className="my-auto space-y-1">
+                <div className="text-sm font-extrabold">{safePoint.nama}</div>
+                <p className="text-xs text-slate-300">
+                  Elevasi tujuan menurut {safePoint.sumber.instansi}. Profil tanah di sepanjang jalan tidak diketahui.
+                </p>
               </div>
 
               <div className="grid grid-cols-3 gap-3 pt-3 border-t border-slate-800 text-xs">
@@ -654,6 +630,9 @@ export const BerandaView: React.FC<BerandaViewProps> = ({
                 <p className="text-xs text-slate-600 mt-1">
                   Sekitar {safePoint.waktuMenit} menit jalan kaki, dihitung dari jarak garis lurus. Lewat jalan bisa lebih lama.
                 </p>
+                <div className="mt-2">
+                  <SafePointSource point={safePoint} />
+                </div>
               </>
             )}
           </div>

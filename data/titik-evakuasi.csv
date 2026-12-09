@@ -1,0 +1,15 @@
+# Titik evakuasi resmi MegaTrust Alert. Baris yang diawali # diabaikan.
+# Isi HANYA dari data instansi pemerintah (misalnya BPBD). Jangan menebak koordinat atau elevasi.
+# Baris yang tidak lengkap atau tanpa sumber resmi membuat "npm run build" gagal.
+#
+# nama            : nama titik seperti tertulis di sumber
+# alamat          : alamat atau patokan
+# lat, lng        : koordinat desimal, contoh bentuk -x.xxxxxx dan 1xx.xxxxxx
+# elevasi         : meter di atas permukaan laut menurut sumber
+# sumber_instansi : nama instansi, misalnya BPBD Kabupaten <nama>
+# sumber_rujukan  : tautan berdomain .go.id, atau judul dan nomor dokumen resmi
+# tanggal_akses   : kapan data diambil, format YYYY-MM-DD
+#
+# Contoh bentuk baris (ganti semua yang di dalam kurung siku, lalu hapus tanda # di depannya):
+# "[nama titik]","[alamat]",[lat],[lng],[elevasi],"[instansi]","[tautan .go.id atau judul dokumen]",[YYYY-MM-DD]
+nama,alamat,lat,lng,elevasi,sumber_instansi,sumber_rujukan,tanggal_akses

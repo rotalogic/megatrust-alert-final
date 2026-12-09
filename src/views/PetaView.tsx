@@ -24,6 +24,7 @@ import { getSafePointsForLocation, fetchEvacuationRoute, NO_SAFE_POINT_MESSAGE, 
 import { elevationZone, knownElevation } from '../utils/elevation';
 import { lookupCoordinates } from '../utils/geolocation';
 import { GoogleMapsLink } from '../components/GoogleMapsLink';
+import { SafePointSource } from '../components/SafePointSource';
 
 interface PetaViewProps {
   initialSubTab?: MapSubTab;
@@ -201,6 +202,14 @@ export const PetaView: React.FC<PetaViewProps> = ({
           </p>
         )}
         <GoogleMapsLink destination={activeDestination} />
+        {activeDestination && (
+          <>
+            <p className="text-xs font-bold text-slate-900">
+              Tujuan: {activeDestination.nama}, {activeDestination.alamat}
+            </p>
+            <SafePointSource point={activeDestination} />
+          </>
+        )}
       </div>
 
       {/* SUBVIEW 1: PETA EVAKUASI */}
@@ -238,6 +247,7 @@ export const PetaView: React.FC<PetaViewProps> = ({
                 onUpdateUserLocation={onUpdateUserLocation}
                 onMapClickLocation={handleMapClick}
                 routeCoordinates={routeResult?.coordinates}
+                isStreetRoute={routeResult?.isRealStreetRoute}
                 earthquake={earthquake ?? undefined}
                 showEpicenter={true}
                 showRoute={true}
@@ -254,7 +264,11 @@ export const PetaView: React.FC<PetaViewProps> = ({
                 <span>Tip: Klik atau geser pin merah pada peta untuk menyesuaikan lokasi awal Anda.</span>
               </span>
               {routeResult && (
-                <span className="font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
+                <span className={`font-semibold px-2 py-0.5 rounded-md border ${
+                  routeResult.isRealStreetRoute
+                    ? 'text-emerald-700 bg-emerald-50 border-emerald-200'
+                    : 'text-amber-900 bg-amber-50 border-amber-300'
+                }`}>
                   {routeResult.isRealStreetRoute ? 'Mengikuti jalan (OSRM)' : 'Garis perkiraan, bukan jalan'}
                 </span>
               )}
@@ -347,7 +361,6 @@ export const PetaView: React.FC<PetaViewProps> = ({
             {activeDestination && <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-3">
               <div className="flex items-center justify-between">
                 <h4 className="font-extrabold text-sm text-slate-900">Titik Aman Terdekat</h4>
-                <span className="text-xs font-bold text-emerald-600">&ge; 40 mdpl</span>
               </div>
 
               <div className="space-y-2">
@@ -497,84 +510,6 @@ export const PetaView: React.FC<PetaViewProps> = ({
                   <span className="text-xs text-slate-500 mt-0.5 block">
                     {myMetres}m ke {activeDestination.elevasi}m
                   </span>
-                </div>
-              </div>
-
-              {/* Profil Elevasi Rute Chart */}
-              <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs">
-                <h4 className="font-extrabold text-sm text-slate-900 mb-1">
-                  Profil Elevasi Rute (0 km ke {effectiveDistanceKm} km)
-                </h4>
-                <p className="text-xs text-slate-500 mb-4">
-                  Gradien kemiringan jalur evakuasi dari {userLocation.nama} menuju {activeDestination.nama}
-                </p>
-                
-                <div className="h-44 w-full bg-slate-50 rounded-2xl border border-slate-200 p-4 relative overflow-hidden">
-                  <svg className="w-full h-full" viewBox="0 0 600 120" preserveAspectRatio="none">
-                    <defs>
-                      <linearGradient id="elevationFillDynamic" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#10b981" stopOpacity="0.4" />
-                        <stop offset="100%" stopColor="#10b981" stopOpacity="0.02" />
-                      </linearGradient>
-                    </defs>
-                    
-                    {/* Grid horizontal */}
-                    <line x1="0" y1="30" x2="600" y2="30" stroke="#e2e8f0" strokeWidth="1" strokeDasharray="3 3" />
-                    <line x1="0" y1="70" x2="600" y2="70" stroke="#e2e8f0" strokeWidth="1" strokeDasharray="3 3" />
-                    <line x1="0" y1="100" x2="600" y2="100" stroke="#e2e8f0" strokeWidth="1" strokeDasharray="3 3" />
-
-                    {/* Area under curve */}
-                    <path
-                      d="M 20,105 C 100,105 200,95 300,75 C 400,55 500,30 580,25 L 580,115 L 20,115 Z"
-                      fill="url(#elevationFillDynamic)"
-                    />
-                    {/* Stroke */}
-                    <path
-                      d="M 20,105 C 100,105 200,95 300,75 C 400,55 500,30 580,25"
-                      stroke="#10b981"
-                      strokeWidth="3"
-                      fill="none"
-                    />
-
-                    {/* Start point */}
-                    <circle cx="20" cy="105" r="4" fill="#ef4444" />
-                    <text x="25" y="100" fill="#64748b" fontSize="9" fontWeight="bold">
-                      0 km ({myMetres}m)
-                    </text>
-
-                    {/* Midpoint */}
-                    <circle cx="300" cy="75" r="4" fill="#3b82f6" />
-                    <text x="305" y="70" fill="#64748b" fontSize="9" fontWeight="bold">
-                      {(effectiveDistanceKm / 2).toFixed(1)} km
-                    </text>
-
-                    {/* End safe point */}
-                    <circle cx="580" cy="25" r="4" fill="#10b981" />
-                    <text x="470" y="20" fill="#059669" fontSize="9" fontWeight="bold">
-                      {effectiveDistanceKm} km ({activeDestination.elevasi}m)
-                    </text>
-                  </svg>
-                </div>
-
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-4 text-xs">
-                  <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
-                    <span className="text-slate-400 font-bold block text-[10px]">JARAK TOTAL</span>
-                    <span className="font-extrabold text-slate-800">{effectiveDistanceKm} km</span>
-                  </div>
-                  <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
-                    <span className="text-slate-400 font-bold block text-[10px]">KENAIKAN ELEVASI</span>
-                    <span className="font-extrabold text-slate-800">{climb} m</span>
-                  </div>
-                  <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
-                    <span className="text-slate-400 font-bold block text-[10px]">ESTIMASI WAKTU</span>
-                    <span className="font-extrabold text-slate-800">{effectiveDurationMinutes} Menit</span>
-                  </div>
-                  <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
-                    <span className="text-slate-400 font-bold block text-[10px]">TINGKAT KESULITAN</span>
-                    <span className="font-extrabold text-emerald-600">
-                      {elevationDifference === null ? 'Belum diketahui' : elevationDifference > 40 ? 'Tanjakan Curam' : 'Tanjakan Sedang'}
-                    </span>
-                  </div>
                 </div>
               </div>
               </>}
@@ -738,6 +673,7 @@ export const PetaView: React.FC<PetaViewProps> = ({
                   onUpdateUserLocation={onUpdateUserLocation}
                   onMapClickLocation={handleMapClick}
                   routeCoordinates={routeResult?.coordinates}
+                  isStreetRoute={routeResult?.isRealStreetRoute}
                   earthquake={earthquake ?? undefined}
                   showEpicenter={false}
                   showRoute={true}
@@ -762,7 +698,13 @@ export const PetaView: React.FC<PetaViewProps> = ({
               <div className="flex items-center justify-between">
                 <div>
                   <h4 className="font-extrabold text-sm text-slate-900">Petunjuk Arah Jalur Evakuasi</h4>
-                  <p className="text-[11px] text-slate-500">Disesuaikan otomatis dengan titik koordinat awal Anda</p>
+                  <p className="text-[11px] text-slate-500">
+                    {routeResult?.isRealStreetRoute
+                      ? 'Mengikuti jalan menurut OpenStreetMap. Kondisi jalan setelah gempa tidak diketahui.'
+                      : routeResult
+                      ? 'Garis perkiraan, bukan jalan'
+                      : 'Dari lokasi Anda ke titik tujuan'}
+                  </p>
                 </div>
                 <div className="flex items-center gap-2">
                   {isLoadingRoute && (

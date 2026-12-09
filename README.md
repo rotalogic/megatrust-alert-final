@@ -38,6 +38,23 @@ npm run dev      # aplikasi di http://localhost:3000 (terminal kedua)
 
 Pengaturan opsional (login Google, rahasia sesi, alamat publik) dijelaskan di `.env.example`.
 
+## Mengisi titik evakuasi resmi
+
+Titik evakuasi dibaca dari [`data/titik-evakuasi.csv`](data/titik-evakuasi.csv). File itu masih kosong, dan hanya boleh diisi dari data instansi pemerintah.
+
+| Kolom | Isi |
+| --- | --- |
+| `nama`, `alamat` | Seperti tertulis di sumber. |
+| `lat`, `lng` | Koordinat desimal di wilayah Indonesia. |
+| `elevasi` | Meter di atas permukaan laut menurut sumber. |
+| `sumber_instansi` | Nama instansi, misalnya BPBD kabupaten atau kota. |
+| `sumber_rujukan` | Tautan berdomain `.go.id`, atau judul dan nomor dokumen resmi. |
+| `tanggal_akses` | `YYYY-MM-DD`. |
+
+Semua kolom wajib. Satu baris yang kurang atau tidak memenuhi syarat membuat `npm run build` dan `npm test` gagal, disertai nomor barisnya. CSV dari Excel dengan pemisah titik koma juga terbaca.
+
+Pemeriksaan ini menolak isian yang asal, tetapi **tidak bisa membuktikan sumbernya asli**. Cocokkan tiap baris dengan dokumen aslinya sebelum deploy. Titik hanya ditampilkan kepada pengguna dalam jarak 10 km.
+
 ## Membuka dari ponsel lewat Wi-Fi yang sama
 
 1. Jalankan kedua perintah di atas.

@@ -26,6 +26,8 @@ interface RealLeafletMapProps {
   onUpdateUserLocation?: (newLoc: UserLocation) => void;
   onMapClickLocation?: (lat: number, lng: number) => void;
   routeCoordinates?: [number, number][];
+  /** False unless routeCoordinates came from a router; the line is then labelled as not a road. */
+  isStreetRoute?: boolean;
   earthquake?: Earthquake;
   showEpicenter?: boolean;
   showRoute?: boolean;
@@ -44,6 +46,7 @@ export const RealLeafletMap: React.FC<RealLeafletMapProps> = ({
   onUpdateUserLocation,
   onMapClickLocation,
   routeCoordinates,
+  isStreetRoute = false,
   earthquake,
   showEpicenter = false,
   showRoute = true,
@@ -204,6 +207,7 @@ export const RealLeafletMap: React.FC<RealLeafletMapProps> = ({
             </div>
             <div class="font-black text-sm text-slate-900">${sp.nama}</div>
             <p class="text-[11px] text-slate-500 mt-1">${sp.alamat}</p>
+            <p class="text-[10px] text-slate-500">Sumber: ${sp.sumber.instansi}, diakses ${sp.sumber.tanggalAkses}</p>
             <div class="mt-2 pt-2 border-t border-slate-100 grid grid-cols-2 gap-2 text-xs">
               <div class="bg-emerald-50 text-emerald-800 p-1.5 rounded-lg text-center font-bold">
                 Ketinggian: +${sp.elevasi} mdpl
@@ -279,16 +283,12 @@ export const RealLeafletMap: React.FC<RealLeafletMapProps> = ({
 
     // 4. Evacuation Route Polyline
     if (showRoute && selectedSafePoint) {
-      // Use real street route coordinates if provided, otherwise fallback to intermediate waypoints
+      // Without a router answer the line is straight, so it cannot be mistaken for a road.
       const routePoints: [number, number][] =
         routeCoordinates && routeCoordinates.length >= 2
           ? routeCoordinates
           : [
               [userLocation.lat, userLocation.lng],
-              [
-                (userLocation.lat + selectedSafePoint.lat) / 2 + 0.002,
-                (userLocation.lng + selectedSafePoint.lng) / 2 + 0.001,
-              ],
               [selectedSafePoint.lat, selectedSafePoint.lng],
             ];
 
@@ -308,9 +308,13 @@ export const RealLeafletMap: React.FC<RealLeafletMapProps> = ({
         opacity: 0.95,
       });
 
+      // Always visible on a straight line: phones have no hover.
       evacuationLine.bindTooltip(
-        `<div class="text-xs font-black text-red-700 bg-white px-2 py-1 rounded shadow">Jalur Evakuasi (${selectedSafePoint.jarakKm} km &bull; &plusmn;${selectedSafePoint.waktuMenit} mnt)</div>`,
-        { permanent: false, sticky: true }
+        `<div class="text-xs font-black text-red-700 bg-white px-2 py-1 rounded shadow">${
+          // Broken in two lines so it is not cut off at phone width.
+          isStreetRoute ? 'Jalur Evakuasi' : 'Garis perkiraan,<br>bukan jalan'
+        }</div>`,
+        { permanent: !isStreetRoute, sticky: isStreetRoute, direction: 'center' }
       );
       layerGroup.addLayer(evacuationLine);
     }
@@ -367,7 +371,7 @@ export const RealLeafletMap: React.FC<RealLeafletMapProps> = ({
       layerGroup.addLayer(wave1);
       layerGroup.addLayer(wave2);
     }
-  }, [userLocation, selectedSafePoint, safePoints, showEpicenter, earthquake, showRoute, showSafePoints, showElevationZones, routeCoordinates, onUpdateUserLocation]);
+  }, [userLocation, selectedSafePoint, safePoints, showEpicenter, earthquake, showRoute, showSafePoints, showElevationZones, routeCoordinates, isStreetRoute, onUpdateUserLocation]);
 
   // Map click listener to allow adjusting user location on map
   useEffect(() => {

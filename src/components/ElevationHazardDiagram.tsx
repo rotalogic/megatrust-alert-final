@@ -61,9 +61,8 @@ export const ElevationHazardDiagram: React.FC<ElevationHazardDiagramProps> = ({
   const yFor = (elevation: number) =>
     CHART_BOTTOM - (Math.min(elevation, roundedMax) / roundedMax) * (CHART_BOTTOM - CHART_TOP);
 
-  // Bentuk kontur tanah dihitung nyata dari elevasi lokasi pengguna menuju titik
-  // evakuasi yang sedang dipilih, bukan garis tetap. Kurva ease-in-out meniru
-  // profil tanjakan bukit yang landai di kaki lalu menajam mendekati puncak.
+  // Only the two end elevations are data. The ease-in-out curve between them is a
+  // drawing, which the caption below the chart says.
   const points = Array.from({ length: SAMPLES + 1 }, (_, i) => {
     const t = i / SAMPLES;
     const elevation = userLocation.elevasi + (targetElevation - userLocation.elevasi) * easeInOutQuad(t);
@@ -192,6 +191,7 @@ export const ElevationHazardDiagram: React.FC<ElevationHazardDiagramProps> = ({
             <span className="w-2 h-2 rounded-full bg-emerald-600" /> Titik Evakuasi
           </span>
         )}
+        <span className="w-full font-medium">Bentuk tanah pada gambar adalah skema, bukan profil sebenarnya.</span>
       </div>
     </div>
   );

@@ -132,8 +132,10 @@ function AuthenticatedApp({ user, onLogout }: { user: SessionUser; onLogout: () 
     };
   }, [userLocation]);
 
-  const latest = useRef({ sos, preferredDuration });
-  latest.current = { sos, preferredDuration };
+  // Drills follow the picked duration, so the 30-second option can rehearse the whole chain.
+  const drillDuration = selectedDuration ?? preferredDuration;
+  const latest = useRef({ sos, drillDuration });
+  latest.current = { sos, drillDuration };
 
   // A real quake near the user raises the alarm and starts the SOS countdown.
   const alarmed = useRef<QuakeMatch[]>([]);
@@ -159,7 +161,7 @@ function AuthenticatedApp({ user, onLogout }: { user: SessionUser; onLogout: () 
       setIsAudioPlaying(true);
       setIsAlarmModalOpen(true);
       sirenPlayer.start();
-      const { sos: current, preferredDuration: duration } = latest.current;
+      const { sos: current, drillDuration: duration } = latest.current;
       // A new alert must never push back a countdown or SOS already in progress.
       if (current.status === 'idle' || current.status === 'safe') current.arm(duration, { isTest: true });
     });

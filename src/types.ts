@@ -1,4 +1,6 @@
-export type NavTab = 
+import type { SafePointRecord } from '../shared/safePoints';
+
+export type NavTab =
   | 'beranda' 
   | 'peta' 
   | 'riwayat' 
@@ -42,16 +44,10 @@ export interface SeismicNetworkStatus {
   error?: string;
 }
 
-export interface SafePoint {
-  id: string;
-  nama: string;
-  elevasi: number;
+export interface SafePoint extends SafePointRecord {
   jarakKm: number;
   waktuMenit: number;
-  tipe: 'bukit' | 'masjid' | 'sekolah' | 'gedung';
-  alamat: string;
-  lat: number;
-  lng: number;}
+}
 
 export interface TurnInstruction {
   step: number;
