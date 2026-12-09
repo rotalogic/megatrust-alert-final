@@ -223,6 +223,14 @@ export const AuthView: React.FC = () => {
             <span>Baca panduan evakuasi tanpa masuk</span>
           </button>
         </div>
+        <p className="mt-3 text-center">
+          <a
+            href="/privacy-policy"
+            className="inline-flex items-center min-h-11 px-2 text-sm font-semibold text-white underline underline-offset-2 [text-shadow:0_1px_4px_rgb(0_0_0/0.95)]"
+          >
+            Kebijakan Privasi
+          </a>
+        </p>
       </div>
     </div>
   );
