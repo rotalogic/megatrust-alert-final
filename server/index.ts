@@ -36,7 +36,16 @@ const app = createApp({
 });
 
 if (isProduction) {
-  app.use(express.static(distDir));
+  app.use(
+    express.static(distDir, {
+      // Built files carry a hash in their name, so they never change. The page, the worker
+      // and the manifest must be re-checked every time or updates would never arrive.
+      setHeaders: (res, file) => {
+        const hashed = path.relative(distDir, file).split(path.sep)[0] === 'assets';
+        res.setHeader('Cache-Control', hashed ? 'public, max-age=31536000, immutable' : 'no-cache');
+      },
+    }),
+  );
   app.get(/^(?!\/api\/).*/, (_req, res) => res.sendFile(path.join(distDir, 'index.html')));
 }
 

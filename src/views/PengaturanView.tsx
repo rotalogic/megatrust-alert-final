@@ -360,8 +360,8 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
             </div>
 
             <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
-              <div className="flex items-start justify-between gap-3">
-                <div>
+              <div className="flex items-start justify-between gap-3 flex-wrap">
+                <div className="min-w-0">
                   <div className="text-xs font-black text-slate-900 flex items-center gap-2">
                     <span>{userLocation.nama}</span>
                     {userLocation.isRealGps && (

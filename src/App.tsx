@@ -21,6 +21,8 @@ import { LocationModal } from './components/LocationModal';
 import { SafetyCheckinBanner } from './components/SafetyCheckinBanner';
 
 import { AuthView } from './views/AuthView';
+import { OfflineBanner } from './components/OfflineBanner';
+import { clearCachedSession } from './utils/serviceWorker';
 import { BerandaView } from './views/BerandaView';
 import { PetaView } from './views/PetaView';
 import { RiwayatView } from './views/RiwayatView';
@@ -296,6 +298,7 @@ function AuthenticatedApp({ user, onLogout }: { user: SessionUser; onLogout: () 
           isTimerRunning={sos.status === 'counting'}
           isMonitoring={autoAlarmEnabled && Object.values(networkStatuses).some((s: SeismicNetworkStatus) => s.online)}
         />
+        <OfflineBanner />
 
         {/* View Content Body */}
         <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
@@ -502,7 +505,7 @@ export default function App() {
     <AuthenticatedApp
       key={session.user.id}
       user={{ id: session.user.id, name: session.user.name, email: session.user.email }}
-      onLogout={() => signOut()}
+      onLogout={() => clearCachedSession().finally(() => signOut())}
     />
   );
 }

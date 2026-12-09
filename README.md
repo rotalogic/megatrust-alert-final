@@ -127,3 +127,25 @@ SOS bisa terlambat sampai selang jadwal tersebut ditambah waktu server bangun. H
 5. **Pesan uji:** di Pengaturan, simpan Bot Token Telegram, tambahkan kontak, lalu tekan "Kirim Pesan Uji Coba".
 6. **Timer SOS:** di Beranda, tekan "Uji Coba 30 Detik", jangan tekan "Saya Aman", lalu pastikan pesan masuk dan tercatat di "Riwayat Pengiriman SOS".
 7. **Data bertahan:** deploy ulang, lalu pastikan akun dan kontak masih ada.
+
+## Dipakai tanpa internet (PWA)
+
+Pada build produksi, aplikasi mendaftarkan service worker (`dist/sw.js`, dibuat otomatis oleh `npm run build`) dan bisa dipasang ke layar utama lewat menu browser. Service worker tidak aktif di `npm run dev`.
+
+| Tetap bisa dibuka tanpa internet | Tidak bisa tanpa internet |
+| --- | --- |
+| Tampilan aplikasi, Panduan Evakuasi, poster tas siaga | Data gempa BMKG, USGS, EMSC |
+| Suara alarm | Ubin peta dan pencarian alamat |
+| Titik evakuasi yang sudah dimuat ke aplikasi | Menyimpan pengaturan, mengirim atau membatalkan SOS |
+| Halaman Panduan dari layar masuk (tanpa akun) | Masuk atau daftar akun baru |
+
+Catatan:
+
+- Jawaban status login terakhir disimpan di perangkat agar aplikasi tetap terbuka saat offline. Tombol Keluar menghapusnya.
+- Timer SOS yang sudah berjalan tetap dipantau server walau ponsel offline.
+- Versi baru aplikasi baru terpakai setelah halaman dimuat ulang saat online.
+- Belum diuji di browser nyata: pemutaran suara alarm dari cache saat offline. Logika pemotongan byte range diuji terpisah, tetapi pemutaran di browser belum.
+
+## Mode mudah dibaca
+
+Tombol "Teks besar dan kontras tinggi" (menu samping, bilah atas, dan layar masuk) memperbesar teks 125%, menggelapkan warna abu pucat, menebalkan garis, mematikan animasi, dan memperbesar area sentuh. Pilihan tersimpan di perangkat. Bila belum pernah dipilih, mengikuti pengaturan "kontras tinggi" dari sistem operasi.

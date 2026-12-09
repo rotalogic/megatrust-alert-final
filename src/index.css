@@ -104,3 +104,122 @@
   border: none !important;
 }
 
+/* Flashing is also unsafe for some people, so the OS "reduce motion" setting is honoured. */
+@media (prefers-reduced-motion: reduce) {
+  .animate-ping,
+  .animate-pulse,
+  .animate-bounce,
+  .status-pulse,
+  .radar-ring,
+  .siren-active {
+    animation: none !important;
+  }
+}
+
+/*
+ * Large text and high contrast, switched by one button (html.a11y).
+ * Colours are Tailwind variables, so remapping them darkens text and buttons alike.
+ */
+html.a11y {
+  font-size: 125%;
+
+  --color-slate-500: #334155;
+  --color-slate-600: #1e293b;
+  --color-red-500: #b91c1c;
+  --color-red-600: #b91c1c;
+  --color-red-700: #991b1b;
+  --color-emerald-500: #047857;
+  --color-emerald-600: #047857;
+  --color-emerald-700: #065f46;
+  --color-amber-500: #92400e;
+  --color-amber-600: #92400e;
+  --color-amber-700: #78350f;
+  --color-blue-500: #1d4ed8;
+  --color-blue-600: #1d4ed8;
+  --color-purple-500: #7e22ce;
+  --color-purple-600: #6b21a8;
+  --color-purple-700: #581c87;
+  --color-indigo-600: #3730a3;
+  --color-orange-500: #9a3412;
+}
+
+html.a11y body {
+  line-height: 1.6;
+}
+
+/* The UI sets many labels in fixed pixels, which the root size does not reach. */
+html.a11y .text-\[9px\],
+html.a11y .text-\[10px\] {
+  font-size: 0.8125rem;
+}
+
+html.a11y .text-\[11px\] {
+  font-size: 0.875rem;
+}
+
+html.a11y .uppercase {
+  text-transform: none;
+}
+
+html.a11y .tracking-wide,
+html.a11y .tracking-wider {
+  letter-spacing: normal;
+}
+
+/* Pale greys are the main contrast failure on white; dark panels keep their light greys. */
+html.a11y .text-slate-300,
+html.a11y .text-slate-400 {
+  color: #475569;
+}
+
+html.a11y :is([class*='bg-slate-7'], [class*='bg-slate-8'], [class*='bg-slate-9'], [class*='bg-red-7'], [class*='bg-red-8']) :is(.text-slate-300, .text-slate-400),
+html.a11y :is([class*='bg-slate-7'], [class*='bg-slate-8'], [class*='bg-slate-9']):is(.text-slate-300, .text-slate-400) {
+  color: #e2e8f0;
+}
+
+/* A translucent white card laid over a dark map panel is a light surface again. */
+html.a11y [class*='bg-white/'] :is(.text-slate-300, .text-slate-400) {
+  color: #475569;
+}
+
+html.a11y [class*='border-slate-100'],
+html.a11y [class*='border-slate-200'],
+html.a11y [class*='border-slate-300'] {
+  border-color: #475569;
+}
+
+html.a11y .app-backdrop::before {
+  background-image: none;
+  background-color: #0a1022;
+}
+
+html.a11y header,
+html.a11y aside {
+  background-color: #fff;
+}
+
+html.a11y .backdrop-blur-md,
+html.a11y .backdrop-blur-xs {
+  backdrop-filter: none;
+}
+
+html.a11y :is(button, select, summary, [role='button'], input:not([type='checkbox'], [type='radio'], [type='range'])):not(.leaflet-container *) {
+  min-height: 2.4rem;
+  min-width: 2.4rem;
+}
+
+html.a11y a:not([class*='rounded'], .leaflet-container *) {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+html.a11y :focus-visible {
+  outline: 3px solid #1e3a8a !important;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 3px #fff;
+}
+
+html.a11y :is(.animate-ping, .animate-pulse, .animate-bounce, .status-pulse, .radar-ring, .siren-active) {
+  animation: none !important;
+}
+

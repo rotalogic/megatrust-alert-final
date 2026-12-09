@@ -91,8 +91,8 @@ export const LatihanView: React.FC<{ userId: string }> = ({ userId }) => {
   return (
     <div className="space-y-6">
       {/* Top Disclaimer Banner - Exact match */}
-      <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 flex items-center justify-between gap-3 text-xs">
-        <div className="flex items-center gap-2.5">
+      <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 flex items-center justify-between gap-3 flex-wrap text-xs">
+        <div className="flex items-center gap-2.5 min-w-0">
           <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0" />
           <span>
             <strong>Mode Latihan Simulasi:</strong> Ini adalah simulasi pengujian alarm dan kesiapsiagaan mandiri. Tidak ada gempa bumi sungguhan.

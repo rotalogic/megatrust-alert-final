@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { UserLocation } from '../types';
 import { elevationZone, knownElevation } from '../utils/elevation';
+import { AccessibilityToggle } from './AccessibilityToggle';
 
 interface TopBarProps {
   onToggleMobileMenu: () => void;
@@ -153,6 +154,10 @@ export const TopBar: React.FC<TopBarProps> = ({
               {isAlarmActive ? 'Hentikan Alarm' : 'Alarm Darurat'}
             </span>
           </button>
+
+          <div className="hidden sm:block">
+            <AccessibilityToggle variant="chip" />
+          </div>
 
           {/* Time indicator */}
           <div className="hidden md:flex items-center gap-1.5 text-xs text-slate-500 font-medium px-2.5 py-1 bg-slate-50 rounded-lg border border-slate-100">

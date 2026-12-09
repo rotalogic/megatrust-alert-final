@@ -1,13 +1,17 @@
 {
+  "id": "/",
   "name": "MegaTrust Alert",
   "short_name": "MegaTrust",
+  "description": "Peringatan dini gempa dan potensi tsunami dari sumber resmi, dengan panduan evakuasi yang bisa dibuka tanpa internet.",
   "lang": "id",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
-  "background_color": "#ffffff",
+  "orientation": "portrait",
+  "background_color": "#0a1022",
   "theme_color": "#dc2626",
   "icons": [
-    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" }
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
   ]
 }

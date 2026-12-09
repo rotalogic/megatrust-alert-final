@@ -115,14 +115,14 @@ export const BerandaView: React.FC<BerandaViewProps> = ({
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-3.5">
         {/* Real GPS Quick Status */}
         <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 min-w-0">
             <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
               userLocation.isRealGps ? 'bg-blue-100 text-blue-700' : 'bg-slate-100 text-slate-600'
             }`}>
               <Crosshair className="w-4 h-4" />
             </div>
-            <div>
-              <div className="flex items-center gap-1.5">
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5 flex-wrap">
                 <span className="font-extrabold text-xs text-slate-900">
                   {userLocation.isPlaceholder ? 'GPS Belum Terhubung' : userLocation.isRealGps ? 'Sensor GPS Riil Terhubung' : 'Titik Pantau Pilihan'}
                 </span>
@@ -371,7 +371,7 @@ export const BerandaView: React.FC<BerandaViewProps> = ({
             </p>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
             <div className="flex p-1 rounded-xl bg-slate-200/80 text-xs font-bold">
               <button
                 onClick={() => setMapSubPreview('peta')}

@@ -11,6 +11,7 @@ import {
   Radio
 } from 'lucide-react';
 import { NavTab } from '../types';
+import { AccessibilityToggle } from './AccessibilityToggle';
 
 interface SidebarProps {
   currentTab: NavTab;
@@ -92,6 +93,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
               </button>
             );
           })}
+          <div className="pt-2 mt-2 border-t border-slate-100">
+            <AccessibilityToggle variant="row" />
+          </div>
         </div>
 
         {/* Bottom Campaign Banner - Exact match from screenshot */}

@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
-import { Mail, Lock, User, Loader2, AlertTriangle, ShieldCheck } from 'lucide-react';
+import { Mail, Lock, User, Loader2, AlertTriangle, ShieldCheck, BookOpen, ArrowLeft } from 'lucide-react';
 import { signIn, signUp } from '../utils/authClient';
+import { AccessibilityToggle } from '../components/AccessibilityToggle';
+import { PanduanView } from './PanduanView';
 
 type Mode = 'masuk' | 'daftar';
 
@@ -21,6 +23,7 @@ export const AuthView: React.FC = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [isGuideOpen, setIsGuideOpen] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -55,9 +58,34 @@ export const AuthView: React.FC = () => {
     // On success this redirects to Google, then back here; useSession() picks up the session on return.
   };
 
+  // The guide needs no account, so someone without a login can still read it.
+  if (isGuideOpen) {
+    return (
+      <div className="app-backdrop min-h-screen p-4 sm:p-6">
+        <div className="max-w-4xl mx-auto space-y-4">
+          <div className="flex items-center justify-between gap-3 flex-wrap">
+            <button
+              type="button"
+              onClick={() => setIsGuideOpen(false)}
+              className="min-h-11 px-4 rounded-xl bg-white text-slate-800 font-bold text-sm flex items-center gap-2 cursor-pointer"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              <span>Kembali ke halaman masuk</span>
+            </button>
+            <AccessibilityToggle variant="chip" />
+          </div>
+          <PanduanView />
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="app-backdrop min-h-screen flex items-center justify-center p-4 sm:p-6">
       <div className="w-full max-w-md">
+        <div className="flex justify-end mb-2">
+          <AccessibilityToggle variant="chip" />
+        </div>
         <div className="flex flex-col items-center mb-4">
           <img src="/logo.png" alt="MegaTrust Alert" width={176} height={176} className="w-44 h-44" />
           <p className="text-xs text-white font-bold text-center [text-shadow:0_1px_4px_rgb(0_0_0/0.95)]">
@@ -185,6 +213,15 @@ export const AuthView: React.FC = () => {
               {mode === 'masuk' ? 'Daftar di sini' : 'Masuk di sini'}
             </button>
           </p>
+
+          <button
+            type="button"
+            onClick={() => setIsGuideOpen(true)}
+            className="w-full mt-4 min-h-11 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold text-sm flex items-center justify-center gap-2 cursor-pointer"
+          >
+            <BookOpen className="w-4 h-4" />
+            <span>Baca panduan evakuasi tanpa masuk</span>
+          </button>
         </div>
       </div>
     </div>
