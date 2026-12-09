@@ -39,7 +39,7 @@ export const PanduanView: React.FC = () => {
       no: 3,
       judul: 'Menuju Titik Aman (Elevasi ≥ 40 mdpl)',
       metode: 'Ikuti Rambu Hijau Evakuasi',
-      deskripsi: 'Targetkan bukit terdekat atau Tempat Evakuasi Sementara (TES) bertingkat yang telah teruji ramah gempa dan gelombang. Periksa rute di MegaTrust Alert.',
+      deskripsi: 'Targetkan bukit terdekat atau Tempat Evakuasi Sementara (TES) bertingkat yang ditunjuk pemerintah setempat. Ikuti rambu evakuasi di sekitar Anda.',
       tag: 'Menit 5 - 20',
       color: 'bg-emerald-500'
     },
@@ -88,14 +88,21 @@ export const PanduanView: React.FC = () => {
     },
   ];
 
+  // Same items and order as the poster in public/tas-siaga.webp.
   const disasterBag = [
-    { item: 'Air Minum & Makanan Siap Santap', qty: 'Untuk kebutuhan 3 hari' },
-    { item: 'Kotak P3K & Obat-obatan Rutin Pribadi', qty: 'Perban, antiseptik, obat asma/darah tinggi' },
-    { item: 'Senter LED & Baterai Cadangan / Powerbank', qty: 'Sumber penerangan darurat' },
-    { item: 'Peluit Darurat (Whistle)', qty: 'Untuk memanggil tim penyelamat jika terjebak' },
-    { item: 'Dokumen Penting (KTP, KK, Sertifikat)', qty: 'Dibungkus kantong plastik kedap air' },
-    { item: 'Uang Tunai Pecahan Kecil', qty: 'ATM dan jaringan seluler mungkin lumpuh' },
-    { item: 'Pakaian Ganti, Selimut & Mantel Hujan', qty: 'Mencegah hipotermia di pengungsian' },
+    { item: 'Tas ransel yang kuat', use: 'Menampung semua barang dan membuat kedua tangan tetap bebas saat berlari.' },
+    { item: 'Air minum (minimal 2 liter)', use: 'Bawa lebih banyak bila sanggup. Idealnya ada persediaan untuk 3 hari.' },
+    { item: 'Makanan siap saji (kaleng, biskuit)', use: 'Pilih yang tahan lama dan bisa dimakan tanpa dimasak. Cek tanggal kedaluwarsa.' },
+    { item: 'Power bank dan kabel', use: 'Menjaga ponsel tetap hidup untuk menghubungi keluarga. Isi ulang secara berkala.' },
+    { item: 'Senter dan baterai', use: 'Penerangan saat listrik padam. Sertakan baterai cadangan.' },
+    { item: 'Kotak P3K dan obat pribadi', use: 'Perban, antiseptik, serta obat rutin seperti obat asma atau darah tinggi.' },
+    { item: 'Catatan penting dan pulpen', use: 'Tulis nomor keluarga dan tempat berkumpul, untuk berjaga bila ponsel mati.' },
+    { item: 'Dokumen penting (KTP, KK, dll)', use: 'Simpan asli atau salinannya dalam kantong kedap air.' },
+    { item: 'Radio portabel', use: 'Tetap menerima informasi resmi saat jaringan seluler terganggu.' },
+    { item: 'Masker', use: 'Melindungi pernapasan dari debu reruntuhan.' },
+    { item: 'Peluit', use: 'Memberi tanda minta tolong tanpa menghabiskan suara.' },
+    { item: 'Selimut darurat', use: 'Menahan panas tubuh di malam hari atau saat pakaian basah.' },
+    { item: 'Jas hujan atau ponco', use: 'Menjaga tubuh tetap kering selama di luar ruangan.' },
   ];
 
   return (
@@ -222,17 +229,38 @@ export const PanduanView: React.FC = () => {
                 Siapkan ransel kedap air di dekat pintu keluar rumah agar bisa langsung dibawa saat sirine berbunyi:
               </p>
 
-              <div className="divide-y divide-slate-100">
-                {disasterBag.map((item, idx) => (
-                  <div key={idx} className="py-3 flex items-center justify-between text-xs">
-                    <div className="flex items-center gap-2.5">
-                      <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                      <span className="font-bold text-slate-800">{item.item}</span>
+              <a
+                href="/tas-siaga.webp"
+                target="_blank"
+                rel="noreferrer"
+                className="block max-w-xl mx-auto rounded-2xl overflow-hidden border border-slate-200"
+              >
+                <img
+                  src="/tas-siaga.webp"
+                  alt="Poster isi tas siaga bencana: ransel merah dikelilingi perlengkapan darurat berlabel. Daftar lengkapnya ada di bawah gambar."
+                  width={1213}
+                  height={1297}
+                  loading="lazy"
+                  className="w-full h-auto"
+                />
+              </a>
+              <p className="text-[11px] text-slate-500 text-center">Ketuk gambar untuk membukanya dalam ukuran penuh.</p>
+
+              <ul className="grid grid-cols-1 md:grid-cols-2 gap-x-6">
+                {disasterBag.map((entry) => (
+                  <li key={entry.item} className="py-3 border-t border-slate-100 flex items-start gap-2.5 text-xs">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                    <div>
+                      <div className="font-bold text-slate-800">{entry.item}</div>
+                      <p className="text-slate-600 mt-0.5 leading-relaxed">{entry.use}</p>
                     </div>
-                    <span className="text-slate-400 font-medium text-[11px] text-right ml-2">{item.qty}</span>
-                  </div>
+                  </li>
                 ))}
-              </div>
+              </ul>
+
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Tambahkan juga uang tunai pecahan kecil (ATM mungkin tidak berfungsi) dan pakaian ganti.
+              </p>
             </div>
           )}
 
