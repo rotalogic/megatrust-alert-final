@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { NavTab, UserLocation, Earthquake, SafePoint } from './types';
-import { initialUserLocation, safePointsList } from './data/mockData';
+import { initialUserLocation } from './data/mockData';
 import { sirenPlayer } from './utils/audio';
 import { seismicNetworkMonitor } from './utils/seismicMonitor';
 import { getCachedSeismicFeed, relativeToNow, LiveSeismicFeedResult } from './utils/realSeismicFeed';
@@ -63,19 +63,9 @@ function AuthenticatedApp({ user, onLogout }: { user: SessionUser; onLogout: () 
     return getSafePointsForLocation(userLocation);
   }, [userLocation]);
 
-  const [activeSafePoint, setActiveSafePoint] = useState<SafePoint>(currentSafePoints[0] || safePointsList[0]);
-
-  // Synchronize active safe point when user location shifts
-  useEffect(() => {
-    if (currentSafePoints.length > 0) {
-      const existingMatch = currentSafePoints.find((sp) => sp.id === activeSafePoint.id);
-      if (existingMatch) {
-        setActiveSafePoint(existingMatch);
-      } else {
-        setActiveSafePoint(currentSafePoints[0]);
-      }
-    }
-  }, [currentSafePoints]);
+  const [pickedSafePointId, setPickedSafePointId] = useState('');
+  const activeSafePoint: SafePoint | undefined =
+    currentSafePoints.find((sp) => sp.id === pickedSafePointId) ?? currentSafePoints[0];
 
   // Real-Time Active Seismic Network Feeds (BMKG, USGS, EMSC)
   const [feedQuakes, setFeedQuakes] = useState<Earthquake[]>(() => getCachedSeismicFeed()?.earthquakes ?? []);
@@ -193,11 +183,7 @@ function AuthenticatedApp({ user, onLogout }: { user: SessionUser; onLogout: () 
   // Feature 2: Real GPS Location Handler
   const handleRequestRealGps = async () => {
     try {
-      const { location, dynamicSafePoints } = await getRealDeviceLocation();
-      setUserLocation(location);
-      if (dynamicSafePoints && dynamicSafePoints.length > 0) {
-        setActiveSafePoint(dynamicSafePoints[0]);
-      }
+      setUserLocation((await getRealDeviceLocation()).location);
     } catch (err: any) {
       console.error('GPS detection failed:', err);
       alert(err.message || 'Gagal mengakses sensor GPS perangkat Anda. Pastikan izin lokasi diberikan pada browser.');
@@ -220,12 +206,7 @@ function AuthenticatedApp({ user, onLogout }: { user: SessionUser; onLogout: () 
 
     if ('geolocation' in navigator) {
       getRealDeviceLocation()
-        .then(({ location, dynamicSafePoints }) => {
-          setUserLocation(location);
-          if (dynamicSafePoints && dynamicSafePoints.length > 0) {
-            setActiveSafePoint(dynamicSafePoints[0]);
-          }
-        })
+        .then(({ location }) => setUserLocation(location))
         .catch((err) => {
           console.log('Background GPS acquisition:', err);
         });
@@ -339,7 +320,7 @@ function AuthenticatedApp({ user, onLogout }: { user: SessionUser; onLogout: () 
               userLocation={userLocation}
               safePoint={activeSafePoint}
               safePoints={currentSafePoints}
-              onSelectSafePoint={(sp) => setActiveSafePoint(sp)}
+              onSelectSafePoint={(sp) => setPickedSafePointId(sp.id)}
               onSelectTab={(tab) => setCurrentTab(tab)}
               onPlayAlarm={handleToggleAlarm}
               isAlarmPlaying={isAudioPlaying}
@@ -388,7 +369,7 @@ function AuthenticatedApp({ user, onLogout }: { user: SessionUser; onLogout: () 
               earthquake={activeEarthquake}
               safePoints={currentSafePoints}
               selectedSafePoint={activeSafePoint}
-              onSelectSafePoint={(sp) => setActiveSafePoint(sp)}
+              onSelectSafePoint={(sp) => setPickedSafePointId(sp.id)}
               onUpdateUserLocation={(newLoc) => setUserLocation(newLoc)}
               onOpenAlarm={handleToggleAlarm}
               onOpenLocationModal={() => setIsLocationModalOpen(true)}
@@ -487,12 +468,7 @@ function AuthenticatedApp({ user, onLogout }: { user: SessionUser; onLogout: () 
         isOpen={isLocationModalOpen}
         onClose={() => setIsLocationModalOpen(false)}
         currentLocation={userLocation}
-        onSelectLocation={(loc, dynamicSafePoints) => {
-          setUserLocation(loc);
-          if (dynamicSafePoints && dynamicSafePoints.length > 0) {
-            setActiveSafePoint(dynamicSafePoints[0]);
-          }
-        }}
+        onSelectLocation={setUserLocation}
       />
     </div>
   );

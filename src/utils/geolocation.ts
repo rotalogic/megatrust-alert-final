@@ -1,9 +1,7 @@
-import { UserLocation, SafePoint } from '../types';
-import { getSafePointsForLocation } from './routeService';
+import { UserLocation } from '../types';
 
 export interface GpsDetectionResult {
   location: UserLocation;
-  dynamicSafePoints?: SafePoint[];
 }
 
 /**
@@ -98,8 +96,6 @@ export async function getRealDeviceLocation(): Promise<GpsDetectionResult> {
           recordedAt: now.toISOString(),
         };
 
-        const dynamicSafePoints = getSafePointsForLocation(location);
-
         // Cache into localStorage
         try {
           localStorage.setItem('megatrust_user_location', JSON.stringify(location));
@@ -107,7 +103,7 @@ export async function getRealDeviceLocation(): Promise<GpsDetectionResult> {
           // ignore
         }
 
-        resolve({ location, dynamicSafePoints });
+        resolve({ location });
       },
       (err) => {
         let message = 'Gagal mengakses GPS perangkat.';

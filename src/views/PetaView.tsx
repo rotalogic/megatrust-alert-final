@@ -20,7 +20,7 @@ import {
 import { Earthquake, SafePoint, UserLocation, MapSubTab, TurnInstruction } from '../types';
 import { RealLeafletMap } from '../components/RealLeafletMap';
 import { ElevationHazardDiagram } from '../components/ElevationHazardDiagram';
-import { getSafePointsForLocation, fetchEvacuationRoute, GENERATED_POINT_WARNING, RouteResult } from '../utils/routeService';
+import { getSafePointsForLocation, fetchEvacuationRoute, NO_SAFE_POINT_MESSAGE, RouteResult } from '../utils/routeService';
 import { elevationZone, knownElevation } from '../utils/elevation';
 import { lookupCoordinates } from '../utils/geolocation';
 
@@ -55,31 +55,14 @@ export const PetaView: React.FC<PetaViewProps> = ({
   const [activeStep, setActiveStep] = useState(1);
   const [travelMode, setTravelMode] = useState<'foot' | 'bike'>('foot');
 
-  // Compute safe points tailored to the current user location
-  const allSafePoints = useMemo(() => {
-    if (safePoints && safePoints.length > 0) return safePoints;
-    return getSafePointsForLocation(userLocation);
-  }, [safePoints, userLocation]);
+  const allSafePoints = useMemo(
+    () => safePoints ?? getSafePointsForLocation(userLocation),
+    [safePoints, userLocation]
+  );
 
-  // Track active selected safe point
-  const [internalSafePoint, setInternalSafePoint] = useState<SafePoint>(allSafePoints[0]);
+  const activeDestination: SafePoint | undefined = selectedSafePoint ?? allSafePoints[0];
 
-  useEffect(() => {
-    if (selectedSafePoint) {
-      setInternalSafePoint(selectedSafePoint);
-    } else if (allSafePoints.length > 0) {
-      setInternalSafePoint(allSafePoints[0]);
-    }
-  }, [selectedSafePoint, allSafePoints]);
-
-  const activeDestination = selectedSafePoint || internalSafePoint || allSafePoints[0];
-
-  const handleSelectSafePoint = (sp: SafePoint) => {
-    setInternalSafePoint(sp);
-    if (onSelectSafePoint) {
-      onSelectSafePoint(sp);
-    }
-  };
+  const handleSelectSafePoint = (sp: SafePoint) => onSelectSafePoint?.(sp);
 
   // Dynamic route state calculated from user location & selected destination
   const [routeResult, setRouteResult] = useState<RouteResult | null>(null);
@@ -87,6 +70,11 @@ export const PetaView: React.FC<PetaViewProps> = ({
 
   useEffect(() => {
     let cancelled = false;
+    setRouteResult(null);
+    if (!activeDestination) {
+      setIsLoadingRoute(false);
+      return;
+    }
     setIsLoadingRoute(true);
 
     fetchEvacuationRoute(userLocation, activeDestination)
@@ -122,15 +110,17 @@ export const PetaView: React.FC<PetaViewProps> = ({
   // Elevation calculation
   const myElevation = knownElevation(userLocation);
   const zone = elevationZone(userLocation);
-  const elevationDifference = myElevation === null ? null : Math.max(activeDestination.elevasi - myElevation, 0);
+  const elevationDifference =
+    myElevation === null || !activeDestination ? null : Math.max(activeDestination.elevasi - myElevation, 0);
   const climb = elevationDifference === null ? '?' : `+${elevationDifference}`;
   const myMetres = myElevation === null ? '?' : `${myElevation}`;
 
   // Dynamic duration calculation according to travel mode
-  const effectiveDistanceKm = routeResult ? routeResult.distanceKm : activeDestination.jarakKm;
+  // Only shown next to a destination, so the zero fallback never reaches the screen.
+  const effectiveDistanceKm = routeResult?.distanceKm ?? activeDestination?.jarakKm ?? 0;
   const effectiveDurationMinutes = travelMode === 'bike'
     ? Math.max(Math.round(effectiveDistanceKm * 2.5), 2)
-    : (routeResult ? routeResult.durationMinutes : activeDestination.waktuMenit);
+    : (routeResult?.durationMinutes ?? activeDestination?.waktuMenit ?? 0);
 
   // Dynamic turn-by-turn navigation instructions
   const instructions: TurnInstruction[] = routeResult?.instructions || [];
@@ -203,9 +193,9 @@ export const PetaView: React.FC<PetaViewProps> = ({
         </div>
       </div>
 
-      {activeDestination.isGenerated && (
+      {!activeDestination && (
         <p role="note" className="p-4 rounded-2xl bg-amber-50 border border-amber-300 text-xs font-bold text-amber-900">
-          {GENERATED_POINT_WARNING}
+          {NO_SAFE_POINT_MESSAGE}
         </p>
       )}
 
@@ -216,22 +206,24 @@ export const PetaView: React.FC<PetaViewProps> = ({
           <div className="lg:col-span-8 space-y-4">
             <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs relative">
               {/* Map Search Bar */}
-              <div className="p-3 border-b border-slate-100 flex items-center gap-3 bg-white">
-                <div className="relative flex-1">
-                  <Search className="absolute left-3.5 top-2.5 w-4 h-4 text-slate-400" />
-                  <input
-                    type="text"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Cari titik evakuasi, bukit, atau sekolah..."
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-4 py-2 text-xs font-semibold text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-red-500"
-                  />
+              {activeDestination && (
+                <div className="p-3 border-b border-slate-100 flex items-center gap-3 bg-white">
+                  <div className="relative flex-1">
+                    <Search className="absolute left-3.5 top-2.5 w-4 h-4 text-slate-400" />
+                    <input
+                      type="text"
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      placeholder="Cari titik evakuasi, bukit, atau sekolah..."
+                      className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-4 py-2 text-xs font-semibold text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-red-500"
+                    />
+                  </div>
+                  <div className="hidden sm:flex items-center gap-2 text-xs text-slate-500 font-medium whitespace-nowrap">
+                    <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
+                    <span>{filteredSafePoints.length} Titik Aman Terdekat</span>
+                  </div>
                 </div>
-                <div className="hidden sm:flex items-center gap-2 text-xs text-slate-500 font-medium whitespace-nowrap">
-                  <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
-                  <span>{filteredSafePoints.length} Titik Aman Terdekat</span>
-                </div>
-              </div>
+              )}
 
               {/* Dynamic Interactive Real Leaflet Map */}
               <RealLeafletMap
@@ -285,7 +277,7 @@ export const PetaView: React.FC<PetaViewProps> = ({
                 </p>
               </div>
 
-              <div className="grid grid-cols-2 gap-3 pt-1">
+              <div className={`grid gap-3 pt-1 ${activeDestination ? 'grid-cols-2' : 'grid-cols-1'}`}>
                 <div className="p-3 rounded-2xl bg-slate-50 border border-slate-100">
                   <span className="text-[10px] font-bold text-slate-400 uppercase">Elevasi</span>
                   <div className="text-xl font-black text-slate-900 mt-0.5">{myMetres} mdpl</div>
@@ -293,11 +285,13 @@ export const PetaView: React.FC<PetaViewProps> = ({
                     {zone === 'low' ? 'Di bawah 40m' : zone === 'high' ? 'Di atas 40m' : 'Belum diketahui'}
                   </span>
                 </div>
-                <div className="p-3 rounded-2xl bg-slate-50 border border-slate-100">
-                  <span className="text-[10px] font-bold text-slate-400 uppercase">Ke Titik Aman</span>
-                  <div className="text-xl font-black text-slate-900 mt-0.5">{effectiveDistanceKm} km</div>
-                  <span className="text-[10px] font-semibold text-emerald-600">± {effectiveDurationMinutes} menit</span>
-                </div>
+                {activeDestination && (
+                  <div className="p-3 rounded-2xl bg-slate-50 border border-slate-100">
+                    <span className="text-[10px] font-bold text-slate-400 uppercase">Ke Titik Aman</span>
+                    <div className="text-xl font-black text-slate-900 mt-0.5">{effectiveDistanceKm} km</div>
+                    <span className="text-[10px] font-semibold text-emerald-600">± {effectiveDurationMinutes} menit</span>
+                  </div>
+                )}
               </div>
 
               {/* Red Warning Banner */}
@@ -321,15 +315,17 @@ export const PetaView: React.FC<PetaViewProps> = ({
 
               {/* Action Buttons */}
               <div className="space-y-2 pt-1">
-                <button
-                  id="btn-open-route-tab"
-                  onClick={() => setActiveSubTab('rute-aman')}
-                  className="w-full py-3 px-4 rounded-2xl bg-red-600 hover:bg-red-700 text-white font-extrabold text-xs flex items-center justify-center gap-2 shadow-lg shadow-red-600/20 transition-all cursor-pointer"
-                >
-                  <Compass className="w-4 h-4" />
-                  <span>Petunjuk Arah Rute Menuju {activeDestination.nama}</span>
-                  <ArrowRight className="w-4 h-4" />
-                </button>
+                {activeDestination && (
+                  <button
+                    id="btn-open-route-tab"
+                    onClick={() => setActiveSubTab('rute-aman')}
+                    className="w-full py-3 px-4 rounded-2xl bg-red-600 hover:bg-red-700 text-white font-extrabold text-xs flex items-center justify-center gap-2 shadow-lg shadow-red-600/20 transition-all cursor-pointer"
+                  >
+                    <Compass className="w-4 h-4" />
+                    <span>Petunjuk Arah Rute Menuju {activeDestination.nama}</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
+                )}
 
                 {onUseRealGps && (
                   <button
@@ -344,7 +340,7 @@ export const PetaView: React.FC<PetaViewProps> = ({
             </div>
 
             {/* Card Titik Aman Terdekat (Adjusted dynamically) */}
-            <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-3">
+            {activeDestination && <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-3">
               <div className="flex items-center justify-between">
                 <h4 className="font-extrabold text-sm text-slate-900">Titik Aman Terdekat</h4>
                 <span className="text-xs font-bold text-emerald-600">&ge; 40 mdpl</span>
@@ -396,7 +392,7 @@ export const PetaView: React.FC<PetaViewProps> = ({
                   );
                 })}
               </div>
-            </div>
+            </div>}
           </div>
         </div>
       )}
@@ -456,9 +452,11 @@ export const PetaView: React.FC<PetaViewProps> = ({
                 <div className="mt-6 pt-4 border-t border-slate-100">
                   <div className="flex items-center justify-between mb-3">
                     <h4 className="font-extrabold text-sm text-slate-900">Diagram Penampang Elevasi & Bahaya Gelombang</h4>
-                    <span className="text-[11px] font-bold text-slate-500">
-                      Target: {activeDestination.nama} (+{activeDestination.elevasi}m)
-                    </span>
+                    {activeDestination && (
+                      <span className="text-[11px] font-bold text-slate-500">
+                        Target: {activeDestination.nama} (+{activeDestination.elevasi}m)
+                      </span>
+                    )}
                   </div>
                   {zone === 'unknown' ? (
                     <p className="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-xs text-slate-600">
@@ -474,6 +472,7 @@ export const PetaView: React.FC<PetaViewProps> = ({
                 </div>
               </div>
 
+              {activeDestination && <>
               {/* 3 Metric Cards Under Gauge */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-xs">
@@ -574,6 +573,7 @@ export const PetaView: React.FC<PetaViewProps> = ({
                   </div>
                 </div>
               </div>
+              </>}
             </div>
 
             {/* Right Educational & Points (4 cols) */}
@@ -606,19 +606,21 @@ export const PetaView: React.FC<PetaViewProps> = ({
                   </li>
                 </ul>
 
-                <div className="pt-2">
-                  <button
-                    onClick={() => setActiveSubTab('rute-aman')}
-                    className="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center justify-center gap-2 transition-colors cursor-pointer"
-                  >
-                    <span>Buka Rute ke {activeDestination.nama}</span>
-                    <ArrowRight className="w-4 h-4" />
-                  </button>
-                </div>
+                {activeDestination && (
+                  <div className="pt-2">
+                    <button
+                      onClick={() => setActiveSubTab('rute-aman')}
+                      className="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                    >
+                      <span>Buka Rute ke {activeDestination.nama}</span>
+                      <ArrowRight className="w-4 h-4" />
+                    </button>
+                  </div>
+                )}
               </div>
 
               {/* Titik Alternatif */}
-              <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-3">
+              {allSafePoints.length > 1 && <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-3">
                 <h4 className="font-extrabold text-sm text-slate-900">Pilihan Titik Ketinggian Lain</h4>
                 <div className="space-y-2">
                   {allSafePoints.slice(1).map((sp) => (
@@ -639,7 +641,7 @@ export const PetaView: React.FC<PetaViewProps> = ({
                     </div>
                   ))}
                 </div>
-              </div>
+              </div>}
             </div>
           </div>
         </div>
@@ -649,7 +651,7 @@ export const PetaView: React.FC<PetaViewProps> = ({
       {activeSubTab === 'rute-aman' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           {/* Left Route Overview & Steps (7 cols) */}
-          <div className="lg:col-span-7 space-y-5">
+          {activeDestination && <div className="lg:col-span-7 space-y-5">
             {/* Header info banner */}
             <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
@@ -824,10 +826,10 @@ export const PetaView: React.FC<PetaViewProps> = ({
                 </div>
               )}
             </div>
-          </div>
+          </div>}
 
           {/* Right Checklist & Safety Notes (5 cols) */}
-          <div className="lg:col-span-5 space-y-4">
+          <div className={`space-y-4 ${activeDestination ? 'lg:col-span-5' : 'lg:col-span-12'}`}>
             {/* Safety Checklist Card */}
             <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-3">
               <div className="flex items-center gap-2 text-slate-900 font-extrabold text-sm">
@@ -856,7 +858,7 @@ export const PetaView: React.FC<PetaViewProps> = ({
             </div>
 
             {/* Alternatif Titik Tujuan Disesuaikan */}
-            <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-3">
+            {activeDestination && <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-3">
               <div className="flex items-center justify-between">
                 <h4 className="font-extrabold text-sm text-slate-900">Ganti Titik Aman Tujuan</h4>
                 <span className="text-[11px] text-slate-400 font-medium">Diurutkan dari terdekat</span>
@@ -887,7 +889,7 @@ export const PetaView: React.FC<PetaViewProps> = ({
                   );
                 })}
               </div>
-            </div>
+            </div>}
           </div>
         </div>
       )}

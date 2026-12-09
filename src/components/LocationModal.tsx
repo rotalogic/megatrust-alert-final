@@ -12,7 +12,7 @@ import {
   AlertTriangle,
   ArrowRight
 } from 'lucide-react';
-import { UserLocation, SafePoint } from '../types';
+import { UserLocation } from '../types';
 import { 
   getRealDeviceLocation, 
   searchRealLocation, 
@@ -20,14 +20,13 @@ import {
   fetchElevation,
   REAL_INDONESIA_COASTAL_REGIONS
 } from '../utils/geolocation';
-import { getSafePointsForLocation } from '../utils/routeService';
 import { elevationText, elevationZone, knownElevation } from '../utils/elevation';
 
 interface LocationModalProps {
   isOpen: boolean;
   onClose: () => void;
   currentLocation: UserLocation;
-  onSelectLocation: (loc: UserLocation, dynamicSafePoints?: SafePoint[]) => void;
+  onSelectLocation: (loc: UserLocation) => void;
 }
 
 export const LocationModal: React.FC<LocationModalProps> = ({
@@ -63,7 +62,7 @@ export const LocationModal: React.FC<LocationModalProps> = ({
     setLoadingRegion(region.nama);
     const terrain = await fetchElevation(region.lat, region.lng);
     const loc = { ...region, elevasi: terrain ?? 0, elevationUnknown: terrain === null };
-    onSelectLocation(loc, getSafePointsForLocation(loc));
+    onSelectLocation(loc);
     setLoadingRegion('');
     onClose();
   };
@@ -76,7 +75,7 @@ export const LocationModal: React.FC<LocationModalProps> = ({
       const result = await getRealDeviceLocation();
       setGpsSuccessMsg(`GPS Terhubung: ${result.location.nama} (${elevationText(result.location)})`);
       setTimeout(() => {
-        onSelectLocation(result.location, result.dynamicSafePoints);
+        onSelectLocation(result.location);
         setIsDetecting(false);
         onClose();
       }, 600);
@@ -107,8 +106,7 @@ export const LocationModal: React.FC<LocationModalProps> = ({
   };
 
   const handleSelectSearchResult = (loc: UserLocation) => {
-    const dynamicSafePoints = getSafePointsForLocation(loc);
-    onSelectLocation(loc, dynamicSafePoints);
+    onSelectLocation(loc);
     onClose();
   };
 
@@ -131,8 +129,7 @@ export const LocationModal: React.FC<LocationModalProps> = ({
     setIsLookingUpCoords(true);
     try {
       const resolvedLoc = await lookupCoordinates(lat, lng);
-      const dynamicSafePoints = getSafePointsForLocation(resolvedLoc);
-      onSelectLocation(resolvedLoc, dynamicSafePoints);
+      onSelectLocation(resolvedLoc);
       onClose();
     } catch {
       setCoordError('Gagal memverifikasi elevasi koordinat.');
@@ -236,7 +233,7 @@ export const LocationModal: React.FC<LocationModalProps> = ({
                 </div>
 
                 <p className="text-[11px] text-blue-900 leading-relaxed">
-                  Menghubungkan langsung ke chip GPS ponsel atau browser komputer Anda. Sistem akan menghitung elevasi tanah asli (mdpl) via satelit topografi dan rute evakuasi terdekat dari titik berdiri Anda saat ini.
+                  Menghubungkan langsung ke chip GPS ponsel atau browser komputer Anda. Sistem akan menghitung elevasi tanah asli (mdpl) via satelit topografi di titik berdiri Anda saat ini.
                 </p>
 
                 <button

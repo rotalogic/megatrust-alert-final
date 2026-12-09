@@ -3,7 +3,8 @@ import { UserLocation, SafePoint, Earthquake } from '../types';
 
 interface ElevationHazardDiagramProps {
   userLocation: UserLocation;
-  destination: SafePoint;
+  /** Without a known evacuation point only the user's own height is drawn. */
+  destination?: SafePoint;
   earthquake: Earthquake | null;
 }
 
@@ -55,7 +56,8 @@ export const ElevationHazardDiagram: React.FC<ElevationHazardDiagramProps> = ({
   const category = classifyTsunami(earthquake, runupMeters);
   const style = CATEGORY_STYLE[category];
 
-  const roundedMax = Math.max(60, Math.ceil((Math.max(destination.elevasi, 40, runupMeters) + 15) / 10) * 10);
+  const targetElevation = destination?.elevasi ?? userLocation.elevasi;
+  const roundedMax = Math.max(60, Math.ceil((Math.max(targetElevation, 40, runupMeters) + 15) / 10) * 10);
   const yFor = (elevation: number) =>
     CHART_BOTTOM - (Math.min(elevation, roundedMax) / roundedMax) * (CHART_BOTTOM - CHART_TOP);
 
@@ -64,7 +66,7 @@ export const ElevationHazardDiagram: React.FC<ElevationHazardDiagramProps> = ({
   // profil tanjakan bukit yang landai di kaki lalu menajam mendekati puncak.
   const points = Array.from({ length: SAMPLES + 1 }, (_, i) => {
     const t = i / SAMPLES;
-    const elevation = userLocation.elevasi + (destination.elevasi - userLocation.elevasi) * easeInOutQuad(t);
+    const elevation = userLocation.elevasi + (targetElevation - userLocation.elevasi) * easeInOutQuad(t);
     const x = CHART_LEFT + t * (CHART_RIGHT - CHART_LEFT);
     return { x, y: yFor(elevation), elevation };
   });
@@ -75,7 +77,7 @@ export const ElevationHazardDiagram: React.FC<ElevationHazardDiagramProps> = ({
   const hazardCrossing = points.find((p) => p.elevation >= runupMeters);
   const hazardEdgeX = runupMeters <= 0 ? CHART_LEFT : hazardCrossing ? hazardCrossing.x : CHART_RIGHT;
 
-  const gridStep = roundedMax > 80 ? 20 : 10;
+  const gridStep = roundedMax > 200 ? 100 : roundedMax > 80 ? 20 : 10;
   const gridLines: number[] = [];
   for (let e = 0; e <= roundedMax; e += gridStep) gridLines.push(e);
 
@@ -164,13 +166,15 @@ export const ElevationHazardDiagram: React.FC<ElevationHazardDiagramProps> = ({
           </text>
         </g>
 
-        <g transform={`translate(${destPoint.x.toFixed(1)}, ${destPoint.y.toFixed(1)})`}>
-          <circle r="14" fill="rgba(16,185,129,0.22)" className="animate-pulse" />
-          <circle r="5.5" fill="#059669" stroke="#fff" strokeWidth="1.5" />
-          <text x="-8" y="-12" fontSize="10" fontWeight="800" fill="#059669" textAnchor="end">
-            {destination.nama} (+{destination.elevasi}m)
-          </text>
-        </g>
+        {destination && (
+          <g transform={`translate(${destPoint.x.toFixed(1)}, ${destPoint.y.toFixed(1)})`}>
+            <circle r="14" fill="rgba(16,185,129,0.22)" className="animate-pulse" />
+            <circle r="5.5" fill="#059669" stroke="#fff" strokeWidth="1.5" />
+            <text x="-8" y="-12" fontSize="10" fontWeight="800" fill="#059669" textAnchor="end">
+              {destination.nama} (+{destination.elevasi}m)
+            </text>
+          </g>
+        )}
       </svg>
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 px-4 pb-3 -mt-1 text-[10px] font-semibold text-slate-600">
@@ -183,9 +187,11 @@ export const ElevationHazardDiagram: React.FC<ElevationHazardDiagramProps> = ({
         <span className="flex items-center gap-1.5">
           <span className="w-2 h-2 rounded-full bg-red-600" /> Posisi Anda
         </span>
-        <span className="flex items-center gap-1.5">
-          <span className="w-2 h-2 rounded-full bg-emerald-600" /> Titik Evakuasi
-        </span>
+        {destination && (
+          <span className="flex items-center gap-1.5">
+            <span className="w-2 h-2 rounded-full bg-emerald-600" /> Titik Evakuasi
+          </span>
+        )}
       </div>
     </div>
   );

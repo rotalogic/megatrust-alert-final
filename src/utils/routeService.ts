@@ -1,8 +1,8 @@
 import { SafePoint, UserLocation, TurnInstruction } from '../types';
 import { elevationText } from './elevation';
 
-export const GENERATED_POINT_WARNING =
-  'Titik ini dibuat aplikasi dari jarak, bukan tempat evakuasi yang sudah dicek. Ikuti rambu evakuasi setempat dan cari tanah yang lebih tinggi.';
+export const NO_SAFE_POINT_MESSAGE =
+  'Belum ada titik evakuasi terverifikasi di sekitar lokasi ini. Ikuti rambu evakuasi setempat, jauhi pantai, dan naik ke tanah yang lebih tinggi.';
 
 /** About 5 km/h. The public router answers with car timings even for the foot profile. */
 export const walkingMinutes = (km: number): number => Math.max(Math.round(km * 12), 2);
@@ -191,89 +191,20 @@ const REGIONAL_SAFE_POINTS: Record<string, Omit<SafePoint, 'jarakKm' | 'waktuMen
   ],
 };
 
-/**
- * Automatically adjusts safe points tailored to the user's map location.
- * Computes exact geodesic distance, walking/riding time, and sorts by proximity.
- */
-export function getSafePointsForLocation(userLoc: UserLocation): SafePoint[] {
-  const { lat, lng, elevasi } = userLoc;
-  const nameLower = (userLoc.nama || '').toLowerCase();
+/** Farther than this, a point cannot be reached on foot in time. */
+const MAX_WALK_KM = 10;
 
-  let basePoints: Omit<SafePoint, 'jarakKm' | 'waktuMenit'>[] = [];
-
-  // 1. Check if user is in Senggigi area (distance <= 8km or name contains senggigi)
-  if (nameLower.includes('senggigi') || calculateDistanceKm(lat, lng, -8.4971, 116.0375) < 8) {
-    basePoints = REGIONAL_SAFE_POINTS.senggigi;
-  }
-  // 2. Check if user is in Mandalika / Kuta area
-  else if (nameLower.includes('kuta') || nameLower.includes('mandalika') || calculateDistanceKm(lat, lng, -8.8923, 116.2798) < 10) {
-    basePoints = REGIONAL_SAFE_POINTS.mandalika;
-  }
-  // 3. Check if user is in Lembar area
-  else if (nameLower.includes('lembar') || calculateDistanceKm(lat, lng, -8.7291, 116.0734) < 7) {
-    basePoints = REGIONAL_SAFE_POINTS.lembar;
-  }
-  // 4. Check if user is in Mataram / Ampenan area
-  else if (nameLower.includes('mataram') || nameLower.includes('ampenan') || calculateDistanceKm(lat, lng, -8.5786, 116.0821) < 8) {
-    basePoints = REGIONAL_SAFE_POINTS.mataram;
-  }
-  // 5. Dynamic high ground generator for ANY user GPS coordinate or custom map location
-  else {
-    const baseElev = Math.max(elevasi, 5);
-    basePoints = [
-      {
-        id: `sp-dyn-1-${lat.toFixed(3)}`,
-        nama: `Puncak Bukit Dataran Tinggi Utama`,
-        elevasi: Math.max(baseElev + 42, 48),
-        tipe: 'bukit',
-        alamat: `Zona Perbukitan Menanjak (Menjauh dari Pantai)`,
-        lat: lat + 0.012,
-        lng: lng + 0.008,
-      },
-      {
-        id: `sp-dyn-2-${lat.toFixed(3)}`,
-        nama: `Tempat Evakuasi Sementara (TES) Bertingkat`,
-        elevasi: Math.max(baseElev + 36, 42),
-        tipe: 'sekolah',
-        alamat: `Fasilitas Bangunan Tahan Gempa & Bebas Limpasan`,
-        lat: lat + 0.007,
-        lng: lng - 0.006,
-      },
-      {
-        id: `sp-dyn-3-${lat.toFixed(3)}`,
-        nama: `Lapangan Terbuka Dataran Tinggi / Masjid Raya`,
-        elevasi: Math.max(baseElev + 45, 52),
-        tipe: 'masjid',
-        alamat: `Titik Kumpul Evakuasi Aman Komunitas`,
-        lat: lat - 0.008,
-        lng: lng + 0.011,
-      },
-      {
-        id: `sp-dyn-4-${lat.toFixed(3)}`,
-        nama: `Puncak Bukit Ketinggian Sekunder`,
-        elevasi: Math.max(baseElev + 58, 65),
-        tipe: 'bukit',
-        alamat: `Zona Sangat Aman (> 60 mdpl)`,
-        lat: lat + 0.019,
-        lng: lng + 0.015,
-      },
-    ].map((point): Omit<SafePoint, 'jarakKm' | 'waktuMenit'> => ({ ...point, tipe: point.tipe as SafePoint['tipe'], isGenerated: true }));
-  }
-
-  // Straight-line distance; the street route is usually longer.
-  const calculated: SafePoint[] = basePoints.map((p) => {
-    const dist = calculateDistanceKm(lat, lng, p.lat, p.lng);
-    return {
-      ...p,
-      jarakKm: Math.max(dist, 0.2),
-      waktuMenit: walkingMinutes(dist),
-    };
-  });
-
-  // Sort by closest distance first
-  calculated.sort((a, b) => a.jarakKm - b.jarakKm);
-
-  return calculated;
+/** Known points within walking range, nearest first. Empty where there is no data. */
+export function getSafePointsForLocation({ lat, lng }: UserLocation): SafePoint[] {
+  return Object.values(REGIONAL_SAFE_POINTS)
+    .flat()
+    .map((point) => {
+      // Straight-line distance; the street route is usually longer.
+      const dist = calculateDistanceKm(lat, lng, point.lat, point.lng);
+      return { ...point, jarakKm: Math.max(dist, 0.2), waktuMenit: walkingMinutes(dist) };
+    })
+    .filter((point) => point.jarakKm <= MAX_WALK_KM)
+    .sort((a, b) => a.jarakKm - b.jarakKm);
 }
 
 export interface RouteResult {

@@ -51,10 +51,7 @@ export interface SafePoint {
   tipe: 'bukit' | 'masjid' | 'sekolah' | 'gedung';
   alamat: string;
   lat: number;
-  lng: number;
-  /** Placed by offset from the user, not a surveyed evacuation site. */
-  isGenerated?: boolean;
-}
+  lng: number;}
 
 export interface TurnInstruction {
   step: number;

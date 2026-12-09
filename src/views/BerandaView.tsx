@@ -26,11 +26,10 @@ import {
   Image as ImageIcon
 } from 'lucide-react';
 import { Earthquake, SafePoint, UserLocation, NavTab, SeismicNetworkStatus } from '../types';
-import { safePointsList } from '../data/mockData';
 import { RealLeafletMap } from '../components/RealLeafletMap';
 import { calculateHaversineDistanceKm } from '../utils/realSeismicFeed';
 import { elevationZone, knownElevation, SAFE_ELEVATION_M } from '../utils/elevation';
-import { GENERATED_POINT_WARNING } from '../utils/routeService';
+import { NO_SAFE_POINT_MESSAGE } from '../utils/routeService';
 import { tsunamiStatement } from '../../shared/quake';
 
 interface BerandaViewProps {
@@ -39,7 +38,7 @@ interface BerandaViewProps {
   /** Present while a quake other than the latest one is on screen. */
   onClearSelection?: () => void;
   userLocation: UserLocation;
-  safePoint: SafePoint;
+  safePoint?: SafePoint;
   onSelectTab: (tab: NavTab) => void;
   onPlayAlarm: () => void;
   isAlarmPlaying: boolean;
@@ -365,7 +364,9 @@ export const BerandaView: React.FC<BerandaViewProps> = ({
         <div className="p-4 sm:p-5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3 bg-slate-50/70">
           <div>
             <h2 className="font-extrabold text-base text-slate-900">Peta Evakuasi & Ketinggian Darurat</h2>
-            <p className="text-xs text-slate-500">Visualisasi kontur elevasi, radius aman, dan rute tercepat</p>
+            <p className="text-xs text-slate-500">
+              {safePoint ? 'Visualisasi kontur elevasi dan rute ke titik aman' : 'Posisi Anda dan pusat gempa pada peta'}
+            </p>
           </div>
 
           <div className="flex items-center gap-2">
@@ -408,7 +409,11 @@ export const BerandaView: React.FC<BerandaViewProps> = ({
 
         {/* Map Canvas Graphic Container */}
         <div className="relative h-80 sm:h-96 w-full bg-slate-900 overflow-hidden select-none">
-          {mapSubPreview === 'elevasi' ? (
+          {mapSubPreview !== 'peta' && !safePoint ? (
+            <div className="w-full h-full flex items-center justify-center p-6 text-center">
+              <p className="max-w-md text-sm font-bold leading-relaxed text-white">{NO_SAFE_POINT_MESSAGE}</p>
+            </div>
+          ) : mapSubPreview === 'elevasi' && safePoint ? (
             <div className="w-full h-full bg-slate-900 p-6 flex flex-col justify-between text-white relative">
               <div className="flex items-center justify-between">
                 <div>
@@ -471,7 +476,7 @@ export const BerandaView: React.FC<BerandaViewProps> = ({
             <RealLeafletMap
               userLocation={userLocation}
               selectedSafePoint={safePoint}
-              safePoints={safePoints && safePoints.length > 0 ? safePoints : safePointsList}
+              safePoints={safePoints}
               onSelectSafePoint={onSelectSafePoint}
               earthquake={earthquake ?? undefined}
               showEpicenter={true}
@@ -626,11 +631,9 @@ export const BerandaView: React.FC<BerandaViewProps> = ({
           <div>
             <div className="flex items-center justify-between mb-3">
               <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Titik Aman Terdekat</span>
-              {!userLocation.isPlaceholder && (
-                <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase ${
-                  safePoint.isGenerated ? 'bg-amber-100 text-amber-900' : 'bg-emerald-100 text-emerald-800'
-                }`}>
-                  {safePoint.isGenerated ? 'Belum dicek' : `+${safePoint.elevasi} mdpl`}
+              {!userLocation.isPlaceholder && safePoint && (
+                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase bg-emerald-100 text-emerald-800">
+                  +{safePoint.elevasi} mdpl
                 </span>
               )}
             </div>
@@ -638,6 +641,8 @@ export const BerandaView: React.FC<BerandaViewProps> = ({
               <p className="text-xs text-slate-600 leading-relaxed">
                 Jarak belum bisa dihitung karena lokasi Anda belum terbaca.
               </p>
+            ) : !safePoint ? (
+              <p className="text-xs font-bold text-slate-800 leading-relaxed">{NO_SAFE_POINT_MESSAGE}</p>
             ) : (
               <>
                 <div className="flex items-baseline gap-1.5">
@@ -648,9 +653,6 @@ export const BerandaView: React.FC<BerandaViewProps> = ({
                 <p className="text-xs text-slate-600 mt-1">
                   Sekitar {safePoint.waktuMenit} menit jalan kaki, dihitung dari jarak garis lurus. Lewat jalan bisa lebih lama.
                 </p>
-                {safePoint.isGenerated && (
-                  <p className="text-xs font-bold text-amber-900 mt-2 leading-relaxed">{GENERATED_POINT_WARNING}</p>
-                )}
               </>
             )}
           </div>
@@ -660,7 +662,7 @@ export const BerandaView: React.FC<BerandaViewProps> = ({
               onClick={userLocation.isPlaceholder ? onUseRealGps : () => onSelectTab('peta')}
               className="w-full min-h-11 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
             >
-              <span>{userLocation.isPlaceholder ? 'Gunakan GPS Asli' : 'Lihat Jalur di Peta'}</span>
+              <span>{userLocation.isPlaceholder ? 'Gunakan GPS Asli' : safePoint ? 'Lihat Jalur di Peta' : 'Buka Peta'}</span>
               <ChevronRight className="w-4 h-4" />
             </button>
           </div>
