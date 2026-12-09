@@ -12,6 +12,7 @@ import {
   LogOut
 } from 'lucide-react';
 import { UserLocation } from '../types';
+import { elevationZone, knownElevation } from '../utils/elevation';
 
 interface TopBarProps {
   onToggleMobileMenu: () => void;
@@ -106,9 +107,13 @@ export const TopBar: React.FC<TopBarProps> = ({
               {userLocation.nama}
             </span>
             <span className={`hidden sm:inline shrink-0 whitespace-nowrap text-[10px] font-bold px-1.5 py-0.2 rounded-full ${
-              userLocation.elevasi < 40 ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-700'
+              elevationZone(userLocation) === 'low'
+                ? 'bg-red-100 text-red-700'
+                : elevationZone(userLocation) === 'high'
+                ? 'bg-emerald-100 text-emerald-800'
+                : 'bg-slate-200 text-slate-700'
             }`}>
-              {userLocation.elevasi} mdpl
+              {knownElevation(userLocation) ?? '?'} mdpl
             </span>
             {userLocation.isRealGps && (
               <span className="text-[9px] bg-blue-600 text-white font-black px-1.5 py-0.2 rounded-full hidden md:inline">

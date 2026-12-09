@@ -13,6 +13,8 @@ import {
   Mountain
 } from 'lucide-react';
 import { Earthquake, SafePoint, UserLocation } from '../types';
+import { elevationZone, knownElevation } from '../utils/elevation';
+import { lookupCoordinates } from '../utils/geolocation';
 
 export type MapTileLayer = 'osm' | 'topo' | 'satellite';
 
@@ -140,7 +142,7 @@ export const RealLeafletMap: React.FC<RealLeafletMapProps> = ({
     layerGroup.clearLayers();
 
     // 1. Tsunami Hazard / Low Elevation Inundation Buffer Zone
-    if (showElevationZones && userLocation.elevasi < 40) {
+    if (showElevationZones && elevationZone(userLocation) === 'low') {
       const hazardCircle = L.circle([userLocation.lat, userLocation.lng], {
         radius: 750,
         color: '#dc2626',
@@ -227,7 +229,7 @@ export const RealLeafletMap: React.FC<RealLeafletMapProps> = ({
             <div class="w-2.5 h-2.5 rounded-full bg-white animate-pulse"></div>
           </div>
           <div class="mt-1 px-2 py-0.5 rounded-md bg-slate-900/90 backdrop-blur-xs text-white text-[10px] font-extrabold border border-red-500/50 shadow-md whitespace-nowrap z-10">
-            Lokasi Anda (${userLocation.elevasi} mdpl)
+            Lokasi Anda (${knownElevation(userLocation) ?? '?'} mdpl)
           </div>
         </div>
       `,
@@ -242,14 +244,10 @@ export const RealLeafletMap: React.FC<RealLeafletMapProps> = ({
     });
 
     if (onUpdateUserLocation) {
-      userMarker.on('dragend', (e: any) => {
-        const newLatLng = e.target.getLatLng();
-        onUpdateUserLocation({
-          ...userLocation,
-          lat: Number(newLatLng.lat.toFixed(5)),
-          lng: Number(newLatLng.lng.toFixed(5)),
-          nama: `Titik Peta (${newLatLng.lat.toFixed(4)}, ${newLatLng.lng.toFixed(4)})`,
-        });
+      userMarker.on('dragend', async (e: any) => {
+        const { lat, lng } = e.target.getLatLng();
+        // The new spot needs its own elevation, not the one from where the pin was.
+        onUpdateUserLocation(await lookupCoordinates(Number(lat.toFixed(5)), Number(lng.toFixed(5))));
       });
     }
 
@@ -263,14 +261,14 @@ export const RealLeafletMap: React.FC<RealLeafletMapProps> = ({
         <div class="mt-2 text-xs space-y-1">
           <div class="flex justify-between text-slate-600">
             <span>Elevasi Saat Ini:</span>
-            <span class="font-black ${userLocation.elevasi < 40 ? 'text-red-600' : 'text-emerald-600'}">
-              ${userLocation.elevasi} mdpl
+            <span class="font-black ${elevationZone(userLocation) === 'high' ? 'text-emerald-700' : 'text-slate-800'}">
+              ${knownElevation(userLocation) ?? '?'} mdpl
             </span>
           </div>
           <div class="flex justify-between text-slate-500 text-[11px]">
             <span>Status Wilayah:</span>
-            <span class="font-bold ${userLocation.isRisky ? 'text-red-700' : 'text-emerald-700'}">
-              ${userLocation.isRisky ? 'Zona Bahaya Pesisir' : 'Zona Aman'}
+            <span class="font-bold ${elevationZone(userLocation) === 'low' ? 'text-red-700' : 'text-slate-700'}">
+              ${{ low: 'Di bawah 40 mdpl', high: 'Di atas 40 mdpl', unknown: 'Belum diketahui' }[elevationZone(userLocation)]}
             </span>
           </div>
           ${onUpdateUserLocation ? '<div class="text-[10px] text-blue-600 font-bold mt-1">Pin dapat digeser untuk pindah lokasi</div>' : ''}
@@ -449,7 +447,7 @@ export const RealLeafletMap: React.FC<RealLeafletMapProps> = ({
           <div>
             <div className="font-extrabold text-slate-900 leading-tight">Peta GIS Interaktif Nyata</div>
             <div className="text-[10px] text-slate-500 font-medium">
-              GPS: {userLocation.lat.toFixed(4)}, {userLocation.lng.toFixed(4)} &bull; {userLocation.elevasi} mdpl
+              GPS: {userLocation.lat.toFixed(4)}, {userLocation.lng.toFixed(4)} &bull; {knownElevation(userLocation) ?? '?'} mdpl
             </div>
           </div>
         </div>
@@ -564,7 +562,7 @@ export const RealLeafletMap: React.FC<RealLeafletMapProps> = ({
         <div className="pointer-events-auto bg-white/95 backdrop-blur-md px-3 py-2 rounded-xl border border-slate-200/90 shadow-sm text-[11px] text-slate-600 flex flex-wrap items-center gap-3">
           <div className="flex items-center gap-1.5 font-bold text-slate-800">
             <span className="w-2.5 h-2.5 rounded-full bg-red-600"></span>
-            <span>Anda ({userLocation.elevasi} mdpl)</span>
+            <span>Anda ({knownElevation(userLocation) ?? '?'} mdpl)</span>
           </div>
 
           {selectedSafePoint && (

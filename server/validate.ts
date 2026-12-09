@@ -55,7 +55,7 @@ export function parseLocation(value: unknown): SosLocation | null {
     nama: text(l.nama, 200) ? l.nama : 'Tanpa nama',
     lat,
     lng,
-    elevasi: typeof l.elevasi === 'number' ? l.elevasi : undefined,
+    elevasi: typeof l.elevasi === 'number' && !l.elevationUnknown ? l.elevasi : undefined,
     isRealGps: l.isRealGps === true,
     recordedAt: text(l.recordedAt, 40) && !Number.isNaN(Date.parse(l.recordedAt)) ? l.recordedAt : undefined,
   };

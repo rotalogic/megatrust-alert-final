@@ -1,4 +1,4 @@
-import { SafePoint, TurnInstruction, DrillRecord, UserLocation, AppSettings } from '../types';
+import { SafePoint, TurnInstruction, UserLocation, AppSettings } from '../types';
 
 export const initialUserLocation: UserLocation = {
   nama: 'Lokasi belum terbaca',
@@ -93,12 +93,6 @@ export const turnInstructions: TurnInstruction[] = [
     deskripsi: 'Ketinggian mencapai 52 mdpl. Lapangan terbuka aman dari terjangan tsunami.',
     iconType: 'destination',
   },
-];
-
-export const initialDrillHistory: DrillRecord[] = [
-  { id: 'drill-1', tanggal: '05 Jan 2025 - 10:15 WIB', skenario: 'Gempa + Potensi Tsunami (M 7.4)', durasi: '45 detik', hasil: 'Berhasil' },
-  { id: 'drill-2', tanggal: '28 Des 2024 - 15:30 WIB', skenario: 'Latihan Komunitas Sekolah Mandiri', durasi: '1 menit 20 detik', hasil: 'Berhasil' },
-  { id: 'drill-3', tanggal: '14 Des 2024 - 09:00 WIB', skenario: 'Gempa Dangkal Daratan (M 6.2)', durasi: '30 detik', hasil: 'Berhasil' },
 ];
 
 export const defaultSettings: AppSettings = {

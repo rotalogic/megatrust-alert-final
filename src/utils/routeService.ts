@@ -1,4 +1,11 @@
 import { SafePoint, UserLocation, TurnInstruction } from '../types';
+import { elevationText } from './elevation';
+
+export const GENERATED_POINT_WARNING =
+  'Titik ini dibuat aplikasi dari jarak, bukan tempat evakuasi yang sudah dicek. Ikuti rambu evakuasi setempat dan cari tanah yang lebih tinggi.';
+
+/** About 5 km/h. The public router answers with car timings even for the foot profile. */
+export const walkingMinutes = (km: number): number => Math.max(Math.round(km * 12), 2);
 
 /**
  * Calculates the great-circle distance between two coordinates in kilometers (Haversine formula)
@@ -250,19 +257,16 @@ export function getSafePointsForLocation(userLoc: UserLocation): SafePoint[] {
         lat: lat + 0.019,
         lng: lng + 0.015,
       },
-    ];
+    ].map((point): Omit<SafePoint, 'jarakKm' | 'waktuMenit'> => ({ ...point, tipe: point.tipe as SafePoint['tipe'], isGenerated: true }));
   }
 
-  // Calculate true distance and travel times from user's current coordinates
+  // Straight-line distance; the street route is usually longer.
   const calculated: SafePoint[] = basePoints.map((p) => {
     const dist = calculateDistanceKm(lat, lng, p.lat, p.lng);
-    // Walking / running speed in emergency (~6-7 km/h): roughly 9-10 mins per km
-    // Or motorbike (~25 km/h): roughly 2.5 mins per km
-    const timeMinutes = Math.max(Math.round(dist * 9), 2);
     return {
       ...p,
       jarakKm: Math.max(dist, 0.2),
-      waktuMenit: timeMinutes,
+      waktuMenit: walkingMinutes(dist),
     };
   });
 
@@ -312,7 +316,6 @@ function generateFallbackWaypoints(userLoc: UserLocation, safePoint: SafePoint):
 export function generateContextualInstructions(userLoc: UserLocation, safePoint: SafePoint): TurnInstruction[] {
   const direction = getCompassDirection(userLoc.lat, userLoc.lng, safePoint.lat, safePoint.lng);
   const totalDist = safePoint.jarakKm;
-  const elevGain = Math.max(safePoint.elevasi - userLoc.elevasi, 25);
 
   const step1Dist = Math.round(totalDist * 0.15 * 1000);
   const step2Dist = (totalDist * 0.45).toFixed(1);
@@ -323,7 +326,7 @@ export function generateContextualInstructions(userLoc: UserLocation, safePoint:
       step: 1,
       judul: 'Mulai dari Titik Lokasi Anda',
       jarak: '0 m',
-      deskripsi: `Segera bergerak dari ${userLoc.nama} (${userLoc.elevasi} mdpl). Jauhi bibir pantai menuju arah ${direction.label}.`,
+      deskripsi: `Segera bergerak dari ${userLoc.nama} (${elevationText(userLoc)}). Jauhi bibir pantai menuju arah ${direction.label}.`,
       iconType: 'start',
     },
     {
@@ -344,7 +347,7 @@ export function generateContextualInstructions(userLoc: UserLocation, safePoint:
       step: 4,
       judul: 'Melewati Zona Kritis Tsunami (40 mdpl)',
       jarak: `${step3Dist} km`,
-      deskripsi: `Ketinggian telah melampaui batas aman potensi limpasan air laut (+${elevGain}m dari titik awal). Tetap maju ke titik kumpul utama.`,
+      deskripsi: `Terus naik sampai melewati 40 mdpl, lalu lanjutkan ke titik tujuan.`,
       iconType: 'climb',
     },
     {
@@ -376,7 +379,7 @@ export async function fetchEvacuationRoute(userLoc: UserLocation, safePoint: Saf
         const coords: [number, number][] = route.geometry.coordinates.map((c: [number, number]) => [c[1], c[0]]);
 
         const distanceKm = Math.round((route.distance / 1000) * 10) / 10;
-        const durationMinutes = Math.max(Math.round(route.duration / 60), 2);
+        const durationMinutes = walkingMinutes(route.distance / 1000);
 
         // Convert OSRM steps if available
         const instructions: TurnInstruction[] = [];
@@ -417,9 +420,9 @@ export async function fetchEvacuationRoute(userLoc: UserLocation, safePoint: Saf
               judul: stepJudul,
               jarak: distLabel,
               deskripsi: idx === 0
-                ? `Mulai dari posisi Anda (${userLoc.elevasi} mdpl), segera bergerak menanjak menjauhi pantai.`
+                ? `Mulai dari posisi Anda (${elevationText(userLoc)}), segera bergerak menanjak menjauhi pantai.`
                 : idx === steps.length - 1 || idx === 5
-                ? `Ketinggian aman tercapai di ${safePoint.nama} (+${safePoint.elevasi} mdpl). Lapangan terbuka terverifikasi bebas risiko tsunami.`
+                ? `Tiba di ${safePoint.nama}. Pastikan Anda benar-benar berada di tanah tinggi sebelum berhenti.`
                 : `Lanjutkan rute evakuasi menuju elevasi lebih tinggi. Waspadai tiang retak dan puing jalan.`,
               iconType,
             });

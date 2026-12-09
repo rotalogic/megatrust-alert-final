@@ -52,6 +52,8 @@ export interface SafePoint {
   alamat: string;
   lat: number;
   lng: number;
+  /** Placed by offset from the user, not a surveyed evacuation site. */
+  isGenerated?: boolean;
 }
 
 export interface TurnInstruction {
@@ -77,7 +79,7 @@ export interface DrillRecord {
   tanggal: string;
   skenario: string;
   durasi: string;
-  hasil: 'Berhasil' | 'Dibatalkan';
+  hasil: 'Selesai' | 'Dibatalkan';
 }
 
 export interface UserLocation {
@@ -92,6 +94,8 @@ export interface UserLocation {
   recordedAt?: string;
   /** Stand-in shown before any real position is known; never sent in an SOS. */
   isPlaceholder?: boolean;
+  /** `elevasi` is then a low stand-in that must not be shown or sent. */
+  elevationUnknown?: boolean;
 }
 
 export type DeadManStatus = 'idle' | 'counting' | 'safe' | 'dispatched';

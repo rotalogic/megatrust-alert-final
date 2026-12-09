@@ -1,4 +1,5 @@
 import { UserLocation, SafePoint } from '../types';
+import { getSafePointsForLocation } from './routeService';
 
 export interface GpsDetectionResult {
   location: UserLocation;
@@ -61,60 +62,6 @@ export async function reverseGeocode(lat: number, lng: number): Promise<string> 
 }
 
 /**
- * Generate nearby safe high-ground evacuation points relative to user's real coordinates
- * if they are outside the preset Lombok area.
- */
-export function generateLocalSafePoints(lat: number, lng: number, baseElevation: number): SafePoint[] {
-  // Generate high ground safe points in 4 directional vectors heading inland/uphill
-  return [
-    {
-      id: `real-sp-1`,
-      nama: 'Titik Evakuasi Ketinggian Bukit 1',
-      elevasi: Math.max(baseElevation + 38, 48),
-      jarakKm: 1.4,
-      waktuMenit: 8,
-      tipe: 'bukit',
-      alamat: `Zona Dataran Tinggi (+1.4 km ke arah daratan)`,
-      lat: lat + 0.011,
-      lng: lng + 0.009,
-    },
-    {
-      id: `real-sp-2`,
-      nama: 'Gedung Penyelamatan / Sekolah Bertingkat',
-      elevasi: Math.max(baseElevation + 25, 42),
-      jarakKm: 0.9,
-      waktuMenit: 5,
-      tipe: 'sekolah',
-      alamat: `Tempat Evakuasi Sementara (TES)`,
-      lat: lat + 0.006,
-      lng: lng - 0.005,
-    },
-    {
-      id: `real-sp-3`,
-      nama: 'Masjid Raya / Fasilitas Terbuka Tinggi',
-      elevasi: Math.max(baseElevation + 32, 45),
-      jarakKm: 1.9,
-      waktuMenit: 12,
-      tipe: 'masjid',
-      alamat: `Titik Kumpul Komunitas Warga`,
-      lat: lat - 0.008,
-      lng: lng + 0.012,
-    },
-    {
-      id: `real-sp-4`,
-      nama: 'Puncak Dataran Tinggi Sekunder',
-      elevasi: Math.max(baseElevation + 55, 65),
-      jarakKm: 2.8,
-      waktuMenit: 16,
-      tipe: 'bukit',
-      alamat: `Zona Sangat Aman (> 60 mdpl)`,
-      lat: lat + 0.018,
-      lng: lng + 0.016,
-    },
-  ];
-}
-
-/**
  * Request real device GPS location with elevation & place name
  */
 export async function getRealDeviceLocation(): Promise<GpsDetectionResult> {
@@ -126,14 +73,11 @@ export async function getRealDeviceLocation(): Promise<GpsDetectionResult> {
 
     navigator.geolocation.getCurrentPosition(
       async (pos) => {
-        const { latitude, longitude, accuracy, altitude } = pos.coords;
+        const { latitude, longitude, accuracy } = pos.coords;
 
-        // Fetch real altitude from open-meteo if altitude not provided by device
-        let elevasi = altitude !== null && altitude !== undefined ? Math.round(altitude) : null;
-        if (elevasi === null || elevasi <= 0) {
-          elevasi = await fetchElevation(latitude, longitude);
-        }
-        const finalElevation = elevasi !== null ? elevasi : 6;
+        // The device's altitude is measured from the WGS84 ellipsoid, not sea level, so it is not used.
+        const terrain = await fetchElevation(latitude, longitude);
+        const finalElevation = terrain ?? 0;
 
         // Reverse geocode place name
         const placeName = await reverseGeocode(latitude, longitude);
@@ -146,6 +90,7 @@ export async function getRealDeviceLocation(): Promise<GpsDetectionResult> {
           lat: latitude,
           lng: longitude,
           elevasi: finalElevation,
+          elevationUnknown: terrain === null,
           isRisky: finalElevation < 40,
           isRealGps: true,
           accuracyMeters: Math.round(accuracy),
@@ -153,7 +98,7 @@ export async function getRealDeviceLocation(): Promise<GpsDetectionResult> {
           recordedAt: now.toISOString(),
         };
 
-        const dynamicSafePoints = generateLocalSafePoints(latitude, longitude, finalElevation);
+        const dynamicSafePoints = getSafePointsForLocation(location);
 
         // Cache into localStorage
         try {
@@ -192,8 +137,6 @@ export async function getUserLocationWithElevation(): Promise<UserLocation> {
   return res.location;
 }
 
-export const generateDynamicSafePoints = generateLocalSafePoints;
-
 /**
  * Search real places, cities, and coastal areas in Indonesia via OpenStreetMap Nominatim
  */
@@ -213,13 +156,15 @@ export async function searchRealLocation(query: string): Promise<UserLocation[]>
       for (const item of items) {
         const lat = parseFloat(item.lat);
         const lng = parseFloat(item.lon);
-        const elev = (await fetchElevation(lat, lng)) ?? 8;
+        const terrain = await fetchElevation(lat, lng);
+        const elev = terrain ?? 0;
         const shortName = item.display_name.split(',').slice(0, 3).join(',').trim();
         results.push({
           nama: shortName,
           lat,
           lng,
           elevasi: elev,
+          elevationUnknown: terrain === null,
           isRisky: elev < 40,
           isRealGps: false,
         });
@@ -236,84 +181,30 @@ export async function searchRealLocation(query: string): Promise<UserLocation[]>
  * Resolve arbitrary real coordinates with live reverse geocoding and elevation
  */
 export async function lookupCoordinates(lat: number, lng: number): Promise<UserLocation> {
-  const elev = (await fetchElevation(lat, lng)) ?? 6;
+  const terrain = await fetchElevation(lat, lng);
+  const elev = terrain ?? 0;
   const placeName = await reverseGeocode(lat, lng);
   return {
     nama: placeName,
     lat,
     lng,
     elevasi: elev,
+    elevationUnknown: terrain === null,
     isRisky: elev < 40,
     isRealGps: false,
   };
 }
 
 /**
- * Real official coastal risk regions across Indonesia (authentic coordinates & true terrain elevation)
+ * Shortcuts to coastal areas. Elevation is looked up when one is chosen.
  */
 export const REAL_INDONESIA_COASTAL_REGIONS: UserLocation[] = [
-  {
-    nama: 'Pesisir Padang, Sumatera Barat (Megathrust Mentawai)',
-    lat: -0.9492,
-    lng: 100.3543,
-    elevasi: 4,
-    isRisky: true,
-    isRealGps: false,
-  },
-  {
-    nama: 'Pesisir Pelabuhan Ratu, Sukabumi (Megathrust Selat Sunda)',
-    lat: -6.9856,
-    lng: 106.5408,
-    elevasi: 6,
-    isRisky: true,
-    isRealGps: false,
-  },
-  {
-    nama: 'Pesisir Cilacap & Pantai Teluk Penyu, Jawa Tengah',
-    lat: -7.7325,
-    lng: 109.0223,
-    elevasi: 5,
-    isRisky: true,
-    isRealGps: false,
-  },
-  {
-    nama: 'Pesisir Pacitan & Teluk Pacitan, Jawa Timur',
-    lat: -8.2257,
-    lng: 111.0963,
-    elevasi: 7,
-    isRisky: true,
-    isRealGps: false,
-  },
-  {
-    nama: 'Pesisir Meulaboh, Aceh Barat (Megathrust Aceh-Andaman)',
-    lat: 4.1449,
-    lng: 96.1285,
-    elevasi: 3,
-    isRisky: true,
-    isRealGps: false,
-  },
-  {
-    nama: 'Pesisir Kuta & Sanur, Denpasar, Bali',
-    lat: -8.7214,
-    lng: 115.1728,
-    elevasi: 4,
-    isRisky: true,
-    isRealGps: false,
-  },
-  {
-    nama: 'Pesisir Ampenan & Mataram, Nusa Tenggara Barat',
-    lat: -8.5786,
-    lng: 116.0821,
-    elevasi: 8,
-    isRisky: true,
-    isRealGps: false,
-  },
-  {
-    nama: 'Pesisir Teluk Palu & Donggala, Sulawesi Tengah',
-    lat: -0.8917,
-    lng: 119.8707,
-    elevasi: 5,
-    isRisky: true,
-    isRealGps: false,
-  },
-];
+  { nama: 'Pesisir Padang, Sumatera Barat (Megathrust Mentawai)', lat: -0.9492, lng: 100.3543 },
+  { nama: 'Pesisir Pelabuhan Ratu, Sukabumi (Megathrust Selat Sunda)', lat: -6.9856, lng: 106.5408 },
+  { nama: 'Pesisir Cilacap & Pantai Teluk Penyu, Jawa Tengah', lat: -7.7325, lng: 109.0223 },
+  { nama: 'Pesisir Pacitan & Teluk Pacitan, Jawa Timur', lat: -8.2257, lng: 111.0963 },
+  { nama: 'Pesisir Meulaboh, Aceh Barat (Megathrust Aceh-Andaman)', lat: 4.1449, lng: 96.1285 },
+  { nama: 'Pesisir Kuta & Sanur, Denpasar, Bali', lat: -8.7214, lng: 115.1728 },
+  { nama: 'Pesisir Ampenan & Mataram, Nusa Tenggara Barat', lat: -8.5786, lng: 116.0821 },
+  { nama: 'Pesisir Teluk Palu & Donggala, Sulawesi Tengah', lat: -0.8917, lng: 119.8707 },
+].map((region) => ({ ...region, elevasi: 0, elevationUnknown: true, isRisky: true, isRealGps: false }));

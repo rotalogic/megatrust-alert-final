@@ -20,7 +20,9 @@ import {
 import { Earthquake, SafePoint, UserLocation, MapSubTab, TurnInstruction } from '../types';
 import { RealLeafletMap } from '../components/RealLeafletMap';
 import { ElevationHazardDiagram } from '../components/ElevationHazardDiagram';
-import { getSafePointsForLocation, fetchEvacuationRoute, RouteResult } from '../utils/routeService';
+import { getSafePointsForLocation, fetchEvacuationRoute, GENERATED_POINT_WARNING, RouteResult } from '../utils/routeService';
+import { elevationZone, knownElevation } from '../utils/elevation';
+import { lookupCoordinates } from '../utils/geolocation';
 
 interface PetaViewProps {
   initialSubTab?: MapSubTab;
@@ -118,7 +120,11 @@ export const PetaView: React.FC<PetaViewProps> = ({
   );
 
   // Elevation calculation
-  const elevationDifference = Math.max(activeDestination.elevasi - userLocation.elevasi, 0);
+  const myElevation = knownElevation(userLocation);
+  const zone = elevationZone(userLocation);
+  const elevationDifference = myElevation === null ? null : Math.max(activeDestination.elevasi - myElevation, 0);
+  const climb = elevationDifference === null ? '?' : `+${elevationDifference}`;
+  const myMetres = myElevation === null ? '?' : `${myElevation}`;
 
   // Dynamic duration calculation according to travel mode
   const effectiveDistanceKm = routeResult ? routeResult.distanceKm : activeDestination.jarakKm;
@@ -130,16 +136,8 @@ export const PetaView: React.FC<PetaViewProps> = ({
   const instructions: TurnInstruction[] = routeResult?.instructions || [];
 
   // Handler for user clicking directly on the map to test different points
-  const handleMapClick = (lat: number, lng: number) => {
-    if (onUpdateUserLocation) {
-      onUpdateUserLocation({
-        ...userLocation,
-        lat,
-        lng,
-        nama: `Titik Peta (${lat.toFixed(4)}, ${lng.toFixed(4)})`,
-        isRealGps: false,
-      });
-    }
+  const handleMapClick = async (lat: number, lng: number) => {
+    onUpdateUserLocation?.(await lookupCoordinates(lat, lng));
   };
 
   return (
@@ -188,7 +186,7 @@ export const PetaView: React.FC<PetaViewProps> = ({
             <MapPin className="w-3.5 h-3.5 text-red-600 shrink-0" />
             <span className="font-bold truncate max-w-[140px] sm:max-w-[200px]">{userLocation.nama}</span>
             <span className="text-[11px] font-black px-1.5 py-0.2 rounded-full bg-slate-200 text-slate-800">
-              {userLocation.elevasi} mdpl
+              {myMetres} mdpl
             </span>
           </div>
 
@@ -204,6 +202,12 @@ export const PetaView: React.FC<PetaViewProps> = ({
           )}
         </div>
       </div>
+
+      {activeDestination.isGenerated && (
+        <p role="note" className="p-4 rounded-2xl bg-amber-50 border border-amber-300 text-xs font-bold text-amber-900">
+          {GENERATED_POINT_WARNING}
+        </p>
+      )}
 
       {/* SUBVIEW 1: PETA EVAKUASI */}
       {activeSubTab === 'peta-evakuasi' && (
@@ -255,7 +259,7 @@ export const PetaView: React.FC<PetaViewProps> = ({
               </span>
               {routeResult && (
                 <span className="font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
-                  {routeResult.isRealStreetRoute ? 'Jalur Jalan Kaki (OSRM)' : 'Rute GPS Presisi'}
+                  {routeResult.isRealStreetRoute ? 'Mengikuti jalan (OSRM)' : 'Garis perkiraan, bukan jalan'}
                 </span>
               )}
             </div>
@@ -268,9 +272,9 @@ export const PetaView: React.FC<PetaViewProps> = ({
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold uppercase tracking-wider text-slate-400">Lokasi Anda Saat Ini</span>
                 <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black ${
-                  userLocation.elevasi < 40 ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-700'
+                  zone === 'low' ? 'bg-red-100 text-red-700' : zone === 'high' ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-700'
                 }`}>
-                  {userLocation.elevasi < 40 ? 'Zona Berisiko Pesisir' : 'Zona Aman'}
+                  {zone === 'low' ? 'Zona Berisiko Pesisir' : zone === 'high' ? 'Di atas 40 m' : 'Elevasi belum terbaca'}
                 </span>
               </div>
 
@@ -284,9 +288,9 @@ export const PetaView: React.FC<PetaViewProps> = ({
               <div className="grid grid-cols-2 gap-3 pt-1">
                 <div className="p-3 rounded-2xl bg-slate-50 border border-slate-100">
                   <span className="text-[10px] font-bold text-slate-400 uppercase">Elevasi</span>
-                  <div className="text-xl font-black text-slate-900 mt-0.5">{userLocation.elevasi} mdpl</div>
-                  <span className={`text-[10px] font-semibold ${userLocation.elevasi < 40 ? 'text-red-600' : 'text-emerald-600'}`}>
-                    {userLocation.elevasi < 40 ? 'Di bawah 40m' : 'Aman dari Tsunami'}
+                  <div className="text-xl font-black text-slate-900 mt-0.5">{myMetres} mdpl</div>
+                  <span className={`text-[10px] font-semibold ${zone === 'low' ? 'text-red-700' : zone === 'high' ? 'text-emerald-700' : 'text-slate-600'}`}>
+                    {zone === 'low' ? 'Di bawah 40m' : zone === 'high' ? 'Di atas 40m' : 'Belum diketahui'}
                   </span>
                 </div>
                 <div className="p-3 rounded-2xl bg-slate-50 border border-slate-100">
@@ -297,18 +301,20 @@ export const PetaView: React.FC<PetaViewProps> = ({
               </div>
 
               {/* Red Warning Banner */}
-              {userLocation.elevasi < 40 ? (
+              {zone !== 'high' ? (
                 <div className="p-3.5 rounded-2xl bg-red-50 border border-red-200 flex items-start gap-2.5">
                   <AlertTriangle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
                   <p className="text-xs text-red-800 leading-relaxed font-medium">
-                    Anda berada di bawah ketinggian aman 40 mdpl. Segera ikuti rute menuju dataran tinggi terdekat ({activeDestination.nama}).
+                    {zone === 'low'
+                      ? `Anda berada di bawah ketinggian aman 40 mdpl. Saat ada peringatan tsunami, segera naik ke tempat tinggi.`
+                      : 'Ketinggian Anda belum diketahui. Jika di pesisir dan gempa terasa kuat atau lama, anggap Anda berisiko dan naik.'}
                   </p>
                 </div>
               ) : (
                 <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-start gap-2.5">
                   <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
                   <p className="text-xs text-emerald-800 leading-relaxed font-medium">
-                    Elevasi Anda saat ini ({userLocation.elevasi} mdpl) memenuhi standar keselamatan tsunami (&ge; 40 mdpl).
+                    Elevasi Anda saat ini ({myMetres} mdpl) di atas ambang 40 mdpl.
                   </p>
                 </div>
               )}
@@ -408,13 +414,13 @@ export const PetaView: React.FC<PetaViewProps> = ({
                     <div className="flex items-center gap-2 mb-1">
                       <span className="text-xs font-bold uppercase tracking-wider text-slate-400">Elevasi Lokasi Anda</span>
                       <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black ${
-                        userLocation.elevasi < 40 ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-700'
+                        zone === 'low' ? 'bg-red-100 text-red-700' : zone === 'high' ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-700'
                       }`}>
-                        {userLocation.elevasi < 40 ? 'Zona Berisiko Limpasan' : 'Zona Ketinggian Aman'}
+                        {zone === 'low' ? 'Zona Berisiko Limpasan' : zone === 'high' ? 'Di atas 40 m' : 'Belum terbaca'}
                       </span>
                     </div>
                     <div className="flex items-baseline gap-2">
-                      <span className="text-5xl font-black text-slate-900 tracking-tight">{userLocation.elevasi}</span>
+                      <span className="text-5xl font-black text-slate-900 tracking-tight">{myMetres}</span>
                       <span className="text-lg font-bold text-slate-400">mdpl</span>
                       <span className="text-xs font-semibold text-slate-500 ml-2">
                         ({userLocation.nama})
@@ -430,26 +436,19 @@ export const PetaView: React.FC<PetaViewProps> = ({
 
                 {/* Warning Callout */}
                 <div className={`mt-5 p-4 rounded-2xl border flex items-start gap-3 ${
-                  userLocation.elevasi < 40 ? 'bg-red-50 border-red-200' : 'bg-emerald-50 border-emerald-200'
+                  zone === 'high' ? 'bg-emerald-50 border-emerald-200' : 'bg-red-50 border-red-200'
                 }`}>
-                  {userLocation.elevasi < 40 ? (
-                    <AlertTriangle className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
-                  ) : (
+                  {zone === 'high' ? (
                     <ShieldCheck className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
+                  ) : (
+                    <AlertTriangle className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
                   )}
-                  <p className={`text-xs leading-relaxed font-medium ${
-                    userLocation.elevasi < 40 ? 'text-red-800' : 'text-emerald-800'
-                  }`}>
-                    {userLocation.elevasi < 40 ? (
-                      <>
-                        Ketinggian tanah lokasi Anda ({userLocation.elevasi} mdpl) berada di bawah batas ambang kritis tsunami (&ge; 40 mdpl). 
-                        Anda perlu menaikkan elevasi sebesar <strong className="font-extrabold text-red-950">+{elevationDifference} meter</strong> menuju {activeDestination.nama} (+{activeDestination.elevasi} mdpl).
-                      </>
-                    ) : (
-                      <>
-                        Ketinggian lokasi Anda ({userLocation.elevasi} mdpl) telah aman dari limpasan tsunami standar BMKG (&ge; 40 mdpl). Tetap waspada terhadap gempa susulan.
-                      </>
-                    )}
+                  <p className={`text-xs leading-relaxed font-medium ${zone === 'high' ? 'text-emerald-800' : 'text-red-800'}`}>
+                    {zone === 'unknown'
+                      ? 'Ketinggian lokasi Anda belum diketahui, jadi belum bisa dinilai aman atau tidak.'
+                      : zone === 'low'
+                      ? `Ketinggian lokasi Anda (${myMetres} mdpl) di bawah ambang 40 mdpl.`
+                      : `Ketinggian lokasi Anda (${myMetres} mdpl) di atas ambang 40 mdpl. Tetap waspada terhadap gempa susulan.`}
                   </p>
                 </div>
 
@@ -461,11 +460,17 @@ export const PetaView: React.FC<PetaViewProps> = ({
                       Target: {activeDestination.nama} (+{activeDestination.elevasi}m)
                     </span>
                   </div>
-                  <ElevationHazardDiagram
-                    userLocation={userLocation}
-                    destination={activeDestination}
-                    earthquake={earthquake}
-                  />
+                  {zone === 'unknown' ? (
+                    <p className="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-xs text-slate-600">
+                      Diagram butuh ketinggian lokasi Anda. Aktifkan GPS atau pilih lokasi lain.
+                    </p>
+                  ) : (
+                    <ElevationHazardDiagram
+                      userLocation={userLocation}
+                      destination={activeDestination}
+                      earthquake={earthquake}
+                    />
+                  )}
                 </div>
               </div>
 
@@ -485,9 +490,9 @@ export const PetaView: React.FC<PetaViewProps> = ({
                 </div>
                 <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-xs">
                   <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Kenaikan Elevasi</span>
-                  <div className="text-3xl font-black text-emerald-600 mt-1">+{elevationDifference} mdpl</div>
+                  <div className="text-3xl font-black text-emerald-700 mt-1">{climb} m</div>
                   <span className="text-xs text-slate-500 mt-0.5 block">
-                    {userLocation.elevasi}m ke {activeDestination.elevasi}m aman
+                    {myMetres}m ke {activeDestination.elevasi}m
                   </span>
                 </div>
               </div>
@@ -531,13 +536,13 @@ export const PetaView: React.FC<PetaViewProps> = ({
                     {/* Start point */}
                     <circle cx="20" cy="105" r="4" fill="#ef4444" />
                     <text x="25" y="100" fill="#64748b" fontSize="9" fontWeight="bold">
-                      0 km ({userLocation.elevasi}m)
+                      0 km ({myMetres}m)
                     </text>
 
                     {/* Midpoint */}
                     <circle cx="300" cy="75" r="4" fill="#3b82f6" />
                     <text x="305" y="70" fill="#64748b" fontSize="9" fontWeight="bold">
-                      {(effectiveDistanceKm / 2).toFixed(1)} km ({Math.round((userLocation.elevasi + activeDestination.elevasi) / 2)}m)
+                      {(effectiveDistanceKm / 2).toFixed(1)} km
                     </text>
 
                     {/* End safe point */}
@@ -555,7 +560,7 @@ export const PetaView: React.FC<PetaViewProps> = ({
                   </div>
                   <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
                     <span className="text-slate-400 font-bold block text-[10px]">KENAIKAN ELEVASI</span>
-                    <span className="font-extrabold text-slate-800">+{elevationDifference} mdpl</span>
+                    <span className="font-extrabold text-slate-800">{climb} m</span>
                   </div>
                   <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
                     <span className="text-slate-400 font-bold block text-[10px]">ESTIMASI WAKTU</span>
@@ -564,7 +569,7 @@ export const PetaView: React.FC<PetaViewProps> = ({
                   <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
                     <span className="text-slate-400 font-bold block text-[10px]">TINGKAT KESULITAN</span>
                     <span className="font-extrabold text-emerald-600">
-                      {elevationDifference > 40 ? 'Tanjakan Curam' : 'Tanjakan Sedang'}
+                      {elevationDifference === null ? 'Belum diketahui' : elevationDifference > 40 ? 'Tanjakan Curam' : 'Tanjakan Sedang'}
                     </span>
                   </div>
                 </div>
@@ -654,7 +659,7 @@ export const PetaView: React.FC<PetaViewProps> = ({
                     Menuju {activeDestination.nama} (+{activeDestination.elevasi} mdpl)
                   </h3>
                   <p className="text-xs text-slate-500 mt-0.5">
-                    Titik awal: <strong className="text-slate-700">{userLocation.nama}</strong> ({userLocation.elevasi} mdpl)
+                    Titik awal: <strong className="text-slate-700">{userLocation.nama}</strong> ({myMetres} mdpl)
                   </p>
                 </div>
 
@@ -713,7 +718,7 @@ export const PetaView: React.FC<PetaViewProps> = ({
                 </div>
                 <div className="p-3 rounded-2xl bg-slate-50 border border-slate-100">
                   <span className="text-[10px] font-bold text-slate-400 uppercase">Kenaikan</span>
-                  <div className="text-base font-black text-slate-900 mt-0.5">+{elevationDifference} m</div>
+                  <div className="text-base font-black text-slate-900 mt-0.5">{climb} m</div>
                 </div>
               </div>
 

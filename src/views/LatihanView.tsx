@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { 
   BellRing, 
   Volume2, 
@@ -16,10 +16,20 @@ import {
   Trash2
 } from 'lucide-react';
 import { sirenPlayer } from '../utils/audio';
-import { initialDrillHistory } from '../data/mockData';
 import { DrillRecord } from '../types';
+import { formatWib } from '../../shared/sos';
 
-export const LatihanView: React.FC = () => {
+function loadDrills(key: string): DrillRecord[] {
+  try {
+    const saved = JSON.parse(localStorage.getItem(key) ?? '[]');
+    return Array.isArray(saved) ? saved : [];
+  } catch {
+    return [];
+  }
+}
+
+export const LatihanView: React.FC<{ userId: string }> = ({ userId }) => {
+  const storageKey = `megatrust_drills_${userId}`;
   const [isRunning, setIsRunning] = useState(false);
   const [drillDuration, setDrillDuration] = useState(30); // seconds
   const [countdown, setCountdown] = useState(30);
@@ -27,32 +37,34 @@ export const LatihanView: React.FC = () => {
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [vibrateEnabled, setVibrateEnabled] = useState(true);
   const [fullscreenAlert, setFullscreenAlert] = useState(true);
-  const [drillLogs, setDrillLogs] = useState<DrillRecord[]>(initialDrillHistory);
+  const [drillLogs, setDrillLogs] = useState<DrillRecord[]>(() => loadDrills(storageKey));
+  const startedAt = useRef(0);
 
   useEffect(() => {
-    let timer: number;
-    if (isRunning && countdown > 0) {
-      timer = window.setInterval(() => {
-        setCountdown((prev) => {
-          if (prev <= 1) {
-            handleStopDrill(true);
-            return 0;
-          }
-          return prev - 1;
-        });
-      }, 1000);
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(drillLogs));
+    } catch {
+      // Storage is full or blocked: the history then lasts until the page closes.
     }
+  }, [storageKey, drillLogs]);
+
+  useEffect(() => {
+    if (!isRunning) return;
+    const timer = window.setInterval(() => setCountdown((prev) => Math.max(prev - 1, 0)), 1000);
     return () => clearInterval(timer);
+  }, [isRunning]);
+
+  useEffect(() => {
+    if (isRunning && countdown === 0) handleStopDrill(true);
   }, [isRunning, countdown]);
 
   const handleStartDrill = () => {
+    startedAt.current = Date.now();
     setCountdown(drillDuration);
     setIsRunning(true);
 
     if (soundEnabled) {
-      sirenPlayer.start(drillDuration, () => {
-        setIsRunning(false);
-      });
+      sirenPlayer.start(drillDuration);
     }
 
     if (vibrateEnabled && 'vibrate' in navigator) {
@@ -65,16 +77,15 @@ export const LatihanView: React.FC = () => {
     sirenPlayer.stop();
     if ('vibrate' in navigator) navigator.vibrate(0);
 
-    const now = new Date();
-    const timeStr = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')} WIB`;
+    const elapsed = Math.min(Math.round((Date.now() - startedAt.current) / 1000), drillDuration);
     const newRecord: DrillRecord = {
       id: `drill-${Date.now()}`,
-      tanggal: `Hari ini - ${timeStr}`,
-      skenario: selectedScenario === 'tsunami' ? 'Gempa + Potensi Tsunami (M 7.4)' : selectedScenario === 'darat' ? 'Gempa Darat Dangkal' : 'Simulasi Komunitas',
-      durasi: `${drillDuration - countdown} detik`,
-      hasil: completed ? 'Berhasil' : 'Dibatalkan',
+      tanggal: formatWib(new Date()),
+      skenario: selectedScenario === 'tsunami' ? 'Gempa + Potensi Tsunami (M 7.4)' : 'Gempa Darat Dangkal (M 6.2)',
+      durasi: `${elapsed} detik`,
+      hasil: completed ? 'Selesai' : 'Dibatalkan',
     };
-    setDrillLogs([newRecord, ...drillLogs]);
+    setDrillLogs((logs) => [newRecord, ...logs]);
   };
 
   return (
@@ -209,6 +220,7 @@ export const LatihanView: React.FC = () => {
             <div className="space-y-2">
               <button
                 onClick={() => setSelectedScenario('tsunami')}
+                disabled={isRunning}
                 className={`w-full p-3.5 rounded-2xl border text-left transition-all ${
                   selectedScenario === 'tsunami'
                     ? 'border-red-500 bg-red-50/60 shadow-xs'
@@ -226,6 +238,7 @@ export const LatihanView: React.FC = () => {
 
               <button
                 onClick={() => setSelectedScenario('darat')}
+                disabled={isRunning}
                 className={`w-full p-3.5 rounded-2xl border text-left transition-all ${
                   selectedScenario === 'darat'
                     ? 'border-amber-500 bg-amber-50/60 shadow-xs'
@@ -291,7 +304,7 @@ export const LatihanView: React.FC = () => {
                     <div className="text-[10px] text-slate-400">{log.tanggal} • Durasi: {log.durasi}</div>
                   </div>
                   <span className={`px-2 py-0.5 rounded-md text-[10px] font-extrabold ${
-                    log.hasil === 'Berhasil' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600'
+                    log.hasil === 'Selesai' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600'
                   }`}>
                     {log.hasil}
                   </span>

@@ -5,7 +5,7 @@ import { createStore } from './store';
 import { createSosService, Deliver, TimerConflictError } from './sosService';
 import { createApp } from './app';
 import { deliverToContacts } from './notify';
-import { SosContact, SosLocation } from '../shared/sos';
+import { buildSosMessage, SosContact, SosLocation } from '../shared/sos';
 import { DEFAULT_CRITERIA } from '../shared/quake';
 
 const telegramContact: SosContact = { id: 'a', nama: 'Ani', nomor: '081234567890', hubungan: 'Ibu', telegramChatId: '1' };
@@ -199,4 +199,10 @@ test('penolakan tetap tidak diulang, dan pengulangan ada batasnya', async () => 
   }
   assert.equal(down.calls(), 9);
   assert.equal(second.store.history('u1')[0].results[0].bisaDicobaLagi, false);
+});
+
+test('pesan SOS tidak menulis elevasi yang belum diketahui', () => {
+  const input = { trigger: 'manual', isTest: false } as const;
+  assert.match(buildSosMessage({ ...input, location }), /Elevasi: 4 mdpl/);
+  assert.doesNotMatch(buildSosMessage({ ...input, location: { ...location, elevasi: 0, elevationUnknown: true } }), /Elevasi/);
 });

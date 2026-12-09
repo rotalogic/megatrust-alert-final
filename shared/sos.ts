@@ -38,6 +38,7 @@ export interface SosLocation {
   lat: number;
   lng: number;
   elevasi?: number;
+  elevationUnknown?: boolean;
   isRealGps?: boolean;
   isPlaceholder?: boolean;
   recordedAt?: string;
@@ -125,7 +126,7 @@ function describeLocation(location: SosLocation | null): string[] {
     `📍 Lokasi terakhir: ${location.nama}${location.isRealGps ? '' : ' (dipilih manual, bukan GPS)'}`,
     `🌐 Koordinat: ${coordinates}`,
   ];
-  if (location.elevasi !== undefined) lines.push(`⛰️ Elevasi: ${location.elevasi} mdpl`);
+  if (location.elevasi !== undefined && !location.elevationUnknown) lines.push(`⛰️ Elevasi: ${location.elevasi} mdpl`);
   if (location.recordedAt) lines.push(`🛰️ Posisi dicatat: ${formatWib(new Date(location.recordedAt))}`);
   lines.push(`🗺️ Peta: https://www.google.com/maps?q=${location.lat.toFixed(5)},${location.lng.toFixed(5)}`);
   return lines;

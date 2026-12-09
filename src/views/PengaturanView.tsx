@@ -43,6 +43,7 @@ import {
 } from '../utils/telegramAutomation';
 import { CALLMEBOT_ACTIVATION_NUMBER, CALLMEBOT_ACTIVATION_MESSAGE } from '../utils/whatsappAutomation';
 import { sirenPlayer, AlarmToneType } from '../utils/audio';
+import { elevationZone, knownElevation } from '../utils/elevation';
 
 interface PengaturanViewProps {
   userLocation: UserLocation;
@@ -374,16 +375,20 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
                       Koordinat: <span className="font-mono font-bold text-slate-700">{userLocation.lat.toFixed(5)}°, {userLocation.lng.toFixed(5)}°</span>
                     </div>
                     <div>
-                      Elevasi: <span className="font-bold text-slate-800">{userLocation.elevasi} mdpl</span> • {userLocation.elevasi < 40 ? 'Zona Pesisir Berisiko' : 'Zona Tinggi Aman'}
+                      Elevasi: <span className="font-bold text-slate-800">{knownElevation(userLocation) ?? '?'} mdpl</span>
                       {userLocation.accuracyMeters && ` • Akurasi GPS: ±${userLocation.accuracyMeters} m`}
                     </div>
                   </div>
                 </div>
 
                 <span className={`px-2.5 py-1 rounded-lg text-[10px] font-black shrink-0 ${
-                  userLocation.elevasi < 40 ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-700'
+                  elevationZone(userLocation) === 'low'
+                    ? 'bg-red-100 text-red-700'
+                    : elevationZone(userLocation) === 'high'
+                    ? 'bg-emerald-100 text-emerald-800'
+                    : 'bg-slate-200 text-slate-700'
                 }`}>
-                  {userLocation.elevasi < 40 ? 'Risiko Tsunami' : 'Aman'}
+                  {{ low: 'Di bawah 40 mdpl', high: 'Di atas 40 mdpl', unknown: 'Elevasi belum diketahui' }[elevationZone(userLocation)]}
                 </span>
               </div>
 
@@ -477,7 +482,7 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
                   : 'bg-slate-100 text-slate-700'
               }`}>
                 {activeTone === 'uploaded-siren'
-                  ? 'Sirine Audio Unggahan'
+                  ? 'Sirine Standar'
                   : activeTone === 'custom-file'
                   ? 'Audio Kustom'
                   : 'Preset Sistem'}
@@ -485,7 +490,7 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
             </div>
 
             <p className="text-xs text-slate-600 leading-relaxed">
-              Pilih nada suara yang dibunyikan seketika peringatan bahaya gempa megathrust atau tsunami terdeteksi. Nada default telah diatur menggunakan <strong>audio sirine wail evakuasi yang Anda berikan</strong>.
+              Pilih nada suara yang dibunyikan seketika peringatan bahaya gempa megathrust atau tsunami terdeteksi. Nada standar memakai <strong>rekaman sirine tsunami</strong>.
             </p>
 
             {/* List of available tones */}
@@ -507,13 +512,13 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
                   </div>
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="font-black text-xs text-slate-900">Sirine Evakuasi Tsunami (Audio Anda)</span>
+                      <span className="font-black text-xs text-slate-900">Sirine Tsunami</span>
                       <span className="text-[9px] px-2 py-0.5 rounded-full bg-red-600 text-white font-extrabold uppercase">
-                        Utama
+                        Standar
                       </span>
                     </div>
                     <div className="text-[11px] text-slate-500 mt-0.5">
-                      Frekuensi wail bergelombang mekanik 420–820 Hz penanda tsunami pesisir
+                      Rekaman bawaan aplikasi, diputar berulang selama alarm aktif
                     </div>
                   </div>
                 </div>

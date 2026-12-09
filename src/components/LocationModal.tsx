@@ -16,10 +16,12 @@ import { UserLocation, SafePoint } from '../types';
 import { 
   getRealDeviceLocation, 
   searchRealLocation, 
-  lookupCoordinates, 
-  REAL_INDONESIA_COASTAL_REGIONS 
+  lookupCoordinates,
+  fetchElevation,
+  REAL_INDONESIA_COASTAL_REGIONS
 } from '../utils/geolocation';
 import { getSafePointsForLocation } from '../utils/routeService';
+import { elevationText, elevationZone, knownElevation } from '../utils/elevation';
 
 interface LocationModalProps {
   isOpen: boolean;
@@ -53,7 +55,18 @@ export const LocationModal: React.FC<LocationModalProps> = ({
   const [isLookingUpCoords, setIsLookingUpCoords] = useState(false);
   const [coordError, setCoordError] = useState('');
 
+  const [loadingRegion, setLoadingRegion] = useState('');
+
   if (!isOpen) return null;
+
+  const handleSelectRegion = async (region: UserLocation) => {
+    setLoadingRegion(region.nama);
+    const terrain = await fetchElevation(region.lat, region.lng);
+    const loc = { ...region, elevasi: terrain ?? 0, elevationUnknown: terrain === null };
+    onSelectLocation(loc, getSafePointsForLocation(loc));
+    setLoadingRegion('');
+    onClose();
+  };
 
   const handleDetectGPS = async () => {
     setIsDetecting(true);
@@ -61,7 +74,7 @@ export const LocationModal: React.FC<LocationModalProps> = ({
     setGpsSuccessMsg('');
     try {
       const result = await getRealDeviceLocation();
-      setGpsSuccessMsg(`GPS Terhubung: ${result.location.nama} (Elevasi: ${result.location.elevasi} mdpl)`);
+      setGpsSuccessMsg(`GPS Terhubung: ${result.location.nama} (${elevationText(result.location)})`);
       setTimeout(() => {
         onSelectLocation(result.location, result.dynamicSafePoints);
         setIsDetecting(false);
@@ -264,13 +277,17 @@ export const LocationModal: React.FC<LocationModalProps> = ({
                   <div>
                     <div className="font-extrabold text-xs text-slate-900">{currentLocation.nama}</div>
                     <div className="text-[11px] text-slate-500 font-mono">
-                      {currentLocation.lat.toFixed(4)}°, {currentLocation.lng.toFixed(4)}° • Elevasi: {currentLocation.elevasi} mdpl
+                      {currentLocation.lat.toFixed(4)}°, {currentLocation.lng.toFixed(4)}° • Elevasi: {knownElevation(currentLocation) ?? '?'} mdpl
                     </div>
                   </div>
                   <span className={`px-2 py-0.5 rounded-md text-[10px] font-black ${
-                    currentLocation.elevasi < 40 ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-700'
+                    elevationZone(currentLocation) === 'low'
+                      ? 'bg-red-100 text-red-700'
+                      : elevationZone(currentLocation) === 'high'
+                      ? 'bg-emerald-100 text-emerald-800'
+                      : 'bg-slate-200 text-slate-700'
                   }`}>
-                    {currentLocation.elevasi < 40 ? 'Zona Rawan Tsunami' : 'Zona Ketinggian Aman'}
+                    {{ low: 'Di bawah 40 mdpl', high: 'Di atas 40 mdpl', unknown: 'Elevasi belum diketahui' }[elevationZone(currentLocation)]}
                   </span>
                 </div>
               </div>
@@ -327,7 +344,7 @@ export const LocationModal: React.FC<LocationModalProps> = ({
                         <div>
                           <div className="text-xs font-extrabold text-slate-900">{res.nama}</div>
                           <div className="text-[10px] text-slate-500 font-mono">
-                            {res.lat.toFixed(4)}°, {res.lng.toFixed(4)}° • Elevasi Asli: {res.elevasi} mdpl
+                            {res.lat.toFixed(4)}°, {res.lng.toFixed(4)}° • Elevasi: {knownElevation(res) ?? '?'} mdpl
                           </div>
                         </div>
                         <ArrowRight className="w-4 h-4 text-blue-600 shrink-0" />
@@ -409,7 +426,6 @@ export const LocationModal: React.FC<LocationModalProps> = ({
                 <span className="text-[11px] font-bold tracking-wider text-slate-400 uppercase">
                   Zona Pesisir Megathrust Riil Indonesia:
                 </span>
-                <span className="text-[10px] text-blue-600 font-bold">Resmi BMKG</span>
               </div>
               <div className="space-y-1.5 max-h-60 overflow-y-auto pr-1">
                 {REAL_INDONESIA_COASTAL_REGIONS.map((loc, idx) => {
@@ -418,11 +434,8 @@ export const LocationModal: React.FC<LocationModalProps> = ({
                     <button
                       key={idx}
                       type="button"
-                      onClick={() => {
-                        const dynamicSafePoints = getSafePointsForLocation(loc);
-                        onSelectLocation(loc, dynamicSafePoints);
-                        onClose();
-                      }}
+                      onClick={() => handleSelectRegion(loc)}
+                      disabled={loadingRegion !== ''}
                       className={`w-full flex items-center justify-between p-3 rounded-xl border text-left transition-all cursor-pointer ${
                         isSelected
                           ? 'border-blue-500 bg-blue-50/70 text-blue-900 shadow-xs'
@@ -430,13 +443,13 @@ export const LocationModal: React.FC<LocationModalProps> = ({
                       }`}
                     >
                       <div className="flex items-center gap-2.5">
-                        <div className={`w-2.5 h-2.5 rounded-full shrink-0 ${
-                          loc.elevasi < 40 ? 'bg-red-500' : 'bg-emerald-500'
-                        }`} />
+                        <MapPin className="w-4 h-4 text-slate-400 shrink-0" />
                         <div>
                           <div className="text-xs font-bold text-slate-900">{loc.nama}</div>
                           <div className="text-[10px] text-slate-500 font-mono">
-                            {loc.lat.toFixed(4)}°, {loc.lng.toFixed(4)}° • Elevasi Riil: {loc.elevasi} mdpl
+                            {loadingRegion === loc.nama
+                              ? 'Mengambil elevasi...'
+                              : `${loc.lat.toFixed(4)}°, ${loc.lng.toFixed(4)}°`}
                           </div>
                         </div>
                       </div>

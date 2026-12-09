@@ -413,7 +413,7 @@ function AuthenticatedApp({ user, onLogout }: { user: SessionUser; onLogout: () 
 
           {currentTab === 'panduan' && <PanduanView />}
 
-          {currentTab === 'latihan' && <LatihanView />}
+          {currentTab === 'latihan' && <LatihanView userId={user.id} />}
 
           {currentTab === 'pengaturan' && (
             <PengaturanView

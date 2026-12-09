@@ -114,7 +114,7 @@ class SirenPlayer {
     const shouldPlayCustom = this.currentTone === 'custom-file' && customInfo.hasCustom && customInfo.dataUrl;
 
     if (this.currentTone === 'uploaded-siren' || shouldPlayCustom) {
-      const audioSrc = shouldPlayCustom ? customInfo.dataUrl! : '/alarm.wav';
+      const audioSrc = shouldPlayCustom ? customInfo.dataUrl! : '/alarm.mp3';
       this.playViaAudioElement(audioSrc, durationSeconds, onEnd);
     } else if (this.currentTone === 'eas-warning') {
       this.playSynthesizedEAS(durationSeconds, onEnd);

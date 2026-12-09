@@ -29,6 +29,8 @@ import { Earthquake, SafePoint, UserLocation, NavTab, SeismicNetworkStatus } fro
 import { safePointsList } from '../data/mockData';
 import { RealLeafletMap } from '../components/RealLeafletMap';
 import { calculateHaversineDistanceKm } from '../utils/realSeismicFeed';
+import { elevationZone, knownElevation, SAFE_ELEVATION_M } from '../utils/elevation';
+import { GENERATED_POINT_WARNING } from '../utils/routeService';
 import { tsunamiStatement } from '../../shared/quake';
 
 interface BerandaViewProps {
@@ -97,6 +99,9 @@ export const BerandaView: React.FC<BerandaViewProps> = ({
   const checked = sources.some((s) => s.lastSynced);
   const sourceLabel = (s?: SeismicNetworkStatus) => (s?.online ? `${s.latencyMs}ms` : s?.lastSynced ? 'terputus' : 'memeriksa');
 
+  const myElevation = knownElevation(userLocation);
+  const zone = elevationZone(userLocation);
+
   const statement = earthquake ? tsunamiStatement(earthquake) : null;
   const tone = earthquake?.isDrill ? 'bg-amber-700' : earthquake?.potensiTsunami ? 'bg-red-600' : 'bg-slate-800';
 
@@ -123,7 +128,7 @@ export const BerandaView: React.FC<BerandaViewProps> = ({
                 <span className={`text-[10px] font-bold px-1.5 py-0.2 rounded-full ${
                   userLocation.isRealGps ? 'bg-blue-100 text-blue-700' : 'bg-slate-100 text-slate-600'
                 }`}>
-                  {userLocation.elevasi} mdpl
+                  {myElevation === null ? '? mdpl' : `${myElevation} mdpl`}
                 </span>
               </div>
               <p className="text-[11px] text-slate-500 truncate max-w-[210px] sm:max-w-[280px]">
@@ -411,7 +416,7 @@ export const BerandaView: React.FC<BerandaViewProps> = ({
                   <h4 className="text-base font-extrabold text-white mt-0.5">Analisis Ketinggian Rute Evakuasi</h4>
                 </div>
                 <div className="px-3 py-1 rounded-xl bg-red-500/20 text-red-300 border border-red-500/30 text-xs font-black">
-                  Kenaikan: +{safePoint.elevasi - userLocation.elevasi} m
+                  Kenaikan: {myElevation === null ? 'belum diketahui' : `+${safePoint.elevasi - myElevation} m`}
                 </div>
               </div>
 
@@ -439,7 +444,7 @@ export const BerandaView: React.FC<BerandaViewProps> = ({
 
                   {/* Start Point Dot */}
                   <circle cx="20" cy="110" r="6" fill="#ef4444" />
-                  <text x="32" y="112" fill="#fca5a5" fontSize="11" fontWeight="bold">Anda ({userLocation.elevasi}m)</text>
+                  <text x="32" y="112" fill="#fca5a5" fontSize="11" fontWeight="bold">Anda ({myElevation === null ? '?' : `${myElevation}m`})</text>
 
                   {/* Target Point Dot */}
                   <circle cx="580" cy="10" r="7" fill="#10b981" />
@@ -450,7 +455,7 @@ export const BerandaView: React.FC<BerandaViewProps> = ({
               <div className="grid grid-cols-3 gap-3 pt-3 border-t border-slate-800 text-xs">
                 <div className="bg-slate-800/80 p-2.5 rounded-xl text-center">
                   <div className="text-[10px] text-slate-400 font-bold uppercase">Posisi Sekarang</div>
-                  <div className="font-black text-red-400 mt-0.5">{userLocation.elevasi} mdpl</div>
+                  <div className="font-black text-red-400 mt-0.5">{myElevation === null ? '? mdpl' : `${myElevation} mdpl`}</div>
                 </div>
                 <div className="bg-slate-800/80 p-2.5 rounded-xl text-center">
                   <div className="text-[10px] text-slate-400 font-bold uppercase">Target Ketinggian</div>
@@ -580,56 +585,82 @@ export const BerandaView: React.FC<BerandaViewProps> = ({
         <div className="p-6 rounded-2xl bg-white border border-slate-200 shadow-xs flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between mb-3">
-              <span className="text-xs font-bold uppercase tracking-wider text-slate-400">Elevasi Saya</span>
-              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-red-100 text-red-700 uppercase">
-                Zona Berisiko
+              <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Elevasi Saya</span>
+              <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase ${
+                zone === 'low' ? 'bg-red-100 text-red-700' : zone === 'high' ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-700'
+              }`}>
+                {zone === 'low' ? 'Zona Berisiko' : zone === 'high' ? 'Di atas 40 m' : 'Belum terbaca'}
               </span>
             </div>
             <div className="flex items-baseline gap-1.5">
-              <span className="text-4xl font-black text-slate-900 tracking-tight">{userLocation.elevasi}</span>
-              <span className="text-sm font-bold text-slate-400">mdpl</span>
+              <span className="text-4xl font-black text-slate-900 tracking-tight">{myElevation ?? '?'}</span>
+              <span className="text-sm font-bold text-slate-500">mdpl</span>
             </div>
-            <p className="text-xs text-slate-500 mt-2 leading-relaxed">
-              Anda berada di bawah ketinggian aman standar (40 mdpl). Segera menuju bukit!
+            <p className="text-xs text-slate-600 mt-2 leading-relaxed">
+              {myElevation === null
+                ? 'Ketinggian belum bisa dipastikan. Jika Anda di pesisir dan gempa terasa kuat atau lama, langsung naik ke tempat tinggi.'
+                : myElevation < SAFE_ELEVATION_M
+                ? `Anda ${SAFE_ELEVATION_M - myElevation} m di bawah ambang aman 40 mdpl. Saat ada peringatan tsunami, segera naik.`
+                : 'Anda di atas ambang 40 mdpl. Tetap waspada gempa susulan.'}
             </p>
           </div>
 
-          <div className="mt-4 pt-3 border-t border-slate-100">
-            <div className="flex justify-between text-[11px] font-bold text-slate-500 mb-1">
-              <span>5m Saat Ini</span>
-              <span className="text-emerald-600">Minimal 40m</span>
+          {myElevation !== null && (
+            <div className="mt-4 pt-3 border-t border-slate-100">
+              <div className="flex justify-between text-[11px] font-bold text-slate-600 mb-1">
+                <span>{myElevation} m saat ini</span>
+                <span>Minimal 40 m</span>
+              </div>
+              <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+                <div
+                  className={`h-full rounded-full ${zone === 'low' ? 'bg-red-500' : 'bg-emerald-600'}`}
+                  style={{ width: `${Math.min(Math.max(myElevation, 0) / SAFE_ELEVATION_M, 1) * 100}%` }}
+                />
+              </div>
             </div>
-            <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
-              <div className="bg-red-500 h-full w-[12.5%] rounded-full" />
-            </div>
-          </div>
+          )}
         </div>
 
         {/* Metric 2: Titik Aman Terdekat */}
         <div className="p-6 rounded-2xl bg-white border border-slate-200 shadow-xs flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between mb-3">
-              <span className="text-xs font-bold uppercase tracking-wider text-slate-400">Titik Aman Terdekat</span>
-              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-emerald-100 text-emerald-700 uppercase">
-                +{safePoint.elevasi} mdpl
-              </span>
+              <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Titik Aman Terdekat</span>
+              {!userLocation.isPlaceholder && (
+                <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase ${
+                  safePoint.isGenerated ? 'bg-amber-100 text-amber-900' : 'bg-emerald-100 text-emerald-800'
+                }`}>
+                  {safePoint.isGenerated ? 'Belum dicek' : `+${safePoint.elevasi} mdpl`}
+                </span>
+              )}
             </div>
-            <div className="flex items-baseline gap-1.5">
-              <span className="text-4xl font-black text-slate-900 tracking-tight">{safePoint.jarakKm}</span>
-              <span className="text-sm font-bold text-slate-400">km</span>
-            </div>
-            <div className="text-sm font-bold text-slate-800 mt-1">{safePoint.nama}</div>
-            <p className="text-xs text-slate-500 mt-1">
-              Estimasi ± {safePoint.waktuMenit} menit dengan motor atau 35 menit jalan kaki.
-            </p>
+            {userLocation.isPlaceholder ? (
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Jarak belum bisa dihitung karena lokasi Anda belum terbaca.
+              </p>
+            ) : (
+              <>
+                <div className="flex items-baseline gap-1.5">
+                  <span className="text-4xl font-black text-slate-900 tracking-tight">{safePoint.jarakKm}</span>
+                  <span className="text-sm font-bold text-slate-500">km</span>
+                </div>
+                <div className="text-sm font-bold text-slate-800 mt-1">{safePoint.nama}</div>
+                <p className="text-xs text-slate-600 mt-1">
+                  Sekitar {safePoint.waktuMenit} menit jalan kaki, dihitung dari jarak garis lurus. Lewat jalan bisa lebih lama.
+                </p>
+                {safePoint.isGenerated && (
+                  <p className="text-xs font-bold text-amber-900 mt-2 leading-relaxed">{GENERATED_POINT_WARNING}</p>
+                )}
+              </>
+            )}
           </div>
 
           <div className="mt-4 pt-3 border-t border-slate-100">
             <button
-              onClick={() => onSelectTab('peta')}
-              className="w-full py-2 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold text-xs flex items-center justify-center gap-1.5 transition-colors"
+              onClick={userLocation.isPlaceholder ? onUseRealGps : () => onSelectTab('peta')}
+              className="w-full min-h-11 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
             >
-              <span>Lihat Jalur di Peta</span>
+              <span>{userLocation.isPlaceholder ? 'Gunakan GPS Asli' : 'Lihat Jalur di Peta'}</span>
               <ChevronRight className="w-4 h-4" />
             </button>
           </div>

@@ -108,7 +108,7 @@ export const AlarmSimulationModal: React.FC<AlarmSimulationModalProps> = ({
                 <span>•</span>
                 <span className="font-bold underline decoration-white/40">
                   {sirenPlayer.getTone() === 'uploaded-siren'
-                    ? 'Nada: Audio Unggahan Pengguna'
+                    ? 'Nada: Sirine Standar'
                     : sirenPlayer.getTone() === 'custom-file'
                     ? `Nada: ${sirenPlayer.getCustomAudioInfo().fileName || 'Audio Kustom'}`
                     : 'Nada: Sirine Sistem'}

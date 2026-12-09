@@ -284,7 +284,9 @@ export function useSosTimer(userId: string, location: UserLocation, contacts: Em
           nama: 'Posisi GPS terbaru',
           lat: coords.latitude,
           lng: coords.longitude,
-          elevasi: coords.altitude === null ? latest.current.location.elevasi : Math.round(coords.altitude),
+          // The phone has moved since the terrain lookup, so no elevation is reported.
+          elevasi: latest.current.location.elevasi,
+          elevationUnknown: true,
           isRisky: latest.current.location.isRisky,
           isRealGps: true,
           recordedAt: new Date().toISOString(),
