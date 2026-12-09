@@ -1,0 +1,38 @@
+import React from 'react';
+import { Navigation } from 'lucide-react';
+import { SafePoint } from '../types';
+
+/**
+ * Maps URLs open the Google Maps app on phones. No start point is sent, so
+ * Maps works from the device's own position.
+ */
+const mapsUrl = (destination?: SafePoint) =>
+  destination
+    ? `https://www.google.com/maps/dir/?api=1&destination=${destination.lat},${destination.lng}&travelmode=walking`
+    : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent('tempat evakuasi tsunami')}`;
+
+interface GoogleMapsLinkProps {
+  /** Without a known point, Maps searches for evacuation places nearby. */
+  destination?: SafePoint;
+  onClick?: () => void;
+}
+
+export const GoogleMapsLink: React.FC<GoogleMapsLinkProps> = ({ destination, onClick }) => (
+  <div className="space-y-1.5">
+    <a
+      href={mapsUrl(destination)}
+      target="_blank"
+      rel="noreferrer"
+      onClick={onClick}
+      className="w-full min-h-11 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs text-center flex items-center justify-center gap-2 transition-colors"
+    >
+      <Navigation className="w-4 h-4 shrink-0" />
+      <span>{destination ? 'Arahkan lewat Google Maps' : 'Cari Tempat Evakuasi di Google Maps'}</span>
+    </a>
+    {!destination && (
+      <p className="text-[11px] text-slate-600 leading-relaxed">
+        Hasil pencarian Google belum dicek oleh aplikasi ini. Utamakan rambu evakuasi dan tanah tinggi.
+      </p>
+    )}
+  </div>
+);

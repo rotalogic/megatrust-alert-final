@@ -23,6 +23,7 @@ import { ElevationHazardDiagram } from '../components/ElevationHazardDiagram';
 import { getSafePointsForLocation, fetchEvacuationRoute, NO_SAFE_POINT_MESSAGE, RouteResult } from '../utils/routeService';
 import { elevationZone, knownElevation } from '../utils/elevation';
 import { lookupCoordinates } from '../utils/geolocation';
+import { GoogleMapsLink } from '../components/GoogleMapsLink';
 
 interface PetaViewProps {
   initialSubTab?: MapSubTab;
@@ -193,11 +194,14 @@ export const PetaView: React.FC<PetaViewProps> = ({
         </div>
       </div>
 
-      {!activeDestination && (
-        <p role="note" className="p-4 rounded-2xl bg-amber-50 border border-amber-300 text-xs font-bold text-amber-900">
-          {NO_SAFE_POINT_MESSAGE}
-        </p>
-      )}
+      <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-3">
+        {!activeDestination && (
+          <p role="note" className="text-xs font-bold text-amber-900 leading-relaxed">
+            {NO_SAFE_POINT_MESSAGE}
+          </p>
+        )}
+        <GoogleMapsLink destination={activeDestination} />
+      </div>
 
       {/* SUBVIEW 1: PETA EVAKUASI */}
       {activeSubTab === 'peta-evakuasi' && (

@@ -10,7 +10,8 @@ import {
   Compass
 } from 'lucide-react';
 import { sirenPlayer } from '../utils/audio';
-import { Earthquake } from '../types';
+import { Earthquake, SafePoint } from '../types';
+import { GoogleMapsLink } from './GoogleMapsLink';
 import { tsunamiStatement } from '../../shared/quake';
 
 interface AlarmSimulationModalProps {
@@ -19,6 +20,7 @@ interface AlarmSimulationModalProps {
   /** Null when the alarm is raised by hand before any quake data arrived. */
   earthquake: Earthquake | null;
   onNavigateToMap: () => void;
+  safePoint?: SafePoint;
 }
 
 export const AlarmSimulationModal: React.FC<AlarmSimulationModalProps> = ({
@@ -26,6 +28,7 @@ export const AlarmSimulationModal: React.FC<AlarmSimulationModalProps> = ({
   onClose,
   earthquake,
   onNavigateToMap,
+  safePoint,
 }) => {
   const [isPlaying, setIsPlaying] = useState(false);
 
@@ -68,7 +71,7 @@ export const AlarmSimulationModal: React.FC<AlarmSimulationModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-slate-950/80 backdrop-blur-md animate-in fade-in duration-200">
-      <div className="relative w-full max-w-xl bg-white rounded-2xl shadow-2xl overflow-hidden border-2 border-red-500">
+      <div className="relative w-full max-w-xl max-h-full overflow-y-auto bg-white rounded-2xl shadow-2xl border-2 border-red-500">
         {/* Siren flash header bar */}
         <div className="bg-red-600 border-b border-red-700 px-6 py-4 text-white flex items-center justify-between">
           <div className="flex items-center gap-3">
@@ -158,8 +161,17 @@ export const AlarmSimulationModal: React.FC<AlarmSimulationModalProps> = ({
             </ol>
           </div>
 
+          <GoogleMapsLink
+            destination={safePoint}
+            onClick={() => {
+              // Whoever opens directions has heard the alarm; the steps stay on screen.
+              sirenPlayer.stop();
+              setIsPlaying(false);
+            }}
+          />
+
           {/* Action buttons */}
-          <div className="pt-2 flex flex-col sm:flex-row gap-2.5">
+          <div className="flex flex-col sm:flex-row gap-2.5">
             <button
               id="btn-modal-toggle-sound"
               onClick={toggleSound}

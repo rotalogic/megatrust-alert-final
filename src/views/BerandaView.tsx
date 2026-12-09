@@ -30,6 +30,7 @@ import { RealLeafletMap } from '../components/RealLeafletMap';
 import { calculateHaversineDistanceKm } from '../utils/realSeismicFeed';
 import { elevationZone, knownElevation, SAFE_ELEVATION_M } from '../utils/elevation';
 import { NO_SAFE_POINT_MESSAGE } from '../utils/routeService';
+import { GoogleMapsLink } from '../components/GoogleMapsLink';
 import { tsunamiStatement } from '../../shared/quake';
 
 interface BerandaViewProps {
@@ -657,7 +658,8 @@ export const BerandaView: React.FC<BerandaViewProps> = ({
             )}
           </div>
 
-          <div className="mt-4 pt-3 border-t border-slate-100">
+          <div className="mt-4 pt-3 border-t border-slate-100 space-y-2">
+            <GoogleMapsLink destination={userLocation.isPlaceholder ? undefined : safePoint} />
             <button
               onClick={userLocation.isPlaceholder ? onUseRealGps : () => onSelectTab('peta')}
               className="w-full min-h-11 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"

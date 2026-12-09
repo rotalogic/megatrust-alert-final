@@ -439,6 +439,7 @@ function AuthenticatedApp({ user, onLogout }: { user: SessionUser; onLogout: () 
 
       {/* Emergency Alarm Simulation Overlay Modal */}
       <AlarmSimulationModal
+        safePoint={activeSafePoint}
         isOpen={isAlarmModalOpen}
         onClose={() => {
           setIsAlarmModalOpen(false);
