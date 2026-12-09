@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import L from 'leaflet';
 import { Earthquake, UserLocation } from '../types';
+import { escapeHtml as esc } from '../utils/escapeHtml';
 
 interface EarthquakeLeafletMiniMapProps {
   earthquake: Earthquake;
@@ -52,7 +53,7 @@ export const EarthquakeLeafletMiniMap: React.FC<EarthquakeLeafletMiniMapProps> =
         <div class="relative flex flex-col items-center">
           <div class="absolute -inset-3 bg-red-600/30 rounded-full animate-ping"></div>
           <div class="w-8 h-8 rounded-full bg-red-600 border-2 border-white shadow-lg flex items-center justify-center text-white font-black text-[10px]">
-            M${earthquake.magnitudo}
+            M${esc(earthquake.magnitudo)}
           </div>
           <div class="mt-0.5 px-1.5 py-0.2 rounded bg-slate-900 text-white text-[9px] font-bold shadow whitespace-nowrap">
             Epicenter
@@ -66,9 +67,9 @@ export const EarthquakeLeafletMiniMap: React.FC<EarthquakeLeafletMiniMapProps> =
     const epicenterMarker = L.marker([earthquake.lat, earthquake.lng], { icon: epicenterIcon }).addTo(map);
     epicenterMarker.bindPopup(`
       <div class="p-2 text-xs">
-        <div class="font-extrabold text-red-600">Gempa M ${earthquake.magnitudo}</div>
-        <div class="font-semibold text-slate-800">${earthquake.lokasi}</div>
-        <div class="text-slate-500 text-[10px] mt-0.5">Kedalaman: ${earthquake.kedalaman}</div>
+        <div class="font-extrabold text-red-600">Gempa M ${esc(earthquake.magnitudo)}</div>
+        <div class="font-semibold text-slate-800">${esc(earthquake.lokasi)}</div>
+        <div class="text-slate-500 text-[10px] mt-0.5">Kedalaman: ${esc(earthquake.kedalaman)}</div>
       </div>
     `);
 
@@ -112,7 +113,7 @@ export const EarthquakeLeafletMiniMap: React.FC<EarthquakeLeafletMiniMapProps> =
     ).addTo(map);
 
     line.bindTooltip(
-      `<div class="text-[10px] font-bold text-slate-800">Jarak: ${earthquake.jarak}</div>`,
+      `<div class="text-[10px] font-bold text-slate-800">Jarak: ${esc(earthquake.jarak)}</div>`,
       { permanent: false, sticky: true }
     );
 

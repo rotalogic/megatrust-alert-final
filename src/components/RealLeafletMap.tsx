@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { Earthquake, SafePoint, UserLocation } from '../types';
 import { elevationZone, knownElevation, pointElevation, pointElevationShort } from '../utils/elevation';
+import { escapeHtml as esc } from '../utils/escapeHtml';
 import { lookupCoordinates } from '../utils/geolocation';
 
 export type MapTileLayer = 'osm' | 'topo' | 'satellite';
@@ -180,10 +181,10 @@ export const RealLeafletMap: React.FC<RealLeafletMapProps> = ({
                   : 'bg-white border-emerald-500 text-emerald-800 hover:scale-105'
               } flex items-center gap-1 font-extrabold text-[11px] transition-all whitespace-nowrap">
                 <span class="w-2 h-2 rounded-full ${isSelected ? 'bg-white' : 'bg-emerald-500'}"></span>
-                <span>${sp.nama}</span>
+                <span>${esc(sp.nama)}</span>
                 ${
                   pointElevationShort(sp)
-                    ? `<span class="text-[9px] px-1 rounded ${isSelected ? 'bg-emerald-700 text-emerald-100' : 'bg-emerald-100 text-emerald-800'}">${pointElevationShort(sp)}</span>`
+                    ? `<span class="text-[9px] px-1 rounded ${isSelected ? 'bg-emerald-700 text-emerald-100' : 'bg-emerald-100 text-emerald-800'}">${esc(pointElevationShort(sp))}</span>`
                     : ''
                 }
               </div>
@@ -207,20 +208,20 @@ export const RealLeafletMap: React.FC<RealLeafletMapProps> = ({
             <div class="flex items-center gap-1.5 text-emerald-600 font-extrabold text-xs mb-1">
               <span>${sp.jenis === 'perkiraan' ? 'TANAH LEBIH TINGGI (PERKIRAAN)' : 'TITIK AMAN EVAKUASI'}</span>
             </div>
-            <div class="font-black text-sm text-slate-900">${sp.nama}</div>
-            <p class="text-[11px] text-slate-500 mt-1">${sp.alamat}</p>
+            <div class="font-black text-sm text-slate-900">${esc(sp.nama)}</div>
+            <p class="text-[11px] text-slate-500 mt-1">${esc(sp.alamat)}</p>
             <p class="text-[10px] text-slate-500">${
               sp.jenis === 'perkiraan'
                 ? 'Dari data elevasi, belum dicek jalan dan akses.'
-                : `Sumber: ${sp.sumber.instansi}, diakses ${sp.sumber.tanggalAkses}`
+                : `Sumber: ${esc(sp.sumber.instansi)}, diakses ${esc(sp.sumber.tanggalAkses)}`
             }</p>
-            ${sp.catatan ? `<p class="text-[10px] text-slate-500 mt-1">${sp.catatan}</p>` : ''}
+            ${sp.catatan ? `<p class="text-[10px] text-slate-500 mt-1">${esc(sp.catatan)}</p>` : ''}
             <div class="mt-2 pt-2 border-t border-slate-100 grid grid-cols-2 gap-2 text-xs">
               <div class="bg-emerald-50 text-emerald-800 p-1.5 rounded-lg text-center font-bold">
-                ${pointElevation(sp) ? `Ketinggian: ${pointElevation(sp)}` : 'Elevasi tidak tercantum'}
+                ${pointElevation(sp) ? `Ketinggian: ${esc(pointElevation(sp))}` : 'Elevasi tidak tercantum'}
               </div>
               <div class="bg-slate-100 text-slate-700 p-1.5 rounded-lg text-center font-bold">
-                Jarak: ${sp.jarakKm} km (${sp.waktuMenit} mnt)
+                Jarak: ${esc(sp.jarakKm)} km (${esc(sp.waktuMenit)} mnt)
               </div>
             </div>
           </div>
@@ -240,7 +241,7 @@ export const RealLeafletMap: React.FC<RealLeafletMapProps> = ({
             <div class="w-2.5 h-2.5 rounded-full bg-white animate-pulse"></div>
           </div>
           <div class="mt-1 px-2 py-0.5 rounded-md bg-slate-900/90 backdrop-blur-xs text-white text-[10px] font-extrabold border border-red-500/50 shadow-md whitespace-nowrap z-10">
-            Lokasi Anda (${knownElevation(userLocation) ?? '?'} mdpl)
+            Lokasi Anda (${esc(knownElevation(userLocation) ?? '?')} mdpl)
           </div>
         </div>
       `,
@@ -268,12 +269,12 @@ export const RealLeafletMap: React.FC<RealLeafletMapProps> = ({
           <span class="w-2 h-2 rounded-full bg-red-500"></span>
           <span>POSISI ANDA SAAT INI</span>
         </div>
-        <div class="font-black text-sm text-slate-900">${userLocation.nama}</div>
+        <div class="font-black text-sm text-slate-900">${esc(userLocation.nama)}</div>
         <div class="mt-2 text-xs space-y-1">
           <div class="flex justify-between text-slate-600">
             <span>Elevasi Saat Ini:</span>
             <span class="font-black ${elevationZone(userLocation) === 'high' ? 'text-emerald-700' : 'text-slate-800'}">
-              ${knownElevation(userLocation) ?? '?'} mdpl
+              ${esc(knownElevation(userLocation) ?? '?')} mdpl
             </span>
           </div>
           <div class="flex justify-between text-slate-500 text-[11px]">
@@ -334,7 +335,7 @@ export const RealLeafletMap: React.FC<RealLeafletMapProps> = ({
           <div class="relative flex flex-col items-center">
             <div class="absolute -inset-4 bg-red-600/30 rounded-full animate-ping"></div>
             <div class="w-9 h-9 rounded-full bg-red-700 border-2 border-white shadow-xl flex items-center justify-center text-white">
-              <span class="font-black text-[11px]">M${earthquake.magnitudo}</span>
+              <span class="font-black text-[11px]">M${esc(earthquake.magnitudo)}</span>
             </div>
             <div class="mt-1 px-2 py-0.5 rounded bg-red-950/90 text-red-200 text-[9px] font-bold border border-red-500 whitespace-nowrap shadow">
               Pusat Gempa BMKG
@@ -349,10 +350,10 @@ export const RealLeafletMap: React.FC<RealLeafletMapProps> = ({
       epicenterMarker.bindPopup(`
         <div class="p-3 text-slate-800 max-w-xs">
           <div class="text-xs font-black text-red-600 uppercase tracking-wider">Pusat Gempa Megathrust</div>
-          <div class="font-black text-base text-slate-900 mt-1">M ${earthquake.magnitudo} &bull; ${earthquake.lokasi}</div>
+          <div class="font-black text-base text-slate-900 mt-1">M ${esc(earthquake.magnitudo)} &bull; ${esc(earthquake.lokasi)}</div>
           <div class="text-xs text-slate-600 mt-2 space-y-1">
-            <div>Kedalaman: <span class="font-bold text-slate-900">${earthquake.kedalaman}</span></div>
-            <div>Waktu: <span class="font-bold text-slate-900">${earthquake.waktu}</span></div>
+            <div>Kedalaman: <span class="font-bold text-slate-900">${esc(earthquake.kedalaman)}</span></div>
+            <div>Waktu: <span class="font-bold text-slate-900">${esc(earthquake.waktu)}</span></div>
             <div class="text-red-700 font-bold mt-1">Status: Potensi Gelombang Tsunami Tinggi</div>
           </div>
         </div>

@@ -3,7 +3,8 @@ import path from 'node:path';
 import express from 'express';
 import { toNodeHandler, fromNodeHeaders } from 'better-auth/node';
 import { getMigrations } from 'better-auth/db/migration';
-import { cronSecret, dataDir, distDir, isProduction, port, sms, vapid } from './config';
+import { appUrl, authSecret, cronSecret, dataDir, distDir, isProduction, port, sms, vapid } from './config';
+import { createSecretBox } from './secretBox';
 import { createSmsSender } from './sms';
 import { createPushService } from './pushService';
 import { createWebPushSender } from './webPush';
@@ -24,7 +25,9 @@ if (isProduction && !fs.existsSync(path.join(distDir, 'index.html'))) {
 const { runMigrations } = await getMigrations(auth.options);
 await runMigrations();
 
-const store = createStore(path.join(dataDir, 'megatrust.db'));
+const store = createStore(path.join(dataDir, 'megatrust.db'), createSecretBox(authSecret));
+const sealed = store.sealStoredCredentials();
+if (sealed > 0) console.log(`[store] ${sealed} akun: token dan API key lama kini tersimpan terenkripsi.`);
 const smsSender = sms ? createSmsSender(sms) : undefined;
 const service = createSosService(store, (contacts, botToken, message) => deliverToContacts(contacts, botToken, message, fetch, smsSender));
 store.requeueInterrupted();
@@ -39,6 +42,7 @@ const app = createApp({
   service,
   push,
   smsEnabled: !!sms,
+  hsts: isProduction && appUrl.startsWith('https:'),
   cronSecret,
   lastScanAt: () => lastScan,
   authHandler: toNodeHandler(auth),

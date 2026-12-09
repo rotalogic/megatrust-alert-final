@@ -115,7 +115,7 @@ Satu proses Node menyajikan aplikasi dan API sekaligus. Hosting yang dipakai har
 | Nama | Wajib | Isi |
 | --- | --- | --- |
 | `APP_URL` | Ya | Alamat publik, harus diawali `https://`. |
-| `BETTER_AUTH_SECRET` | Ya | Minimal 32 karakter acak. |
+| `BETTER_AUTH_SECRET` | Ya | Minimal 32 karakter acak. Juga dipakai mengenkripsi token Telegram dan API key CallMeBot di database. Jangan diganti setelah pengguna menyimpan token, karena token lama tidak bisa dibuka lagi dan harus diisi ulang. |
 | `DATA_DIR` | Ya | Folder di penyimpanan persisten, misalnya `/var/data`. |
 | `PORT` | Tidak | Biasanya diisi oleh hosting. Bawaan 8787. |
 | `CRON_SECRET` | Tidak | Mengaktifkan `POST /api/sos/check` sebagai cadangan. |

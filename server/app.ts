@@ -14,6 +14,7 @@ import {
 } from './validate';
 import { PushService } from './pushService';
 import { summarize } from '../shared/responder';
+import { securityHeaders } from './securityHeaders';
 
 interface AppOptions {
   store: Store;
@@ -27,6 +28,8 @@ interface AppOptions {
   push?: { service: PushService; publicKey: string };
   /** SMS fallback for SOS is configured on the server. Off unless the host turns it on. */
   smsEnabled?: boolean;
+  /** Send Strict-Transport-Security. Only for a deployment that is served over HTTPS. */
+  hsts?: boolean;
 }
 
 const SCAN_STALE_MS = 60_000;
@@ -37,8 +40,10 @@ function secretMatches(given: string, expected: string): boolean {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-export function createApp({ store, service, getUserId, authHandler, cronSecret, lastScanAt, push, smsEnabled }: AppOptions): Express {
+export function createApp({ store, service, getUserId, authHandler, cronSecret, lastScanAt, push, smsEnabled, hsts = false }: AppOptions): Express {
   const app = express();
+  app.disable('x-powered-by');
+  app.use(securityHeaders({ hsts }));
 
   // Public for the host's monitor, so it carries no account data.
   app.get('/api/health', (_req, res) => {

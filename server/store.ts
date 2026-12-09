@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { SosContact, SosLocation, SosRecord } from '../shared/sos';
 import { DEFAULT_CRITERIA } from '../shared/quake';
 import { SharingRow } from '../shared/responder';
+import { SecretBox, plainBox } from './secretBox';
 
 export type TimerStatus = 'idle' | 'counting' | 'sending' | 'safe' | 'dispatched';
 
@@ -64,8 +65,22 @@ const toPushRow = (row: Row): PushRow => ({
   lastEvent: row.last_event_time ? { time: row.last_event_time, lat: row.last_event_lat, lng: row.last_event_lng } : null,
 });
 
-export function createStore(filename: string) {
+export function createStore(filename: string, secrets: SecretBox = plainBox) {
   const db = new DatabaseSync(filename);
+
+  /** A value that cannot be opened (the server secret changed) reads as empty, loudly, so SOS never crashes on it. */
+  const openText = (stored: string): string => {
+    try {
+      return secrets.open(stored);
+    } catch {
+      console.error('[store] Kredensial tersimpan tidak bisa dibuka. Apakah BETTER_AUTH_SECRET berubah? Pengguna perlu mengisinya ulang.');
+      return '';
+    }
+  };
+  const sealContacts = (contacts: SosContact[]): string =>
+    JSON.stringify(contacts.map((c) => (c.callMeBotApiKey ? { ...c, callMeBotApiKey: secrets.seal(c.callMeBotApiKey) } : c)));
+  const openContacts = (json: string): SosContact[] =>
+    (JSON.parse(json) as SosContact[]).map((c) => (c.callMeBotApiKey ? { ...c, callMeBotApiKey: openText(c.callMeBotApiKey) || undefined } : c));
   db.exec(`
     CREATE TABLE IF NOT EXISTS user_settings (
       user_id TEXT PRIMARY KEY,
@@ -176,12 +191,27 @@ export function createStore(filename: string) {
       const row = db.prepare('SELECT * FROM user_settings WHERE user_id = ?').get(userId) as Row | undefined;
       if (!row) return { ...DEFAULT_SETTINGS };
       return {
-        contacts: JSON.parse(row.contacts_json),
-        telegramBotToken: row.bot_token,
+        contacts: openContacts(row.contacts_json),
+        telegramBotToken: openText(row.bot_token),
         durationSeconds: row.duration_seconds,
         radiusKm: row.radius_km,
         minMagnitude: row.min_magnitude,
       };
+    },
+
+    /** Run at start: rows saved before encryption existed are rewritten sealed. Returns how many changed. */
+    sealStoredCredentials(): number {
+      const rows = db.prepare('SELECT user_id, contacts_json, bot_token FROM user_settings').all() as Row[];
+      const update = db.prepare('UPDATE user_settings SET contacts_json = ?, bot_token = ? WHERE user_id = ?');
+      let changed = 0;
+      for (const row of rows) {
+        const contacts = sealContacts(JSON.parse(row.contacts_json));
+        const token = secrets.seal(row.bot_token);
+        if (contacts === row.contacts_json && token === row.bot_token) continue;
+        update.run(contacts, token, row.user_id);
+        changed++;
+      }
+      return changed;
     },
 
     saveSettings(userId: string, settings: AccountSettings): void {
@@ -191,8 +221,8 @@ export function createStore(filename: string) {
          VALUES (?, ?, ?, ?, ?, ?)`
       ).run(
         userId,
-        JSON.stringify(settings.contacts),
-        settings.telegramBotToken,
+        sealContacts(settings.contacts),
+        secrets.seal(settings.telegramBotToken),
         settings.durationSeconds,
         settings.radiusKm,
         settings.minMagnitude
