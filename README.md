@@ -40,20 +40,42 @@ Pengaturan opsional (login Google, rahasia sesi, alamat publik) dijelaskan di `.
 
 ## Mengisi titik evakuasi resmi
 
-Titik evakuasi dibaca dari [`data/titik-evakuasi.csv`](data/titik-evakuasi.csv). File itu masih kosong, dan hanya boleh diisi dari data instansi pemerintah.
+Titik evakuasi dibaca dari [`data/titik-evakuasi.csv`](data/titik-evakuasi.csv), dan hanya boleh diisi dari data instansi pemerintah.
+
+### Isi berkas saat ini
+
+79 titik berstatus **eksisting** dari layanan GIS BNPB (`gis.bnpb.go.id`), hasil riset tanggal 9 Desember 2026:
+
+| Wilayah | Titik | Jenis |
+| --- | ---: | --- |
+| Kabupaten Badung, Bali | 58 | 50 gedung evakuasi vertikal (hotel dan bangunan bertingkat di Nusa Dua, Jimbaran, Kuta, Seminyak, Tanjung Benoa), 6 titik kumpul, 3 evakuasi horizontal. Satu gedung tercatat dua nama di koordinat yang sama dan dimuat sekali. |
+| Kabupaten Jembrana, Bali | 8 | Tempat evakuasi sementara (TES). |
+| Kabupaten Cilacap, Jawa Tengah | 13 | 7 TES dan 6 tempat evakuasi akhir (TEA), namanya hanya nomor atau kode dari sumber. |
+
+Yang perlu diketahui:
+
+- Titik **usulan atau rekomendasi tidak dimasukkan** (97 titik di sumber yang sama). Itu rencana, belum tentu terbangun.
+- Data Badung berasal dari survei sekitar 2018. Nama hotel dan status kerja samanya bisa sudah berubah. Catatan ini tampil di aplikasi.
+- Sumber hampir tidak mencantumkan elevasi tanah, jadi kolom `elevasi` **kosong** untuk semua titik. Tiga titik evakuasi horizontal di Nusa Dua mencatat "+40/+58/+50 m HWL" tanpa menjelaskan acuan tingginya, sehingga angkanya hanya ada di `catatan`. Ketinggian gedung juga tidak dianggap sebagai elevasi tanah.
+- Nama ditulis persis seperti di sumber, termasuk salah ketik di sumber ("titk kumpul pantai samuh"). Beberapa gedung muncul dua kali dengan koordinat yang beda tipis, sebagaimana tercatat di sumber.
+- Belum ada titik berkoordinat dari sumber resmi untuk Malang Selatan. 12 gedung TES Kementerian PUPR hanya diumumkan tanpa koordinat, jadi tidak dimasukkan.
+- Cocokkan tiap baris dengan layanan aslinya sebelum deploy. Pemeriksaan di bawah tidak bisa membuktikan sumbernya asli.
+
+### Format berkas
 
 | Kolom | Isi |
 | --- | --- |
 | `nama`, `alamat` | Seperti tertulis di sumber. |
 | `lat`, `lng` | Koordinat desimal di wilayah Indonesia. |
-| `elevasi` | Meter di atas permukaan laut menurut sumber. |
-| `sumber_instansi` | Nama instansi, misalnya BPBD kabupaten atau kota. |
+| `elevasi` | Meter di atas permukaan laut menurut sumber. **Boleh kosong** bila sumber tidak mencantumkannya; aplikasi lalu menulis "elevasi tidak tercantum", bukan angka tebakan. |
+| `sumber_instansi` | Nama instansi, misalnya BNPB atau BPBD kabupaten atau kota. |
 | `sumber_rujukan` | Tautan berdomain `.go.id`, atau judul dan nomor dokumen resmi. |
 | `tanggal_akses` | `YYYY-MM-DD`. |
+| `catatan` | Opsional. Keterangan dari sumber, misalnya tahun survei atau kapasitas. Tampil di bawah sumber titik. |
 
-Semua kolom wajib. Satu baris yang kurang atau tidak memenuhi syarat membuat `npm run build` dan `npm test` gagal, disertai nomor barisnya. CSV dari Excel dengan pemisah titik koma juga terbaca.
+Kolom selain `elevasi` dan `catatan` wajib. Satu baris yang kurang atau tidak memenuhi syarat membuat `npm run build` dan `npm test` gagal, disertai nomor barisnya. CSV dari Excel dengan pemisah titik koma juga terbaca.
 
-Pemeriksaan ini menolak isian yang asal, tetapi **tidak bisa membuktikan sumbernya asli**. Cocokkan tiap baris dengan dokumen aslinya sebelum deploy. Titik hanya ditampilkan kepada pengguna dalam jarak 10 km.
+Pemeriksaan ini menolak isian yang asal, tetapi **tidak bisa membuktikan sumbernya asli**. Titik hanya ditampilkan kepada pengguna dalam jarak 10 km.
 
 ### Tanah lebih tinggi dari data elevasi (perkiraan)
 

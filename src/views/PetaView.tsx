@@ -21,7 +21,7 @@ import { Earthquake, SafePoint, UserLocation, MapSubTab, TurnInstruction } from 
 import { RealLeafletMap } from '../components/RealLeafletMap';
 import { ElevationHazardDiagram } from '../components/ElevationHazardDiagram';
 import { getSafePointsForLocation, fetchEvacuationRoute, noSafePointMessage, HigherGroundStatus, RouteResult } from '../utils/routeService';
-import { elevationZone, knownElevation } from '../utils/elevation';
+import { climbMetres, elevationZone, knownElevation, pointElevation, pointElevationShort } from '../utils/elevation';
 import { lookupCoordinates } from '../utils/geolocation';
 import { GoogleMapsLink } from '../components/GoogleMapsLink';
 import { SafePointSource } from '../components/SafePointSource';
@@ -114,8 +114,8 @@ export const PetaView: React.FC<PetaViewProps> = ({
   // Elevation calculation
   const myElevation = knownElevation(userLocation);
   const zone = elevationZone(userLocation);
-  const elevationDifference =
-    myElevation === null || !activeDestination ? null : Math.max(activeDestination.elevasi - myElevation, 0);
+  const rawClimb = activeDestination ? climbMetres(activeDestination, myElevation) : null;
+  const elevationDifference = rawClimb === null ? null : Math.max(rawClimb, 0);
   const climb = elevationDifference === null ? '?' : `+${elevationDifference}`;
   const myMetres = myElevation === null ? '?' : `${myElevation}`;
 
@@ -382,9 +382,11 @@ export const PetaView: React.FC<PetaViewProps> = ({
                         <div>
                           <div className="flex items-center gap-1.5">
                             <span className="font-bold text-xs text-slate-900">{sp.nama}</span>
-                            <span className="px-1.5 py-0.2 rounded-md bg-emerald-100 text-emerald-800 font-extrabold text-[10px]">
-                              +{sp.elevasi}m
-                            </span>
+                            {pointElevationShort(sp) && (
+                              <span className="px-1.5 py-0.2 rounded-md bg-emerald-100 text-emerald-800 font-extrabold text-[10px]">
+                                {pointElevationShort(sp)}
+                              </span>
+                            )}
                           </div>
                           <p className="text-[11px] text-slate-500 mt-0.5 truncate max-w-[190px]">{sp.alamat}</p>
                           <div className="text-[10px] text-slate-500 font-bold mt-1">
@@ -473,7 +475,8 @@ export const PetaView: React.FC<PetaViewProps> = ({
                     <h4 className="font-extrabold text-sm text-slate-900">Diagram Penampang Elevasi & Bahaya Gelombang</h4>
                     {activeDestination && (
                       <span className="text-[11px] font-bold text-slate-500">
-                        Target: {activeDestination.nama} (+{activeDestination.elevasi}m)
+                        Target: {activeDestination.nama}
+                        {pointElevationShort(activeDestination) && ` (${pointElevationShort(activeDestination)})`}
                       </span>
                     )}
                   </div>
@@ -510,7 +513,9 @@ export const PetaView: React.FC<PetaViewProps> = ({
                   <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Kenaikan Elevasi</span>
                   <div className="text-3xl font-black text-emerald-700 mt-1">{climb} m</div>
                   <span className="text-xs text-slate-500 mt-0.5 block">
-                    {myMetres}m ke {activeDestination.elevasi}m
+                    {activeDestination.elevasi === null
+                      ? `Elevasi titik tujuan tidak tercantum di sumber`
+                      : `${myMetres}m ke ${activeDestination.elevasi}m`}
                   </span>
                 </div>
               </div>
@@ -568,7 +573,9 @@ export const PetaView: React.FC<PetaViewProps> = ({
                     <div key={sp.id} className="p-3 rounded-2xl border border-slate-200 bg-slate-50/50 flex items-center justify-between">
                       <div>
                         <div className="text-xs font-bold text-slate-900">{sp.nama}</div>
-                        <div className="text-[11px] text-slate-500">+{sp.elevasi} mdpl &bull; {sp.jarakKm} km</div>
+                        <div className="text-[11px] text-slate-500">
+                          {pointElevation(sp) ? `${pointElevation(sp)} • ` : ''}{sp.jarakKm} km
+                        </div>
                       </div>
                       <button
                         onClick={() => {
@@ -599,7 +606,8 @@ export const PetaView: React.FC<PetaViewProps> = ({
                 <div>
                   <span className="text-xs font-bold uppercase tracking-wider text-slate-400">Rute Evakuasi Aktif</span>
                   <h3 className="text-xl font-extrabold text-slate-900 mt-0.5">
-                    Menuju {activeDestination.nama} (+{activeDestination.elevasi} mdpl)
+                    Menuju {activeDestination.nama}
+                    {pointElevation(activeDestination) && ` (${pointElevation(activeDestination)})`}
                   </h3>
                   <p className="text-xs text-slate-500 mt-0.5">
                     Titik awal: <strong className="text-slate-700">{userLocation.nama}</strong> ({myMetres} mdpl)
@@ -657,7 +665,9 @@ export const PetaView: React.FC<PetaViewProps> = ({
                 </div>
                 <div className="p-3 rounded-2xl bg-slate-50 border border-slate-100">
                   <span className="text-[10px] font-bold text-slate-400 uppercase">Elevasi Target</span>
-                  <div className="text-base font-black text-emerald-600 mt-0.5">+{activeDestination.elevasi} mdpl</div>
+                  <div className="text-base font-black text-emerald-600 mt-0.5">
+                    {pointElevation(activeDestination) ?? 'Tidak tercantum'}
+                  </div>
                 </div>
                 <div className="p-3 rounded-2xl bg-slate-50 border border-slate-100">
                   <span className="text-[10px] font-bold text-slate-400 uppercase">Kenaikan</span>
@@ -827,7 +837,7 @@ export const PetaView: React.FC<PetaViewProps> = ({
                       <div>
                         <div className="text-xs font-bold">{sp.nama}</div>
                         <div className="text-[10px] text-slate-500">
-                          +{sp.elevasi} mdpl &bull; {sp.jarakKm} km (&plusmn; {sp.waktuMenit} mnt)
+                          {pointElevation(sp) ? `${pointElevation(sp)} • ` : ''}{sp.jarakKm} km (&plusmn; {sp.waktuMenit} mnt)
                         </div>
                       </div>
                       {isCurrent && (

@@ -25,7 +25,7 @@ export const SafePointSource: React.FC<{ point: SafePoint }> = ({ point }) => {
       ) : (
         rujukan
       )}
-      . Diakses {accessDate(tanggalAkses)}.
+      . Diakses {accessDate(tanggalAkses)}.{point.catatan && <> {point.catatan}</>}
     </p>
   );
 };

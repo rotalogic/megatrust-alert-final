@@ -64,3 +64,32 @@ test('CSV Excel berpemisah titik koma dan desimal koma terbaca', () => {
   ].join('\r\n');
   assert.equal(parseSafePoints(csv, today)[0].lat, -1.5);
 });
+
+test('elevasi boleh kosong dan tersimpan sebagai null, catatan opsional', () => {
+  const [point] = parse(row({ elevasi: '' }));
+  assert.equal(point.elevasi, null);
+  assert.equal(point.catatan, null);
+});
+
+test('kolom catatan dibaca bila ada, dan tetap diperiksa dari tanda < >', () => {
+  const withNote = [`${header},catatan`, `${row()},"Survei 2018, nama bisa berubah"`].join('\n');
+  assert.equal(parseSafePoints(withNote, today)[0].catatan, 'Survei 2018, nama bisa berubah');
+  const badNote = [`${header},catatan`, `${row()},<script>`].join('\n');
+  assert.throws(() => parseSafePoints(badNote, today), /catatan tidak boleh berisi/);
+});
+
+test('elevasi yang diisi tetap harus angka masuk akal', () => {
+  assert.throws(() => parse(row({ elevasi: '9000' })), /elevasi harus angka/);
+});
+
+test('setiap titik di berkas repo punya sumber resmi dan koordinat yang tidak kembar', () => {
+  const csv = readFileSync(new URL('../data/titik-evakuasi.csv', import.meta.url), 'utf8');
+  const points = parseSafePoints(csv);
+  assert.ok(points.length > 0);
+  for (const point of points) {
+    assert.ok(point.sumber.instansi, `${point.nama}: instansi kosong`);
+    assert.ok(point.sumber.rujukan, `${point.nama}: rujukan kosong`);
+    assert.ok(point.elevasi === null || Number.isFinite(point.elevasi), `${point.nama}: elevasi bukan angka`);
+  }
+  assert.equal(new Set(points.map((point) => point.id)).size, points.length);
+});

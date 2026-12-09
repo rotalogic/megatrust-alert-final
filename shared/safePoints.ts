@@ -6,7 +6,10 @@ export interface SafePointRecord {
   alamat: string;
   lat: number;
   lng: number;
-  elevasi: number;
+  /** Metres above sea level as the source states it. Null when the source gives none. */
+  elevasi: number | null;
+  /** Caveats from the source, such as the survey year. Null when there are none. */
+  catatan: string | null;
   sumber: {
     instansi: string;
     /** A .go.id address, or the title of the official document. */
@@ -16,6 +19,7 @@ export interface SafePointRecord {
   };
 }
 
+/** Columns the header must contain. `elevasi` may be empty in a row. */
 export const SAFE_POINT_COLUMNS = [
   'nama',
   'alamat',
@@ -27,7 +31,10 @@ export const SAFE_POINT_COLUMNS = [
   'tanggal_akses',
 ] as const;
 
-type Column = (typeof SAFE_POINT_COLUMNS)[number];
+/** Columns the header may leave out, and rows may leave empty. */
+const OPTIONAL_COLUMNS: readonly Column[] = ['elevasi', 'catatan'];
+
+type Column = (typeof SAFE_POINT_COLUMNS)[number] | 'catatan';
 
 /** Government bodies. This catches careless entries; it cannot prove a source is genuine. */
 const OFFICIAL_BODY = /\b(BPBD|BNPB|BMKG|BIG|BASARNAS|PVMBG|Badan Geologi|Pemerintah|Pemprov|Pemkab|Pemkot|Dinas|Kementerian|Kecamatan|Kelurahan)\b/i;
@@ -100,8 +107,8 @@ export function parseSafePoints(csv: string, today = new Date()): SafePointRecor
     if (cells.length !== header.length) problems.push(`jumlah kolom ${cells.length}, seharusnya ${header.length}`);
 
     const get = (column: Column) => cells[header.indexOf(column)] ?? '';
-    for (const column of SAFE_POINT_COLUMNS) {
-      if (!get(column)) problems.push(`${column} kosong`);
+    for (const column of [...SAFE_POINT_COLUMNS, 'catatan'] as Column[]) {
+      if (!get(column) && !OPTIONAL_COLUMNS.includes(column)) problems.push(`${column} kosong`);
       // The map popup builds HTML from these values.
       else if (/[<>]/.test(get(column))) problems.push(`${column} tidak boleh berisi < atau >`);
     }
@@ -140,7 +147,8 @@ export function parseSafePoints(csv: string, today = new Date()): SafePointRecor
       alamat: get('alamat'),
       lat,
       lng,
-      elevasi,
+      elevasi: get('elevasi') ? elevasi : null,
+      catatan: get('catatan') || null,
       sumber: { instansi: get('sumber_instansi'), rujukan: get('sumber_rujukan'), tanggalAkses: get('tanggal_akses') },
     });
   }

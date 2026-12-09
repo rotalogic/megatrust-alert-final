@@ -28,7 +28,7 @@ import {
 import { Earthquake, SafePoint, UserLocation, NavTab, SeismicNetworkStatus } from '../types';
 import { RealLeafletMap } from '../components/RealLeafletMap';
 import { calculateHaversineDistanceKm } from '../utils/realSeismicFeed';
-import { elevationZone, knownElevation, SAFE_ELEVATION_M } from '../utils/elevation';
+import { climbMetres, elevationZone, knownElevation, pointElevation, SAFE_ELEVATION_M } from '../utils/elevation';
 import { noSafePointMessage, HigherGroundStatus } from '../utils/routeService';
 import { GoogleMapsLink } from '../components/GoogleMapsLink';
 import { SafePointSource } from '../components/SafePointSource';
@@ -425,7 +425,7 @@ export const BerandaView: React.FC<BerandaViewProps> = ({
                   <h4 className="text-base font-extrabold text-white mt-0.5">Ketinggian Anda dan Tujuan</h4>
                 </div>
                 <div className="px-3 py-1 rounded-xl bg-red-500/20 text-red-300 border border-red-500/30 text-xs font-black">
-                  Kenaikan: {myElevation === null ? 'belum diketahui' : `+${safePoint.elevasi - myElevation} m`}
+                  Kenaikan: {climbMetres(safePoint, myElevation) === null ? 'belum diketahui' : `+${climbMetres(safePoint, myElevation)} m`}
                 </div>
               </div>
 
@@ -434,7 +434,9 @@ export const BerandaView: React.FC<BerandaViewProps> = ({
                 <p className="text-xs text-slate-300">
                   {safePoint.jenis === 'perkiraan'
                     ? 'Perkiraan elevasi dari data medan, bukan titik resmi. '
-                    : `Elevasi tujuan menurut ${safePoint.sumber.instansi}. `}
+                    : safePoint.elevasi === null
+                      ? `${safePoint.sumber.instansi} tidak mencantumkan elevasi titik ini. `
+                      : `Elevasi tujuan menurut ${safePoint.sumber.instansi}. `}
                   Profil tanah di sepanjang jalan tidak diketahui.
                 </p>
               </div>
@@ -446,7 +448,7 @@ export const BerandaView: React.FC<BerandaViewProps> = ({
                 </div>
                 <div className="bg-slate-800/80 p-2.5 rounded-xl text-center">
                   <div className="text-[10px] text-slate-400 font-bold uppercase">Target Ketinggian</div>
-                  <div className="font-black text-emerald-400 mt-0.5">+{safePoint.elevasi} mdpl</div>
+                  <div className="font-black text-emerald-400 mt-0.5">{pointElevation(safePoint) ?? 'tidak tercantum'}</div>
                 </div>
                 <div className="bg-slate-800/80 p-2.5 rounded-xl text-center">
                   <div className="text-[10px] text-slate-400 font-bold uppercase">Jarak Tempuh</div>
@@ -615,9 +617,9 @@ export const BerandaView: React.FC<BerandaViewProps> = ({
               <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
                 {safePoint?.jenis === 'perkiraan' ? 'Tanah Lebih Tinggi (Perkiraan)' : 'Titik Aman Terdekat'}
               </span>
-              {!userLocation.isPlaceholder && safePoint && (
+              {!userLocation.isPlaceholder && safePoint && pointElevation(safePoint) && (
                 <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase bg-emerald-100 text-emerald-800">
-                  +{safePoint.elevasi} mdpl
+                  {pointElevation(safePoint)}
                 </span>
               )}
             </div>

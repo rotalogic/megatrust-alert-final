@@ -102,7 +102,9 @@ const distanceLabel = (meters: number) =>
 const arrivalNote = (point: SafePoint) =>
   point.jenis === 'perkiraan'
     ? `Perkiraan elevasi ${point.elevasi} mdpl dari data medan. Belum dicek apakah ada jalan, bangunan, atau izin masuk.`
-    : `Elevasi titik ini ${point.elevasi} mdpl menurut ${point.sumber.instansi}.`;
+    : point.elevasi === null
+      ? `Titik ini dari ${point.sumber.instansi}. Sumber tidak mencantumkan elevasinya.`
+      : `Elevasi titik ini ${point.elevasi} mdpl menurut ${point.sumber.instansi}.`;
 
 /** Used without a street route: direction and distance only, since the terrain and roads are unknown. */
 function straightLineInstructions(userLoc: UserLocation, safePoint: SafePoint): TurnInstruction[] {

@@ -71,6 +71,7 @@ export async function findHigherGround(location: UserLocation): Promise<SafePoin
     lat: Math.round(ground.lat * 1e5) / 1e5,
     lng: Math.round(ground.lng * 1e5) / 1e5,
     elevasi: ground.elevasi,
+    catatan: null,
     sumber: { ...TERRAIN_SOURCE, tanggalAkses: today },
     jarakKm: Math.max(ground.jarakKm, 0.2),
     waktuMenit: walkingMinutes(ground.jarakKm),

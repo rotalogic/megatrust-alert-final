@@ -1,5 +1,6 @@
 import React from 'react';
 import { UserLocation, SafePoint, Earthquake } from '../types';
+import { NO_POINT_ELEVATION, pointElevationShort } from '../utils/elevation';
 
 interface ElevationHazardDiagramProps {
   userLocation: UserLocation;
@@ -49,14 +50,18 @@ const SAMPLES = 28;
 
 export const ElevationHazardDiagram: React.FC<ElevationHazardDiagramProps> = ({
   userLocation,
-  destination,
+  destination: chosenDestination,
   earthquake,
 }) => {
+  // A point whose source states no elevation is not drawn: there is no height to plot.
+  const destination = chosenDestination && chosenDestination.elevasi !== null ? chosenDestination : undefined;
+  const destinationNotDrawn = chosenDestination && !destination ? chosenDestination : undefined;
   const runupMeters = estimateRunupMeters(earthquake);
   const category = classifyTsunami(earthquake, runupMeters);
   const style = CATEGORY_STYLE[category];
 
   const targetElevation = destination?.elevasi ?? userLocation.elevasi;
+  const destinationLabel = destination ? pointElevationShort(destination) : null;
   const roundedMax = Math.max(60, Math.ceil((Math.max(targetElevation, 40, runupMeters) + 15) / 10) * 10);
   const yFor = (elevation: number) =>
     CHART_BOTTOM - (Math.min(elevation, roundedMax) / roundedMax) * (CHART_BOTTOM - CHART_TOP);
@@ -170,7 +175,7 @@ export const ElevationHazardDiagram: React.FC<ElevationHazardDiagramProps> = ({
             <circle r="14" fill="rgba(16,185,129,0.22)" className="animate-pulse" />
             <circle r="5.5" fill="#059669" stroke="#fff" strokeWidth="1.5" />
             <text x="-8" y="-12" fontSize="10" fontWeight="800" fill="#059669" textAnchor="end">
-              {destination.nama} (+{destination.elevasi}m)
+              {destination.nama} ({destinationLabel})
             </text>
           </g>
         )}
@@ -189,6 +194,11 @@ export const ElevationHazardDiagram: React.FC<ElevationHazardDiagramProps> = ({
         {destination && (
           <span className="flex items-center gap-1.5">
             <span className="w-2 h-2 rounded-full bg-emerald-600" /> Titik Evakuasi
+          </span>
+        )}
+        {destinationNotDrawn && (
+          <span className="w-full font-medium">
+            {destinationNotDrawn.nama}: {NO_POINT_ELEVATION}, jadi tidak digambar.
           </span>
         )}
         <span className="w-full font-medium">Bentuk tanah pada gambar adalah skema, bukan profil sebenarnya.</span>

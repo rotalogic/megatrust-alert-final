@@ -13,7 +13,7 @@ import {
   Mountain
 } from 'lucide-react';
 import { Earthquake, SafePoint, UserLocation } from '../types';
-import { elevationZone, knownElevation } from '../utils/elevation';
+import { elevationZone, knownElevation, pointElevation, pointElevationShort } from '../utils/elevation';
 import { lookupCoordinates } from '../utils/geolocation';
 
 export type MapTileLayer = 'osm' | 'topo' | 'satellite';
@@ -181,9 +181,11 @@ export const RealLeafletMap: React.FC<RealLeafletMapProps> = ({
               } flex items-center gap-1 font-extrabold text-[11px] transition-all whitespace-nowrap">
                 <span class="w-2 h-2 rounded-full ${isSelected ? 'bg-white' : 'bg-emerald-500'}"></span>
                 <span>${sp.nama}</span>
-                <span class="text-[9px] px-1 rounded ${isSelected ? 'bg-emerald-700 text-emerald-100' : 'bg-emerald-100 text-emerald-800'}">
-                  +${sp.elevasi}m
-                </span>
+                ${
+                  pointElevationShort(sp)
+                    ? `<span class="text-[9px] px-1 rounded ${isSelected ? 'bg-emerald-700 text-emerald-100' : 'bg-emerald-100 text-emerald-800'}">${pointElevationShort(sp)}</span>`
+                    : ''
+                }
               </div>
               <div class="w-1.5 h-2 bg-emerald-600 -mt-0.5"></div>
             </div>
@@ -212,9 +214,10 @@ export const RealLeafletMap: React.FC<RealLeafletMapProps> = ({
                 ? 'Dari data elevasi, belum dicek jalan dan akses.'
                 : `Sumber: ${sp.sumber.instansi}, diakses ${sp.sumber.tanggalAkses}`
             }</p>
+            ${sp.catatan ? `<p class="text-[10px] text-slate-500 mt-1">${sp.catatan}</p>` : ''}
             <div class="mt-2 pt-2 border-t border-slate-100 grid grid-cols-2 gap-2 text-xs">
               <div class="bg-emerald-50 text-emerald-800 p-1.5 rounded-lg text-center font-bold">
-                Ketinggian: +${sp.elevasi} mdpl
+                ${pointElevation(sp) ? `Ketinggian: ${pointElevation(sp)}` : 'Elevasi tidak tercantum'}
               </div>
               <div class="bg-slate-100 text-slate-700 p-1.5 rounded-lg text-center font-bold">
                 Jarak: ${sp.jarakKm} km (${sp.waktuMenit} mnt)
@@ -576,7 +579,10 @@ export const RealLeafletMap: React.FC<RealLeafletMapProps> = ({
           {selectedSafePoint && (
             <div className="flex items-center gap-1.5 font-bold text-emerald-700">
               <span className="w-2.5 h-2.5 rounded-full bg-emerald-600"></span>
-              <span>Tujuan: {selectedSafePoint.nama} (+{selectedSafePoint.elevasi}m)</span>
+              <span>
+                Tujuan: {selectedSafePoint.nama}
+                {pointElevationShort(selectedSafePoint) && ` (${pointElevationShort(selectedSafePoint)})`}
+              </span>
             </div>
           )}
 
