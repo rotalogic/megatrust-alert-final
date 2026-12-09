@@ -1,5 +1,6 @@
 import { SosContact, SosLocation } from '../shared/sos';
 import { CRITERIA_LIMITS, QuakeCriteria } from '../shared/quake';
+import { PushTarget } from './store';
 
 const BOT_TOKEN = /^\d{3,20}:[A-Za-z0-9_-]{5,100}$/;
 const CHAT_ID = /^(-?\d{1,20}|@\w{5,32})$/;
@@ -64,6 +65,27 @@ export function parseLocation(value: unknown): SosLocation | null {
 export function isCriterion(name: keyof QuakeCriteria, value: unknown): value is number {
   const [min, max] = CRITERIA_LIMITS[name];
   return typeof value === 'number' && value >= min && value <= max;
+}
+
+/**
+ * The server posts to whatever address a subscription names, so only the push services of the
+ * main browsers are accepted. Anything else could aim the server at an internal address.
+ */
+const PUSH_HOSTS = /^(?:[a-z0-9-]+\.)*(?:googleapis\.com|push\.services\.mozilla\.com|notify\.windows\.com|push\.apple\.com)$/;
+
+export function parsePushSubscription(value: unknown): PushTarget | null {
+  const s = (value ?? {}) as Record<string, any>;
+  const { endpoint } = s;
+  const keys = s.keys ?? {};
+  if (!text(endpoint, 1000) || !text(keys.p256dh, 200) || !text(keys.auth, 100) || !keys.p256dh || !keys.auth) return null;
+  let url: URL;
+  try {
+    url = new URL(endpoint);
+  } catch {
+    return null;
+  }
+  if (url.protocol !== 'https:' || url.port || url.username || url.password || !PUSH_HOSTS.test(url.hostname)) return null;
+  return { endpoint, p256dh: keys.p256dh, auth: keys.auth };
 }
 
 export function parseQuake(value: unknown): { time: number; reason: string } | undefined {

@@ -55,6 +55,16 @@ Semua kolom wajib. Satu baris yang kurang atau tidak memenuhi syarat membuat `np
 
 Pemeriksaan ini menolak isian yang asal, tetapi **tidak bisa membuktikan sumbernya asli**. Cocokkan tiap baris dengan dokumen aslinya sebelum deploy. Titik hanya ditampilkan kepada pengguna dalam jarak 10 km.
 
+### Tanah lebih tinggi dari data elevasi (perkiraan)
+
+Tempat yang belum punya titik resmi tidak dibiarkan kosong. Aplikasi mengambil 80 titik elevasi dalam radius 3 km dari lokasi pengguna (model medan Copernicus DEM 90 m lewat Open-Meteo, satu permintaan tanpa kunci), lalu menawarkan hingga 3 titik terdekat di arah berbeda yang tingginya minimal 40 mdpl dan sedikitnya 10 m di atas posisi pengguna.
+
+- Titik ini selalu berlabel **perkiraan**, bukan titik evakuasi resmi, di kartu, peta, dan petunjuk rute. Aplikasi tidak mengecek jalan, bangunan, izin masuk, atau jangkauan tsunami. Tinggi saja tidak menjamin aman.
+- Hibrida: titik resmi diutamakan bila ada dalam 15 menit jalan. Bila tidak, tanah lebih tinggi terdekat menjadi tujuan utama. Pengguna tetap bisa memilih titik lain di peta.
+- Hasil disimpan di perangkat per lokasi (±110 m, 30 hari), jadi tetap muncul saat offline di tempat yang pernah dibuka.
+- Bila layanan elevasi tidak terjangkau dan belum ada cache, aplikasi mengatakannya dan kembali ke anjuran umum.
+- Rute ke titik ini memakai OSRM bila ada jalan, dan bila tidak berupa garis perkiraan yang berlabel bukan jalan.
+
 ## Membuka dari ponsel lewat Wi-Fi yang sama
 
 1. Jalankan kedua perintah di atas.
@@ -149,3 +159,20 @@ Catatan:
 ## Mode mudah dibaca
 
 Tombol "Teks besar dan kontras tinggi" (menu samping, bilah atas, dan layar masuk) memperbesar teks 125%, menggelapkan warna abu pucat, menebalkan garis, mematikan animasi, dan memperbesar area sentuh. Pilihan tersimpan di perangkat. Bila belum pernah dipilih, mengikuti pengaturan "kontras tinggi" dari sistem operasi.
+
+## Notifikasi gempa saat aplikasi ditutup (Web Push)
+
+Mati sampai server diberi sepasang kunci VAPID. Buat dengan `npm run vapid`, lalu isi `VAPID_PUBLIC_KEY` dan `VAPID_PRIVATE_KEY` (kunci privat rahasia, jangan di-commit). Bila `APP_URL` bukan HTTPS, isi juga `VAPID_SUBJECT` (`mailto:` atau `https:`). Tanpa kunci, Pengaturan menampilkan "Server belum aktif" dan log server mencatat `[push] Nonaktif`.
+
+Cara kerja:
+
+- Server membaca BMKG dan USGS tiap menit, lalu mencocokkan setiap gempa dengan lokasi dan ambang (magnitudo, radius) milik tiap akun yang berlangganan. Ambang dan batas usia 30 menit sama dengan alarm di aplikasi, tidak diubah.
+- Satu gempa hanya dikirim sekali per perangkat, walau BMKG dan USGS melaporkannya bersamaan. Pesan kedaluwarsa dalam 30 menit di layanan push.
+- Isi notifikasi hanya magnitudo, jarak, dan sumber. Keterangan tsunami sengaja tidak ada di sana; itu dibaca di aplikasi dari pernyataan BMKG.
+- Pengguna mengaktifkannya di Pengaturan, "Notifikasi Saat Aplikasi Ditutup", dan bisa mengirim pesan uji yang berlabel jelas bukan gempa.
+- Server menyimpan lokasi dibulatkan sekitar 1 km per perangkat. Data itu dihapus saat notifikasi dimatikan atau pengguna keluar.
+- Server hanya mau mengirim ke alamat layanan push Chrome/Edge (googleapis.com), Firefox (push.services.mozilla.com), Windows (notify.windows.com), dan Safari (push.apple.com), agar alamat langganan tidak bisa mengarahkan server ke alamat internal.
+
+Cadangan bila Web Push tidak tersedia (browser tidak mendukung, izin ditolak, kunci belum diisi): peringatan tetap datang dari pemantauan di dalam aplikasi, **tetapi hanya selama aplikasi terbuka**. Pengaturan menyebut hal ini terang-terangan. Di iPhone dan iPad, notifikasi hanya bekerja setelah aplikasi dipasang ke layar utama.
+
+Belum diuji di browser nyata: penerimaan dan tampilan notifikasi di perangkat. Yang teruji adalah logika pencocokan dan penghapusan duplikat (tes otomatis), validasi rute, dan pengiriman bertanda tangan VAPID sampai ke layanan push Google, yang menolak langganan percobaan.

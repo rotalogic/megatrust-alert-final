@@ -88,6 +88,41 @@ async function session(request) {
   }
 }
 
+/** A quake alert from the server (Web Push). Shown even when the app is closed. */
+self.addEventListener('push', (event) => {
+  let data = {};
+  try {
+    data = event.data ? event.data.json() : {};
+  } catch {
+    // an unreadable payload still shows a generic alert rather than nothing
+  }
+  const isQuake = data.tag !== 'megat-test';
+  event.waitUntil(
+    self.registration.showNotification(data.title || 'MegaTrust Alert', {
+      body: data.body || 'Buka aplikasi untuk melihat pemberitahuan.',
+      tag: data.tag || 'megat-quake',
+      icon: '/icon-192.png',
+      badge: '/favicon.png',
+      // A real quake alert stays until dismissed; the test message does not.
+      requireInteraction: isQuake,
+      data: { url: data.url || '/' },
+    }),
+  );
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  // Only pages of this app are opened, whatever the payload says.
+  const target = new URL(event.notification.data?.url || '/', self.location.origin);
+  const url = target.origin === self.location.origin ? target.href : self.location.origin + '/';
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windows) => {
+      const open = windows.find((client) => new URL(client.url).origin === self.location.origin);
+      return open ? open.focus() : self.clients.openWindow(url);
+    }),
+  );
+});
+
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET') return;

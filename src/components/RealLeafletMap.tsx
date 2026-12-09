@@ -203,11 +203,15 @@ export const RealLeafletMap: React.FC<RealLeafletMapProps> = ({
         marker.bindPopup(`
           <div class="p-3 max-w-xs text-slate-800">
             <div class="flex items-center gap-1.5 text-emerald-600 font-extrabold text-xs mb-1">
-              <span>TITIK AMAN EVAKUASI</span>
+              <span>${sp.jenis === 'perkiraan' ? 'TANAH LEBIH TINGGI (PERKIRAAN)' : 'TITIK AMAN EVAKUASI'}</span>
             </div>
             <div class="font-black text-sm text-slate-900">${sp.nama}</div>
             <p class="text-[11px] text-slate-500 mt-1">${sp.alamat}</p>
-            <p class="text-[10px] text-slate-500">Sumber: ${sp.sumber.instansi}, diakses ${sp.sumber.tanggalAkses}</p>
+            <p class="text-[10px] text-slate-500">${
+              sp.jenis === 'perkiraan'
+                ? 'Dari data elevasi, belum dicek jalan dan akses.'
+                : `Sumber: ${sp.sumber.instansi}, diakses ${sp.sumber.tanggalAkses}`
+            }</p>
             <div class="mt-2 pt-2 border-t border-slate-100 grid grid-cols-2 gap-2 text-xs">
               <div class="bg-emerald-50 text-emerald-800 p-1.5 rounded-lg text-center font-bold">
                 Ketinggian: +${sp.elevasi} mdpl

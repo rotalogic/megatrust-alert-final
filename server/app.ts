@@ -10,7 +10,9 @@ import {
   parseBotToken,
   parseContacts,
   parseLocation,
+  parsePushSubscription,
 } from './validate';
+import { PushService } from './pushService';
 
 interface AppOptions {
   store: Store;
@@ -20,6 +22,8 @@ interface AppOptions {
   cronSecret?: string;
   /** When the overdue-timer scan last finished. */
   lastScanAt?: () => number;
+  /** Absent when no VAPID keys are set; the push routes then report "off". */
+  push?: { service: PushService; publicKey: string };
 }
 
 const SCAN_STALE_MS = 60_000;
@@ -30,7 +34,7 @@ function secretMatches(given: string, expected: string): boolean {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-export function createApp({ store, service, getUserId, authHandler, cronSecret, lastScanAt }: AppOptions): Express {
+export function createApp({ store, service, getUserId, authHandler, cronSecret, lastScanAt, push }: AppOptions): Express {
   const app = express();
 
   // Public for the host's monitor, so it carries no account data.
@@ -132,6 +136,41 @@ export function createApp({ store, service, getUserId, authHandler, cronSecret, 
       const { location, isTest } = req.body ?? {};
       const dispatch = await service.sendNow(userId, { location: parseLocation(location), isTest: isTest === true });
       res.json({ ok: true, dispatch });
+    })
+  );
+
+  // Public: the browser needs the key before anyone logs in, and it is not a secret.
+  app.get('/api/push/config', (_req, res) => res.json({ ok: true, enabled: !!push, publicKey: push?.publicKey ?? null }));
+
+  const forPush = (handler: (service: PushService, userId: string, req: Request, res: Response) => unknown): RequestHandler =>
+    forUser((userId, req, res) => (push ? handler(push.service, userId, req, res) : fail(res, 503, 'Notifikasi latar belakang belum diaktifkan di server ini.')));
+
+  app.put(
+    '/api/push/subscription',
+    forPush((service, userId, req, res) => {
+      const target = parsePushSubscription(req.body?.subscription);
+      const place = parseLocation(req.body?.location);
+      if (!target) return fail(res, 400, 'Langganan notifikasi tidak dikenali.');
+      if (!place) return fail(res, 400, 'Lokasi dibutuhkan agar server tahu gempa mana yang dekat.');
+      service.subscribe(userId, target, place);
+      res.json({ ok: true });
+    })
+  );
+
+  app.delete(
+    '/api/push/subscription',
+    forPush((service, userId, req, res) => {
+      if (typeof req.body?.endpoint === 'string') service.unsubscribe(userId, req.body.endpoint);
+      res.json({ ok: true });
+    })
+  );
+
+  app.post(
+    '/api/push/test',
+    forPush(async (service, userId, _req, res) => {
+      const sent = await service.sendTest(userId);
+      if (sent === 0) return fail(res, 404, 'Belum ada perangkat yang berlangganan, atau pengiriman gagal.');
+      res.json({ ok: true, sent });
     })
   );
 

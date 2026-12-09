@@ -20,7 +20,7 @@ import {
 import { Earthquake, SafePoint, UserLocation, MapSubTab, TurnInstruction } from '../types';
 import { RealLeafletMap } from '../components/RealLeafletMap';
 import { ElevationHazardDiagram } from '../components/ElevationHazardDiagram';
-import { getSafePointsForLocation, fetchEvacuationRoute, NO_SAFE_POINT_MESSAGE, RouteResult } from '../utils/routeService';
+import { getSafePointsForLocation, fetchEvacuationRoute, noSafePointMessage, HigherGroundStatus, RouteResult } from '../utils/routeService';
 import { elevationZone, knownElevation } from '../utils/elevation';
 import { lookupCoordinates } from '../utils/geolocation';
 import { GoogleMapsLink } from '../components/GoogleMapsLink';
@@ -31,6 +31,7 @@ interface PetaViewProps {
   userLocation: UserLocation;
   earthquake: Earthquake | null;
   safePoints?: SafePoint[];
+  higherGroundStatus?: HigherGroundStatus;
   selectedSafePoint?: SafePoint;
   onSelectSafePoint?: (point: SafePoint) => void;
   onUpdateUserLocation?: (loc: UserLocation) => void;
@@ -44,6 +45,7 @@ export const PetaView: React.FC<PetaViewProps> = ({
   userLocation,
   earthquake,
   safePoints,
+  higherGroundStatus = 'idle',
   selectedSafePoint,
   onSelectSafePoint,
   onUpdateUserLocation,
@@ -198,7 +200,7 @@ export const PetaView: React.FC<PetaViewProps> = ({
       <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-3">
         {!activeDestination && (
           <p role="note" className="text-xs font-bold text-amber-900 leading-relaxed">
-            {NO_SAFE_POINT_MESSAGE}
+            {noSafePointMessage(higherGroundStatus)}
           </p>
         )}
         <GoogleMapsLink destination={activeDestination} />

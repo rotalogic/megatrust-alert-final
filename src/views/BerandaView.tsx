@@ -29,7 +29,7 @@ import { Earthquake, SafePoint, UserLocation, NavTab, SeismicNetworkStatus } fro
 import { RealLeafletMap } from '../components/RealLeafletMap';
 import { calculateHaversineDistanceKm } from '../utils/realSeismicFeed';
 import { elevationZone, knownElevation, SAFE_ELEVATION_M } from '../utils/elevation';
-import { NO_SAFE_POINT_MESSAGE } from '../utils/routeService';
+import { noSafePointMessage, HigherGroundStatus } from '../utils/routeService';
 import { GoogleMapsLink } from '../components/GoogleMapsLink';
 import { SafePointSource } from '../components/SafePointSource';
 import { tsunamiStatement } from '../../shared/quake';
@@ -53,6 +53,7 @@ interface BerandaViewProps {
   onSimulateIncomingAlert: (source: 'BMKG' | 'USGS') => void;
   autoAlarmEnabled: boolean;
   safePoints?: SafePoint[];
+  higherGroundStatus?: HigherGroundStatus;
   onSelectSafePoint?: (point: SafePoint) => void;
   // Real seismic feeds integration
   earthquakes?: Earthquake[];
@@ -69,6 +70,7 @@ export const BerandaView: React.FC<BerandaViewProps> = ({
   userLocation,
   safePoint,
   safePoints,
+  higherGroundStatus = 'idle',
   onSelectSafePoint,
   onSelectTab,
   onPlayAlarm,
@@ -413,7 +415,7 @@ export const BerandaView: React.FC<BerandaViewProps> = ({
         <div className="relative h-80 sm:h-96 w-full bg-slate-900 overflow-hidden select-none">
           {mapSubPreview !== 'peta' && !safePoint ? (
             <div className="w-full h-full flex items-center justify-center p-6 text-center">
-              <p className="max-w-md text-sm font-bold leading-relaxed text-white">{NO_SAFE_POINT_MESSAGE}</p>
+              <p className="max-w-md text-sm font-bold leading-relaxed text-white">{noSafePointMessage(higherGroundStatus)}</p>
             </div>
           ) : mapSubPreview === 'elevasi' && safePoint ? (
             <div className="w-full h-full bg-slate-900 p-6 flex flex-col justify-between text-white relative">
@@ -430,7 +432,10 @@ export const BerandaView: React.FC<BerandaViewProps> = ({
               <div className="my-auto space-y-1">
                 <div className="text-sm font-extrabold">{safePoint.nama}</div>
                 <p className="text-xs text-slate-300">
-                  Elevasi tujuan menurut {safePoint.sumber.instansi}. Profil tanah di sepanjang jalan tidak diketahui.
+                  {safePoint.jenis === 'perkiraan'
+                    ? 'Perkiraan elevasi dari data medan, bukan titik resmi. '
+                    : `Elevasi tujuan menurut ${safePoint.sumber.instansi}. `}
+                  Profil tanah di sepanjang jalan tidak diketahui.
                 </p>
               </div>
 
@@ -607,7 +612,9 @@ export const BerandaView: React.FC<BerandaViewProps> = ({
         <div className="p-6 rounded-2xl bg-white border border-slate-200 shadow-xs flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between mb-3">
-              <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Titik Aman Terdekat</span>
+              <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                {safePoint?.jenis === 'perkiraan' ? 'Tanah Lebih Tinggi (Perkiraan)' : 'Titik Aman Terdekat'}
+              </span>
               {!userLocation.isPlaceholder && safePoint && (
                 <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase bg-emerald-100 text-emerald-800">
                   +{safePoint.elevasi} mdpl
@@ -619,7 +626,7 @@ export const BerandaView: React.FC<BerandaViewProps> = ({
                 Jarak belum bisa dihitung karena lokasi Anda belum terbaca.
               </p>
             ) : !safePoint ? (
-              <p className="text-xs font-bold text-slate-800 leading-relaxed">{NO_SAFE_POINT_MESSAGE}</p>
+              <p className="text-xs font-bold text-slate-800 leading-relaxed">{noSafePointMessage(higherGroundStatus)}</p>
             ) : (
               <>
                 <div className="flex items-baseline gap-1.5">

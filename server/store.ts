@@ -39,6 +39,30 @@ const DEFAULT_SETTINGS: AccountSettings = {
 
 type Row = Record<string, any>;
 
+export interface PushTarget {
+  endpoint: string;
+  p256dh: string;
+  auth: string;
+}
+
+export interface PushRow extends PushTarget {
+  userId: string;
+  lat: number;
+  lng: number;
+  /** The newest quake this browser was already told about; the same event is never sent twice. */
+  lastEvent: { time: number; lat: number; lng: number } | null;
+}
+
+const toPushRow = (row: Row): PushRow => ({
+  endpoint: row.endpoint,
+  p256dh: row.p256dh,
+  auth: row.auth,
+  userId: row.user_id,
+  lat: row.lat,
+  lng: row.lng,
+  lastEvent: row.last_event_time ? { time: row.last_event_time, lat: row.last_event_lat, lng: row.last_event_lng } : null,
+});
+
 export function createStore(filename: string) {
   const db = new DatabaseSync(filename);
   db.exec(`
@@ -76,6 +100,18 @@ export function createStore(filename: string) {
       run_id TEXT,
       reason TEXT
     );
+    CREATE TABLE IF NOT EXISTS push_subscriptions (
+      endpoint TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL,
+      p256dh TEXT NOT NULL,
+      auth TEXT NOT NULL,
+      lat REAL NOT NULL,
+      lng REAL NOT NULL,
+      last_event_time INTEGER NOT NULL DEFAULT 0,
+      last_event_lat REAL,
+      last_event_lng REAL
+    );
+    CREATE INDEX IF NOT EXISTS push_user ON push_subscriptions (user_id);
     CREATE INDEX IF NOT EXISTS sos_log_user ON sos_log (user_id, created_at DESC);
   `);
 
@@ -239,6 +275,37 @@ export function createStore(filename: string) {
         .prepare('SELECT entry_json FROM sos_log WHERE user_id = ? ORDER BY created_at DESC LIMIT ?')
         .all(userId, limit) as Row[];
       return rows.map((row) => JSON.parse(row.entry_json));
+    },
+
+    /** One row per browser. Re-subscribing moves the row to the current account and place. */
+    savePushSubscription(userId: string, sub: PushTarget, place: { lat: number; lng: number }): void {
+      db.prepare(
+        `INSERT INTO push_subscriptions (endpoint, user_id, p256dh, auth, lat, lng) VALUES (?, ?, ?, ?, ?, ?)
+         ON CONFLICT(endpoint) DO UPDATE SET user_id = excluded.user_id, p256dh = excluded.p256dh,
+           auth = excluded.auth, lat = excluded.lat, lng = excluded.lng`
+      ).run(sub.endpoint, userId, sub.p256dh, sub.auth, place.lat, place.lng);
+    },
+
+    deletePushSubscription(endpoint: string, userId?: string): void {
+      if (userId) db.prepare('DELETE FROM push_subscriptions WHERE endpoint = ? AND user_id = ?').run(endpoint, userId);
+      else db.prepare('DELETE FROM push_subscriptions WHERE endpoint = ?').run(endpoint);
+    },
+
+    pushSubscriptionsOf(userId: string): PushRow[] {
+      return (db.prepare('SELECT * FROM push_subscriptions WHERE user_id = ?').all(userId) as Row[]).map(toPushRow);
+    },
+
+    allPushSubscriptions(): PushRow[] {
+      return (db.prepare('SELECT * FROM push_subscriptions').all() as Row[]).map(toPushRow);
+    },
+
+    markPushSent(endpoint: string, event: { time: number; lat: number; lng: number }): void {
+      db.prepare('UPDATE push_subscriptions SET last_event_time = ?, last_event_lat = ?, last_event_lng = ? WHERE endpoint = ?').run(
+        event.time,
+        event.lat,
+        event.lng,
+        endpoint
+      );
     },
 
     logForRun(userId: string, runId: string): SosRecord | null {

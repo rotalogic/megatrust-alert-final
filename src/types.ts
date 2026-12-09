@@ -47,6 +47,8 @@ export interface SeismicNetworkStatus {
 export interface SafePoint extends SafePointRecord {
   jarakKm: number;
   waktuMenit: number;
+  /** "resmi" comes from the checked data file; "perkiraan" is the app's own guess from terrain heights. */
+  jenis: 'resmi' | 'perkiraan';
 }
 
 export interface TurnInstruction {

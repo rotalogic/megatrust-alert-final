@@ -1,8 +1,31 @@
 import { SafePoint, UserLocation, TurnInstruction } from '../types';
 import officialPoints from '../../data/titik-evakuasi.csv';
 
+export type HigherGroundStatus = 'idle' | 'loading' | 'ready' | 'error';
+
 export const NO_SAFE_POINT_MESSAGE =
   'Belum ada titik evakuasi terverifikasi di sekitar lokasi ini. Ikuti rambu evakuasi setempat, jauhi pantai, dan naik ke tanah yang lebih tinggi.';
+
+/** What to say when there is no destination, depending on whether the terrain search is still running. */
+export function noSafePointMessage(status: HigherGroundStatus): string {
+  if (status === 'loading') return 'Mencari tanah yang lebih tinggi dari data elevasi di sekitar Anda...';
+  if (status === 'error') {
+    return `Data elevasi tidak bisa dimuat dan belum ada titik evakuasi terverifikasi di sekitar lokasi ini. Ikuti rambu evakuasi setempat, jauhi pantai, dan naik ke tanah yang lebih tinggi.`;
+  }
+  if (status === 'ready') {
+    return 'Tidak ada tanah yang jelas lebih tinggi dalam 3 km menurut data elevasi, dan belum ada titik evakuasi terverifikasi di sini. Ikuti rambu dan arahan petugas, jauhi pantai.';
+  }
+  return NO_SAFE_POINT_MESSAGE;
+}
+
+/** An official point within this walk wins; farther than that, nearby higher ground is the better first move. */
+const OFFICIAL_PREFERRED_MIN = 15;
+
+export function preferredSafePoint(points: SafePoint[]): SafePoint | undefined {
+  const official = points.find((point) => point.jenis === 'resmi');
+  if (official && official.waktuMenit <= OFFICIAL_PREFERRED_MIN) return official;
+  return points.find((point) => point.jenis === 'perkiraan') ?? official;
+}
 
 /** About 5 km/h. The public router answers with car timings even for the foot profile. */
 export const walkingMinutes = (km: number): number => Math.max(Math.round(km * 12), 2);
@@ -59,7 +82,7 @@ export function getSafePointsForLocation({ lat, lng }: UserLocation): SafePoint[
   return officialPoints.map((point) => {
       // Straight-line distance; the street route is usually longer.
       const dist = calculateDistanceKm(lat, lng, point.lat, point.lng);
-      return { ...point, jarakKm: Math.max(dist, 0.2), waktuMenit: walkingMinutes(dist) };
+      return { ...point, jarakKm: Math.max(dist, 0.2), waktuMenit: walkingMinutes(dist), jenis: 'resmi' as const };
     })
     .filter((point) => point.jarakKm <= MAX_WALK_KM)
     .sort((a, b) => a.jarakKm - b.jarakKm);
@@ -77,7 +100,9 @@ const distanceLabel = (meters: number) =>
   meters < 1000 ? `${Math.round(meters)} m` : `${(meters / 1000).toFixed(1)} km`;
 
 const arrivalNote = (point: SafePoint) =>
-  `Elevasi titik ini ${point.elevasi} mdpl menurut ${point.sumber.instansi}.`;
+  point.jenis === 'perkiraan'
+    ? `Perkiraan elevasi ${point.elevasi} mdpl dari data medan. Belum dicek apakah ada jalan, bangunan, atau izin masuk.`
+    : `Elevasi titik ini ${point.elevasi} mdpl menurut ${point.sumber.instansi}.`;
 
 /** Used without a street route: direction and distance only, since the terrain and roads are unknown. */
 function straightLineInstructions(userLoc: UserLocation, safePoint: SafePoint): TurnInstruction[] {

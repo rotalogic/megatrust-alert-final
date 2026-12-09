@@ -8,7 +8,8 @@ import { useAccountSettings } from './hooks/useAccountSettings';
 import { useSosTimer } from './hooks/useSosTimer';
 import { findTriggerQuakes, isSameEvent, pickHeadline, tsunamiStatement, QuakeMatch } from '../shared/quake';
 import { getRealDeviceLocation } from './utils/geolocation';
-import { getSafePointsForLocation } from './utils/routeService';
+import { getSafePointsForLocation, preferredSafePoint } from './utils/routeService';
+import { useHigherGround } from './hooks/useHigherGround';
 import { useSession, signOut } from './utils/authClient';
 import { SeismicNetworkStatus } from './types';
 import { Loader2 } from 'lucide-react';
@@ -22,7 +23,7 @@ import { SafetyCheckinBanner } from './components/SafetyCheckinBanner';
 
 import { AuthView } from './views/AuthView';
 import { OfflineBanner } from './components/OfflineBanner';
-import { clearCachedSession } from './utils/serviceWorker';
+import { clearCachedSession, dropPushSubscription } from './utils/serviceWorker';
 import { BerandaView } from './views/BerandaView';
 import { PetaView } from './views/PetaView';
 import { RiwayatView } from './views/RiwayatView';
@@ -61,13 +62,19 @@ function AuthenticatedApp({ user, onLogout }: { user: SessionUser; onLogout: () 
   const [pickedEarthquake, setPickedEarthquake] = useState<Earthquake | null>(null);
 
   // Dynamically calculate safe points tailored to the user's map location
-  const currentSafePoints = useMemo(() => {
+  const officialSafePoints = useMemo(() => {
     return getSafePointsForLocation(userLocation);
   }, [userLocation]);
+  // Estimated from terrain heights, so a place with no official point still gets a direction to climb.
+  const { points: estimatedSafePoints, status: higherGroundStatus } = useHigherGround(userLocation);
+  const currentSafePoints = useMemo(
+    () => [...officialSafePoints, ...estimatedSafePoints],
+    [officialSafePoints, estimatedSafePoints],
+  );
 
   const [pickedSafePointId, setPickedSafePointId] = useState('');
   const activeSafePoint: SafePoint | undefined =
-    currentSafePoints.find((sp) => sp.id === pickedSafePointId) ?? currentSafePoints[0];
+    currentSafePoints.find((sp) => sp.id === pickedSafePointId) ?? preferredSafePoint(currentSafePoints);
 
   // Real-Time Active Seismic Network Feeds (BMKG, USGS, EMSC)
   const [feedQuakes, setFeedQuakes] = useState<Earthquake[]>(() => getCachedSeismicFeed()?.earthquakes ?? []);
@@ -325,6 +332,7 @@ function AuthenticatedApp({ user, onLogout }: { user: SessionUser; onLogout: () 
               userLocation={userLocation}
               safePoint={activeSafePoint}
               safePoints={currentSafePoints}
+              higherGroundStatus={higherGroundStatus}
               onSelectSafePoint={(sp) => setPickedSafePointId(sp.id)}
               onSelectTab={(tab) => setCurrentTab(tab)}
               onPlayAlarm={handleToggleAlarm}
@@ -373,6 +381,7 @@ function AuthenticatedApp({ user, onLogout }: { user: SessionUser; onLogout: () 
               userLocation={userLocation}
               earthquake={activeEarthquake}
               safePoints={currentSafePoints}
+              higherGroundStatus={higherGroundStatus}
               selectedSafePoint={activeSafePoint}
               onSelectSafePoint={(sp) => setPickedSafePointId(sp.id)}
               onUpdateUserLocation={(newLoc) => setUserLocation(newLoc)}
@@ -505,7 +514,7 @@ export default function App() {
     <AuthenticatedApp
       key={session.user.id}
       user={{ id: session.user.id, name: session.user.name, email: session.user.email }}
-      onLogout={() => clearCachedSession().finally(() => signOut())}
+      onLogout={() => dropPushSubscription().then(clearCachedSession).finally(() => signOut())}
     />
   );
 }

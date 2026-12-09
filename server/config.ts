@@ -44,5 +44,15 @@ const googleId = env('GOOGLE_CLIENT_ID');
 const googleSecret = env('GOOGLE_CLIENT_SECRET');
 export const google = googleId && googleSecret ? { clientId: googleId, clientSecret: googleSecret } : undefined;
 
+const vapidPublic = env('VAPID_PUBLIC_KEY');
+const vapidPrivate = env('VAPID_PRIVATE_KEY');
+if (!!vapidPublic !== !!vapidPrivate) throw new Error('[config] VAPID_PUBLIC_KEY dan VAPID_PRIVATE_KEY harus diisi berpasangan.');
+/** Web Push stays off until both keys exist; make them with "npm run vapid". */
+const vapidSubject = env('VAPID_SUBJECT') ?? (appUrl.startsWith('https:') ? appUrl : undefined);
+if (vapidPublic && !vapidSubject) {
+  throw new Error('[config] VAPID_SUBJECT (alamat mailto: atau https:) wajib diisi bila APP_URL bukan HTTPS.');
+}
+export const vapid = vapidPublic && vapidPrivate && vapidSubject ? { publicKey: vapidPublic, privateKey: vapidPrivate, subject: vapidSubject } : undefined;
+
 export const cronSecret = env('CRON_SECRET');
 export const port = Number(process.env.PORT) || 8787;

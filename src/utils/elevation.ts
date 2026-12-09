@@ -1,6 +1,7 @@
 import { UserLocation } from '../types';
+import { SAFE_ELEVATION_M } from '../../shared/higherGround';
 
-export const SAFE_ELEVATION_M = 40;
+export { SAFE_ELEVATION_M };
 
 /** Null for the stand-in position and when the terrain service gave no answer. */
 export const knownElevation = (location: UserLocation): number | null =>
