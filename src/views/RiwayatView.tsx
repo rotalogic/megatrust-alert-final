@@ -20,6 +20,7 @@ import { Earthquake, UserLocation } from '../types';
 import { tsunamiStatement } from '../../shared/quake';
 import { EarthquakeLeafletMiniMap } from '../components/EarthquakeLeafletMiniMap';
 import { calculateHaversineDistanceKm } from '../utils/realSeismicFeed';
+import { t } from '../i18n';
 
 interface RiwayatViewProps {
   userLocation: UserLocation;
@@ -63,13 +64,13 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
     selectedEq && !userLocation.isPlaceholder
       ? calculateHaversineDistanceKm(userLocation.lat, userLocation.lng, selectedEq.lat, selectedEq.lng)
       : null;
-  const distanceText = dynamicDistanceKm === null ? 'belum dihitung' : `± ${dynamicDistanceKm} km`;
+  const distanceText = dynamicDistanceKm === null ? t('belum dihitung') : t('± {dynamicDistanceKm} km', { dynamicDistanceKm });
 
   const handleExport = () => {
     const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(earthquakes, null, 2));
     const downloadAnchor = document.createElement('a');
     downloadAnchor.setAttribute("href", dataStr);
-    downloadAnchor.setAttribute("download", `riwayat-gempa-asli-megatrust-${new Date().toISOString().slice(0,10)}.json`);
+    downloadAnchor.setAttribute("download", t('riwayat-gempa-asli-megatrust-{v}.json', { v: new Date().toISOString().slice(0,10) }));
     document.body.appendChild(downloadAnchor);
     downloadAnchor.click();
     downloadAnchor.remove();
@@ -77,23 +78,23 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
 
   const handleShare = (eq: Earthquake) => {
     const { title, detail } = tsunamiStatement(eq);
-    const text = `Gempa M ${eq.magnitudo}, ${eq.lokasi} (${eq.waktu}), kedalaman ${eq.kedalaman}, sumber ${eq.sumber}. ${title}. ${detail}`;
+    const text = t('Gempa M {magnitudo}, {lokasi} ({waktu}), kedalaman {kedalaman}, sumber {sumber}. {title}. {detail}', { magnitudo: eq.magnitudo, lokasi: eq.lokasi, waktu: eq.waktu, kedalaman: eq.kedalaman, sumber: eq.sumber, title, detail });
     if (navigator.share) {
-      navigator.share({ title: `Gempa M ${eq.magnitudo} - ${eq.sumber}`, text, url: window.location.href }).catch(() => {});
+      navigator.share({ title: t('Gempa M {magnitudo} - {sumber}', { magnitudo: eq.magnitudo, sumber: eq.sumber }), text, url: window.location.href }).catch(() => {});
     } else {
       navigator.clipboard.writeText(text);
-      alert('Info gempa disalin ke clipboard.');
+      alert(t('Info gempa disalin ke clipboard.'));
     }
   };
 
   if (!selectedEq) {
     return (
       <div role="status" className="bg-panel rounded-2xl border border-line p-6 space-y-3">
-        <h2 className="text-xl font-black text-white">Belum ada riwayat gempa</h2>
+        <h2 className="text-xl font-black text-white">{t('Belum ada riwayat gempa')}</h2>
         <p className="text-sm text-slate-300">
           {isSyncing
-            ? 'Mengambil data dari BMKG, USGS, dan EMSC.'
-            : 'Belum ada laporan yang diterima. Periksa koneksi internet lalu coba lagi.'}
+            ? t('Mengambil data dari BMKG, USGS, dan EMSC.')
+            : t('Belum ada laporan yang diterima. Periksa koneksi internet lalu coba lagi.')}
         </p>
         {onSyncRealFeeds && (
           <button
@@ -101,7 +102,7 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
             disabled={isSyncing}
             className="min-h-11 px-5 rounded-xl bg-ink text-white text-sm font-bold cursor-pointer disabled:opacity-50"
           >
-            Coba Lagi
+            {t('Coba Lagi')}
           </button>
         )}
       </div>
@@ -117,11 +118,11 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
             <span className="p-1.5 rounded-lg bg-red-500/20 text-red-300">
               <History className="w-4 h-4" />
             </span>
-            <h2 className="text-xl font-black text-white tracking-tight">Riwayat Jejaring Seismik Aktif</h2>
+            <h2 className="text-xl font-black text-white tracking-tight">{t('Riwayat Jejaring Seismik Aktif')}</h2>
           </div>
           <p className="text-xs text-slate-300 font-medium">
-            Laporan gempa dari BMKG, USGS, dan EMSC.
-            {lastSyncedTime && <span className="ml-1 text-slate-400">• Sinkronisasi: {lastSyncedTime}</span>}
+            {t('Laporan gempa dari BMKG, USGS, dan EMSC.')}
+            {lastSyncedTime && <span className="ml-1 text-slate-400">{t('• Sinkronisasi: {lastSyncedTime}', { lastSyncedTime })}</span>}
           </p>
         </div>
 
@@ -132,10 +133,10 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
               onClick={() => onSyncRealFeeds()}
               disabled={isSyncing}
               className="flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl font-bold text-xs bg-red-600 hover:bg-red-700 text-white transition-all shadow-xs disabled:opacity-50"
-              title="Perbarui data asli dari BMKG, USGS, dan EMSC sekarang"
+              title={t('Perbarui data asli dari BMKG, USGS, dan EMSC sekarang')}
             >
               <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
-              <span>{isSyncing ? 'Menyinkronkan...' : 'Sinkronkan Data Asli'}</span>
+              <span>{isSyncing ? 'Menyinkronkan...' : t('Sinkronkan Data Asli')}</span>
             </button>
           )}
 
@@ -145,7 +146,7 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
             className="flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl font-bold text-xs bg-panel-raised hover:bg-ink text-slate-200 border border-line transition-colors shadow-xs"
           >
             <Download className="w-4 h-4" />
-            <span>Ekspor Data</span>
+            <span>{t('Ekspor Data')}</span>
           </button>
         </div>
       </div>
@@ -158,7 +159,7 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
             activeFilter === 'semua' ? 'bg-ink text-white shadow-xs' : 'bg-panel border border-line text-slate-300 hover:bg-panel-raised'
           }`}
         >
-          Semua ({earthquakes.length})
+          {t('Semua ({length})', { length: earthquakes.length })}
         </button>
 
         <button
@@ -168,7 +169,7 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
           }`}
         >
           <span className="w-2 h-2 rounded-full bg-blue-400"></span>
-          <span>BMKG InaTEWS ({earthquakes.filter(e => e.sumber === 'BMKG').length})</span>
+          <span>{t('BMKG InaTEWS ({length})', { length: earthquakes.filter(e => e.sumber === 'BMKG').length })}</span>
         </button>
 
         <button
@@ -178,7 +179,7 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
           }`}
         >
           <span className="w-2 h-2 rounded-full bg-emerald-400"></span>
-          <span>USGS ({earthquakes.filter(e => e.sumber === 'USGS').length})</span>
+          <span>{t('USGS ({length})', { length: earthquakes.filter(e => e.sumber === 'USGS').length })}</span>
         </button>
 
         <button
@@ -188,7 +189,7 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
           }`}
         >
           <span className="w-2 h-2 rounded-full bg-purple-400"></span>
-          <span>EMSC ({earthquakes.filter(e => e.sumber === 'EMSC').length})</span>
+          <span>{t('EMSC ({length})', { length: earthquakes.filter(e => e.sumber === 'EMSC').length })}</span>
         </button>
 
         <button
@@ -197,7 +198,7 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
             activeFilter === 'tsunami' ? 'bg-red-600 text-white shadow-xs' : 'bg-panel border border-line text-red-300 hover:bg-red-500/10'
           }`}
         >
-          Potensi Tsunami ({earthquakes.filter(e => e.potensiTsunami).length})
+          {t('Potensi Tsunami ({length})', { length: earthquakes.filter(e => e.potensiTsunami).length })}
         </button>
 
         <button
@@ -215,7 +216,7 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
             activeFilter === 'm70' ? 'bg-ink text-white shadow-xs' : 'bg-panel border border-line text-slate-300 hover:bg-panel-raised'
           }`}
         >
-          M &ge; 7.0 (Megathrust)
+          {t('M ≥ 7.0 (Megathrust)')}
         </button>
       </div>
 
@@ -226,20 +227,20 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
           <div className="bg-panel rounded-2xl border border-line overflow-hidden shadow-xs">
             <div className="p-4 border-b border-line flex items-center justify-between bg-panel-raised">
               <span className="font-extrabold text-xs text-slate-200 uppercase tracking-wider">
-                Menampilkan {filtered.length} Gempa Asli dari Jejaring Seismik
+                {t('Menampilkan {length} Gempa Asli dari Jejaring Seismik', { length: filtered.length })}
               </span>
-              <span className="text-[11px] text-slate-400 font-medium">Klik baris untuk analisis</span>
+              <span className="text-[11px] text-slate-400 font-medium">{t('Klik baris untuk analisis')}</span>
             </div>
 
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead className="bg-panel-raised text-slate-400 font-bold border-b border-line uppercase tracking-wider text-[10px]">
                   <tr>
-                    <th className="p-3.5">Waktu</th>
-                    <th className="p-3.5">Mag</th>
-                    <th className="p-3.5">Lokasi & Sumber</th>
-                    <th className="p-3.5">Kedalaman</th>
-                    <th className="p-3.5">Tsunami</th>
+                    <th className="p-3.5">{t('Waktu')}</th>
+                    <th className="p-3.5">{t('Mag')}</th>
+                    <th className="p-3.5">{t('Lokasi & Sumber')}</th>
+                    <th className="p-3.5">{t('Kedalaman')}</th>
+                    <th className="p-3.5">{t('Tsunami')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-line">
@@ -292,11 +293,11 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
                         <td className="p-3.5 whitespace-nowrap">
                           {eq.potensiTsunami ? (
                             <span className="px-2 py-0.5 rounded-md bg-red-500/20 text-red-200 font-extrabold text-[10px] border border-red-400/40">
-                              YA
+                              {t('YA')}
                             </span>
                           ) : (
                             <span className="px-2 py-0.5 rounded-md bg-panel-raised text-slate-300 font-semibold text-[10px]">
-                              Tanpa peringatan
+                              {t('Tanpa peringatan')}
                             </span>
                           )}
                         </td>
@@ -311,7 +312,7 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
             {totalPages > 1 && (
               <div className="p-3.5 border-t border-line flex items-center justify-between text-xs">
                 <span className="text-slate-300 font-medium">
-                  Halaman {currentPage} dari {totalPages}
+                  {t('Halaman {currentPage} dari {totalPages}', { currentPage, totalPages })}
                 </span>
                 <div className="flex items-center gap-1.5">
                   <button
@@ -342,11 +343,11 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
               <div>
                 <div className="flex items-center gap-2 mb-1">
                   <span className="text-[11px] font-extrabold text-red-300 uppercase tracking-wider">
-                    GEMPA TERKINI (TERPILIH)
+                    {t('GEMPA TERKINI (TERPILIH)')}
                   </span>
                   {selectedEq.potensiTsunami && (
                     <span className="px-2 py-0.5 rounded-md bg-red-600 text-white font-black text-[10px] animate-pulse">
-                      POTENSI TSUNAMI
+                      {t('POTENSI TSUNAMI')}
                     </span>
                   )}
                 </div>
@@ -361,7 +362,7 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
               <button
                 onClick={() => handleShare(selectedEq)}
                 className="p-2 rounded-xl bg-panel-raised hover:bg-ink text-slate-200 transition-colors shrink-0 cursor-pointer"
-                title="Bagikan data gempa ini"
+                title={t('Bagikan data gempa ini')}
               >
                 <Share2 className="w-4 h-4" />
               </button>
@@ -370,15 +371,15 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
             {/* 3 Metric Cards */}
             <div className="grid grid-cols-3 gap-2.5">
               <div className="p-3 rounded-2xl bg-panel-raised border border-line text-center">
-                <span className="text-[10px] font-bold text-slate-400 uppercase block">Jarak</span>
+                <span className="text-[10px] font-bold text-slate-400 uppercase block">{t('Jarak')}</span>
                 <span className="font-black text-white text-sm mt-0.5 block">{distanceText}</span>
               </div>
               <div className="p-3 rounded-2xl bg-panel-raised border border-line text-center">
-                <span className="text-[10px] font-bold text-slate-400 uppercase block">Kedalaman</span>
+                <span className="text-[10px] font-bold text-slate-400 uppercase block">{t('Kedalaman')}</span>
                 <span className="font-black text-white text-sm mt-0.5 block">{selectedEq.kedalaman}</span>
               </div>
               <div className="p-3 rounded-2xl bg-panel-raised border border-line text-center">
-                <span className="text-[10px] font-bold text-slate-400 uppercase block">Sumber</span>
+                <span className="text-[10px] font-bold text-slate-400 uppercase block">{t('Sumber')}</span>
                 <span className={`font-black text-sm mt-0.5 block ${
                   selectedEq.sumber === 'BMKG' ? 'text-blue-200' : selectedEq.sumber === 'USGS' ? 'text-emerald-200' : 'text-purple-200'
                 }`}>
@@ -401,7 +402,7 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-extrabold text-white flex items-center gap-1.5">
                     <ImageIcon className="w-3.5 h-3.5 text-blue-300" />
-                    <span>Peta Guncangan BMKG (Shakemap)</span>
+                    <span>{t('Peta Guncangan BMKG (Shakemap)')}</span>
                   </span>
                   <a
                     href={selectedEq.shakemapUrl}
@@ -409,14 +410,14 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
                     rel="noreferrer"
                     className="text-[11px] font-bold text-blue-300 hover:underline flex items-center gap-1"
                   >
-                    <span>Perbesar</span>
+                    <span>{t('Perbesar')}</span>
                     <ExternalLink className="w-3 h-3" />
                   </a>
                 </div>
                 <div className="rounded-xl overflow-hidden border border-line bg-panel">
                   <img
                     src={selectedEq.shakemapUrl}
-                    alt="BMKG Shakemap MMI"
+                    alt={t('BMKG Shakemap MMI')}
                     referrerPolicy="no-referrer"
                     className="w-full h-auto max-h-48 object-contain mx-auto"
                     loading="lazy"
@@ -424,7 +425,7 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
                 </div>
                 {selectedEq.dirasakan && (
                   <p className="text-[11px] text-slate-300 font-medium italic">
-                    Skala MMI Dirasakan: {selectedEq.dirasakan}
+                    {t('Skala MMI Dirasakan: {dirasakan}', { dirasakan: selectedEq.dirasakan })}
                   </p>
                 )}
               </div>
@@ -443,7 +444,7 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
                     rel="noreferrer"
                     className="flex items-center gap-1 text-[11px] font-bold text-red-200 hover:underline"
                   >
-                    <span>Detail USGS</span>
+                    <span>{t('Detail USGS')}</span>
                     <ExternalLink className="w-3 h-3" />
                   </a>
                 ) : (
@@ -453,7 +454,7 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
                     rel="noreferrer"
                     className="flex items-center gap-1 text-[11px] font-bold text-red-200 hover:underline"
                   >
-                    <span>InaTEWS BMKG</span>
+                    <span>{t('InaTEWS BMKG')}</span>
                     <ExternalLink className="w-3 h-3" />
                   </a>
                 )}
@@ -466,20 +467,20 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
             {/* Langkah Tanggap Bencana */}
             <div className="space-y-2.5">
               <span className="text-xs font-extrabold text-white uppercase tracking-wider">
-                Langkah Tanggap Bencana:
+                {t('Langkah Tanggap Bencana:')}
               </span>
               <div className="space-y-1.5 text-xs text-slate-300">
                 <div className="flex items-center gap-2">
                   <CheckCircle2 className="w-3.5 h-3.5 text-emerald-300 shrink-0" />
-                  <span>Jarak episenter ke posisi Anda: {distanceText}.</span>
+                  <span>{t('Jarak episenter ke posisi Anda: {distanceText}.', { distanceText })}</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <CheckCircle2 className="w-3.5 h-3.5 text-emerald-300 shrink-0" />
-                  <span>Cek posisi elevasi Anda saat ini di tab Peta Evakuasi.</span>
+                  <span>{t('Cek posisi elevasi Anda saat ini di tab Peta Evakuasi.')}</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <CheckCircle2 className="w-3.5 h-3.5 text-emerald-300 shrink-0" />
-                  <span>Bunyikan alarm evakuasi untuk memperingatkan warga sekitar.</span>
+                  <span>{t('Bunyikan alarm evakuasi untuk memperingatkan warga sekitar.')}</span>
                 </div>
               </div>
             </div>
@@ -490,7 +491,7 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
               className="w-full py-3 px-4 rounded-xl bg-red-600 hover:bg-red-700 text-white font-extrabold text-xs flex items-center justify-center gap-2 shadow-md shadow-red-600/20 transition-all cursor-pointer"
             >
               <Waves className="w-4 h-4" />
-              <span>Bunyikan Sirine Evakuasi untuk Gempa Ini</span>
+              <span>{t('Bunyikan Sirine Evakuasi untuk Gempa Ini')}</span>
             </button>
           </div>
         </div>

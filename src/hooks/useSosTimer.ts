@@ -3,6 +3,7 @@ import { api, ApiError } from '../utils/api';
 import { sendFromBrowser } from '../utils/sosFallback';
 import { describeQuake, QuakeMatch } from '../../shared/quake';
 import type { DeadManStatus, EmergencyContact, SosRecord, UserLocation } from '../types';
+import { t } from '../i18n';
 
 interface ServerTimer {
   status: DeadManStatus | 'sending';
@@ -122,7 +123,7 @@ export function useSosTimer(userId: string, location: UserLocation, contacts: Em
       const isTest = options.isTest || durationSeconds <= 60;
       const running = latest.current.timer;
       if (isTest && running.status === 'counting' && !running.isTest) {
-        setError('Timer darurat sedang berjalan. Tekan "Saya Aman" dulu sebelum uji coba.');
+        setError(t('Timer darurat sedang berjalan. Tekan "Saya Aman" dulu sebelum uji coba.'));
         return;
       }
       generation.current += 1;
@@ -207,7 +208,7 @@ export function useSosTimer(userId: string, location: UserLocation, contacts: Em
       setRecord(data.dispatch);
       refreshHistory();
     } catch (err) {
-      setError(`Uji kirim gagal: ${(err as Error).message}`);
+      setError(t('Uji kirim gagal: {message}', { message: (err as Error).message }));
     } finally {
       setIsTestSending(false);
     }
@@ -215,7 +216,7 @@ export function useSosTimer(userId: string, location: UserLocation, contacts: Em
 
   useEffect(() => {
     sync()
-      .catch(() => setError('Server SOS tidak bisa dihubungi.'))
+      .catch(() => setError(t('Server SOS tidak bisa dihubungi.')))
       .finally(() => setReady(true));
     refreshHistory();
   }, [sync, refreshHistory]);
@@ -281,7 +282,7 @@ export function useSosTimer(userId: string, location: UserLocation, contacts: Em
     const watch = navigator.geolocation.watchPosition(
       ({ coords }) => {
         gpsFix.current = {
-          nama: 'Posisi GPS terbaru',
+          nama: t('Posisi GPS terbaru'),
           lat: coords.latitude,
           lng: coords.longitude,
           // The phone has moved since the terrain lookup, so no elevation is reported.

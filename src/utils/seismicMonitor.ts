@@ -1,5 +1,6 @@
 import { Earthquake, UserLocation } from '../types';
 import { fetchAllActiveSeismicFeeds, fetchBmkgRealData, fetchUsgsRealData, LiveSeismicFeedResult } from './realSeismicFeed';
+import { t } from '../i18n';
 
 export interface SeismicEventSubscriber {
   (alert: Earthquake): void;
@@ -53,7 +54,7 @@ class SeismicNetworkMonitor {
     const drill: Earthquake = {
       ...alert,
       id: `drill-${alert.id}`,
-      lokasi: `SIMULASI: ${alert.lokasi}`,
+      lokasi: t('SIMULASI: {lokasi}', { lokasi: alert.lokasi }),
       isDrill: true,
     };
     this.subscribers.forEach((cb) => {
@@ -116,20 +117,20 @@ class SeismicNetworkMonitor {
 
   public simulateBmkgTsunamiAlert(): Earthquake {
     const now = new Date();
-    const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')} WIB`;
+    const timeStr = t('{v}:{v2}:{v3} WIB', { v: String(now.getHours()).padStart(2, '0'), v2: String(now.getMinutes()).padStart(2, '0'), v3: String(now.getSeconds()).padStart(2, '0') });
 
     const alert: Earthquake = {
       id: `bmkg-real-${Date.now()}`,
       waktu: timeStr,
-      waktuRelatif: 'Baru saja',
+      waktuRelatif: t('Baru saja'),
       magnitudo: 7.4,
-      lokasi: 'Zona Megathrust Selatan Jawa - Bali - Lombok (78 km Barat Daya Pacitan)',
-      koordinat: '8.82 LS - 110.98 BT',
-      kedalaman: '14 km',
-      jarak: '78 km Barat Daya Pacitan',
+      lokasi: t('Zona Megathrust Selatan Jawa - Bali - Lombok (78 km Barat Daya Pacitan)'),
+      koordinat: t('8.82 LS - 110.98 BT'),
+      kedalaman: t('14 km'),
+      jarak: t('78 km Barat Daya Pacitan'),
       sumber: 'BMKG',
       potensiTsunami: true,
-      wilayahTerdampak: ['Pacitan (SIAGA)', 'Trenggalek (WASPADA)', 'Gunungkidul (SIAGA)', 'Bantul (WASPADA)', 'Lombok Barat (WASPADA)'],
+      wilayahTerdampak: [t('Pacitan (SIAGA)'), t('Trenggalek (WASPADA)'), t('Gunungkidul (SIAGA)'), t('Bantul (WASPADA)'), t('Lombok Barat (WASPADA)')],
       lat: -8.82,
       lng: 110.98,
     };
@@ -151,20 +152,20 @@ class SeismicNetworkMonitor {
     }
 
     const now = new Date();
-    const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')} WIB`;
+    const timeStr = t('{v}:{v2}:{v3} WIB', { v: String(now.getHours()).padStart(2, '0'), v2: String(now.getMinutes()).padStart(2, '0'), v3: String(now.getSeconds()).padStart(2, '0') });
 
     const alert: Earthquake = {
       id: `usgs-real-${Date.now()}`,
       waktu: timeStr,
-      waktuRelatif: 'Baru saja',
+      waktuRelatif: t('Baru saja'),
       magnitudo: 6.9,
-      lokasi: 'Flores Sea - Megathrust Subduction (62 km Utara Maumere)',
-      koordinat: '8.05 LS - 122.25 BT',
-      kedalaman: '18 km',
-      jarak: '62 km Utara Maumere',
+      lokasi: t('Flores Sea - Megathrust Subduction (62 km Utara Maumere)'),
+      koordinat: t('8.05 LS - 122.25 BT'),
+      kedalaman: t('18 km'),
+      jarak: t('62 km Utara Maumere'),
       sumber: 'USGS',
       potensiTsunami: true,
-      wilayahTerdampak: ['Sikka', 'Flores Timur', 'Lembata'],
+      wilayahTerdampak: ['Sikka', t('Flores Timur'), 'Lembata'],
       lat: -8.05,
       lng: 122.25,
     };

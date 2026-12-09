@@ -2,6 +2,7 @@ import React from 'react';
 import { BellRing, Loader2 } from 'lucide-react';
 import { PushState, usePushNotifications } from '../hooks/usePushNotifications';
 import { UserLocation } from '../types';
+import { t } from '../i18n';
 
 const STATUS: Record<PushState, { label: string; tone: string; detail: string }> = {
   checking: { label: 'Memeriksa', tone: 'bg-panel-raised text-white', detail: 'Memeriksa dukungan perangkat dan server.' },
@@ -52,18 +53,17 @@ export const PushNotificationCard: React.FC<{ userLocation: UserLocation }> = ({
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <BellRing className="w-4 h-4 text-red-300" />
-          <h4 className="font-extrabold text-sm text-white">Notifikasi Saat Aplikasi Ditutup</h4>
+          <h4 className="font-extrabold text-sm text-white">{t('Notifikasi Saat Aplikasi Ditutup')}</h4>
         </div>
-        <span className={`px-2 py-0.5 rounded-full text-[11px] font-extrabold ${status.tone}`}>{status.label}</span>
+        <span className={`px-2 py-0.5 rounded-full text-[11px] font-extrabold ${status.tone}`}>{t(status.label)}</span>
       </div>
 
-      <p className="text-xs text-slate-300 leading-relaxed">{status.detail}</p>
+      <p className="text-xs text-slate-300 leading-relaxed">{t(status.detail)}</p>
 
       {canToggle && (
         <div className="space-y-2">
           <p className="text-[11px] text-slate-300 leading-relaxed">
-            Server menyimpan lokasi Anda dibulatkan sekitar 1 km untuk menilai jarak gempa. Data ini dihapus saat Anda mematikan notifikasi.
-            Isi notifikasi hanya jarak dan sumber; keterangan tsunami resmi dibaca di aplikasi.
+            {t('Server menyimpan lokasi Anda dibulatkan sekitar 1 km untuk menilai jarak gempa. Data ini dihapus saat Anda mematikan notifikasi. Isi notifikasi hanya jarak dan sumber; keterangan tsunami resmi dibaca di aplikasi.')}
           </p>
           <div className="flex flex-wrap gap-2">
             <button
@@ -73,7 +73,7 @@ export const PushNotificationCard: React.FC<{ userLocation: UserLocation }> = ({
               className="min-h-11 px-4 rounded-xl bg-ink hover:bg-slate-800 disabled:opacity-60 disabled:cursor-not-allowed text-white text-xs font-bold flex items-center gap-2 cursor-pointer"
             >
               {busy && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-              <span>{state === 'on' ? 'Matikan Notifikasi' : 'Aktifkan Notifikasi'}</span>
+              <span>{state === 'on' ? t('Matikan Notifikasi') : t('Aktifkan Notifikasi')}</span>
             </button>
             {state === 'on' && (
               <button
@@ -82,12 +82,12 @@ export const PushNotificationCard: React.FC<{ userLocation: UserLocation }> = ({
                 disabled={busy}
                 className="min-h-11 px-4 rounded-xl border border-line hover:bg-panel-raised disabled:opacity-60 disabled:cursor-not-allowed text-white text-xs font-bold cursor-pointer"
               >
-                Kirim Pesan Uji
+                {t('Kirim Pesan Uji')}
               </button>
             )}
           </div>
           {state === 'off' && !hasPlace && (
-            <p className="text-[11px] text-amber-100 font-semibold">Pilih lokasi atau gunakan GPS dulu agar server tahu gempa mana yang dekat.</p>
+            <p className="text-[11px] text-amber-100 font-semibold">{t('Pilih lokasi atau gunakan GPS dulu agar server tahu gempa mana yang dekat.')}</p>
           )}
         </div>
       )}

@@ -16,6 +16,7 @@ import { Earthquake, SafePoint, UserLocation } from '../types';
 import { elevationZone, knownElevation, pointElevation, pointElevationShort } from '../utils/elevation';
 import { escapeHtml as esc } from '../utils/escapeHtml';
 import { lookupCoordinates } from '../utils/geolocation';
+import { t, useLang } from '../i18n';
 
 export type MapTileLayer = 'osm' | 'topo' | 'satellite';
 
@@ -65,6 +66,7 @@ export const RealLeafletMap: React.FC<RealLeafletMapProps> = ({
   const [activeLayer, setActiveLayer] = useState<MapTileLayer>('osm');
   const [showLayerMenu, setShowLayerMenu] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [lang] = useLang();
 
   // Initialize Map
   useEffect(() => {
@@ -80,7 +82,7 @@ export const RealLeafletMap: React.FC<RealLeafletMapProps> = ({
 
       // Subtle attribution
       L.control.attribution({ position: 'bottomright', prefix: false })
-        .addAttribution('&copy; OpenStreetMap &bull; InaTEWS BMKG')
+        .addAttribution(t('&copy; OpenStreetMap &bull; InaTEWS BMKG'))
         .addTo(map);
 
       // Scale control
@@ -156,7 +158,7 @@ export const RealLeafletMap: React.FC<RealLeafletMapProps> = ({
         dashArray: '6, 6',
       });
       hazardCircle.bindTooltip(
-        `<div class="text-[11px] font-bold text-red-600">Zona Rendah Pesisir (&lt; 40 mdpl)</div>`,
+        `<div class="text-[11px] font-bold text-red-600">${esc(t('Zona Rendah Pesisir (< 40 mdpl)'))}</div>`,
         { permanent: false, direction: 'top' }
       );
       layerGroup.addLayer(hazardCircle);
@@ -206,22 +208,22 @@ export const RealLeafletMap: React.FC<RealLeafletMapProps> = ({
         marker.bindPopup(`
           <div class="p-3 max-w-xs text-slate-800">
             <div class="flex items-center gap-1.5 text-emerald-600 font-extrabold text-xs mb-1">
-              <span>${sp.jenis === 'perkiraan' ? 'TANAH LEBIH TINGGI (PERKIRAAN)' : 'TITIK AMAN EVAKUASI'}</span>
+              <span>${sp.jenis === 'perkiraan' ? t('TANAH LEBIH TINGGI (PERKIRAAN)') : t('TITIK AMAN EVAKUASI')}</span>
             </div>
             <div class="font-black text-sm text-slate-900">${esc(sp.nama)}</div>
             <p class="text-[11px] text-slate-500 mt-1">${esc(sp.alamat)}</p>
             <p class="text-[10px] text-slate-500">${
               sp.jenis === 'perkiraan'
-                ? 'Dari data elevasi, belum dicek jalan dan akses.'
-                : `Sumber: ${esc(sp.sumber.instansi)}, diakses ${esc(sp.sumber.tanggalAkses)}`
+                ? t('Dari data elevasi, belum dicek jalan dan akses.')
+                : t('Sumber: {esc}, diakses {esc2}', { esc: esc(t(sp.sumber.instansi)), esc2: esc(sp.sumber.tanggalAkses) })
             }</p>
             ${sp.catatan ? `<p class="text-[10px] text-slate-500 mt-1">${esc(sp.catatan)}</p>` : ''}
             <div class="mt-2 pt-2 border-t border-slate-100 grid grid-cols-2 gap-2 text-xs">
               <div class="bg-emerald-50 text-emerald-800 p-1.5 rounded-lg text-center font-bold">
-                ${pointElevation(sp) ? `Ketinggian: ${esc(pointElevation(sp))}` : 'Elevasi tidak tercantum'}
+                ${pointElevation(sp) ? t('Ketinggian: {esc}', { esc: esc(pointElevation(sp)) }) : t('Elevasi tidak tercantum')}
               </div>
               <div class="bg-slate-100 text-slate-700 p-1.5 rounded-lg text-center font-bold">
-                Jarak: ${esc(sp.jarakKm)} km (${esc(sp.waktuMenit)} mnt)
+                ${t('Jarak: {km} km ({menit} mnt)', { km: esc(sp.jarakKm), menit: esc(sp.waktuMenit) })}
               </div>
             </div>
           </div>
@@ -241,7 +243,7 @@ export const RealLeafletMap: React.FC<RealLeafletMapProps> = ({
             <div class="w-2.5 h-2.5 rounded-full bg-white animate-pulse"></div>
           </div>
           <div class="mt-1 px-2 py-0.5 rounded-md bg-slate-900/90 backdrop-blur-xs text-white text-[10px] font-extrabold border border-red-500/50 shadow-md whitespace-nowrap z-10">
-            Lokasi Anda (${esc(knownElevation(userLocation) ?? '?')} mdpl)
+            ${esc(t('Lokasi Anda ({elevasi} mdpl)', { elevasi: knownElevation(userLocation) ?? '?' }))}
           </div>
         </div>
       `,
@@ -267,23 +269,23 @@ export const RealLeafletMap: React.FC<RealLeafletMapProps> = ({
       <div class="p-3 text-slate-800 max-w-xs">
         <div class="flex items-center gap-1.5 text-red-600 font-extrabold text-xs mb-1">
           <span class="w-2 h-2 rounded-full bg-red-500"></span>
-          <span>POSISI ANDA SAAT INI</span>
+          <span>${esc(t('POSISI ANDA SAAT INI'))}</span>
         </div>
         <div class="font-black text-sm text-slate-900">${esc(userLocation.nama)}</div>
         <div class="mt-2 text-xs space-y-1">
           <div class="flex justify-between text-slate-600">
-            <span>Elevasi Saat Ini:</span>
+            <span>${esc(t('Elevasi Saat Ini:'))}</span>
             <span class="font-black ${elevationZone(userLocation) === 'high' ? 'text-emerald-700' : 'text-slate-800'}">
-              ${esc(knownElevation(userLocation) ?? '?')} mdpl
+              ${esc(t('{elevasi} mdpl', { elevasi: knownElevation(userLocation) ?? '?' }))}
             </span>
           </div>
           <div class="flex justify-between text-slate-500 text-[11px]">
-            <span>Status Wilayah:</span>
+            <span>${esc(t('Status Wilayah:'))}</span>
             <span class="font-bold ${elevationZone(userLocation) === 'low' ? 'text-red-700' : 'text-slate-700'}">
-              ${{ low: 'Di bawah 40 mdpl', high: 'Di atas 40 mdpl', unknown: 'Belum diketahui' }[elevationZone(userLocation)]}
+              ${{ low: t('Di bawah 40 mdpl'), high: t('Di atas 40 mdpl'), unknown: t('Belum diketahui') }[elevationZone(userLocation)]}
             </span>
           </div>
-          ${onUpdateUserLocation ? '<div class="text-[10px] text-blue-600 font-bold mt-1">Pin dapat digeser untuk pindah lokasi</div>' : ''}
+          ${onUpdateUserLocation ? `<div class="text-[10px] text-blue-600 font-bold mt-1">${esc(t('Pin dapat digeser untuk pindah lokasi'))}</div>` : ''}
         </div>
       </div>
     `);
@@ -320,7 +322,7 @@ export const RealLeafletMap: React.FC<RealLeafletMapProps> = ({
       evacuationLine.bindTooltip(
         `<div class="text-xs font-black text-red-700 bg-white px-2 py-1 rounded shadow">${
           // Broken in two lines so it is not cut off at phone width.
-          isStreetRoute ? 'Jalur Evakuasi' : 'Garis perkiraan,<br>bukan jalan'
+          isStreetRoute ? t('Jalur Evakuasi') : `${esc(t('Garis perkiraan,'))}<br>${esc(t('bukan jalan'))}`
         }</div>`,
         { permanent: !isStreetRoute, sticky: isStreetRoute, direction: 'center' }
       );
@@ -338,7 +340,7 @@ export const RealLeafletMap: React.FC<RealLeafletMapProps> = ({
               <span class="font-black text-[11px]">M${esc(earthquake.magnitudo)}</span>
             </div>
             <div class="mt-1 px-2 py-0.5 rounded bg-red-950/90 text-red-200 text-[9px] font-bold border border-red-500 whitespace-nowrap shadow">
-              Pusat Gempa BMKG
+              ${esc(t('Pusat Gempa BMKG'))}
             </div>
           </div>
         `,
@@ -349,12 +351,12 @@ export const RealLeafletMap: React.FC<RealLeafletMapProps> = ({
       const epicenterMarker = L.marker([earthquake.lat, earthquake.lng], { icon: epicenterIcon });
       epicenterMarker.bindPopup(`
         <div class="p-3 text-slate-800 max-w-xs">
-          <div class="text-xs font-black text-red-600 uppercase tracking-wider">Pusat Gempa Megathrust</div>
+          <div class="text-xs font-black text-red-600 uppercase tracking-wider">${esc(t('Pusat Gempa Megathrust'))}</div>
           <div class="font-black text-base text-slate-900 mt-1">M ${esc(earthquake.magnitudo)} &bull; ${esc(earthquake.lokasi)}</div>
           <div class="text-xs text-slate-600 mt-2 space-y-1">
-            <div>Kedalaman: <span class="font-bold text-slate-900">${esc(earthquake.kedalaman)}</span></div>
-            <div>Waktu: <span class="font-bold text-slate-900">${esc(earthquake.waktu)}</span></div>
-            <div class="text-red-700 font-bold mt-1">Status: Potensi Gelombang Tsunami Tinggi</div>
+            <div>${esc(t('Kedalaman:'))} <span class="font-bold text-slate-900">${esc(earthquake.kedalaman)}</span></div>
+            <div>${esc(t('Waktu:'))} <span class="font-bold text-slate-900">${esc(earthquake.waktu)}</span></div>
+            <div class="text-red-700 font-bold mt-1">${esc(t('Status: Potensi Gelombang Tsunami Tinggi'))}</div>
           </div>
         </div>
       `);
@@ -379,7 +381,7 @@ export const RealLeafletMap: React.FC<RealLeafletMapProps> = ({
       layerGroup.addLayer(wave1);
       layerGroup.addLayer(wave2);
     }
-  }, [userLocation, selectedSafePoint, safePoints, showEpicenter, earthquake, showRoute, showSafePoints, showElevationZones, routeCoordinates, isStreetRoute, onUpdateUserLocation]);
+  }, [userLocation, selectedSafePoint, safePoints, showEpicenter, earthquake, showRoute, showSafePoints, showElevationZones, routeCoordinates, isStreetRoute, onUpdateUserLocation, lang]);
 
   // Map click listener to allow adjusting user location on map
   useEffect(() => {
@@ -457,9 +459,9 @@ export const RealLeafletMap: React.FC<RealLeafletMapProps> = ({
         <div className="pointer-events-auto bg-white/95 backdrop-blur-md px-3 py-2 rounded-xl border border-slate-200/90 shadow-sm flex items-center gap-2 text-xs">
           <span className="w-2.5 h-2.5 rounded-full bg-red-600 status-pulse shrink-0"></span>
           <div>
-            <div className="font-extrabold text-slate-900 leading-tight">Peta GIS Interaktif Nyata</div>
+            <div className="font-extrabold text-slate-900 leading-tight">{t('Peta GIS Interaktif Nyata')}</div>
             <div className="text-[10px] text-slate-500 font-medium">
-              GPS: {userLocation.lat.toFixed(4)}, {userLocation.lng.toFixed(4)} &bull; {knownElevation(userLocation) ?? '?'} mdpl
+              {t('GPS: {v}, {v2} •', { v: userLocation.lat.toFixed(4), v2: userLocation.lng.toFixed(4) })}{' '} {knownElevation(userLocation) ?? '?'} {' '}{t('mdpl')}
             </div>
           </div>
         </div>
@@ -472,11 +474,11 @@ export const RealLeafletMap: React.FC<RealLeafletMapProps> = ({
           <button
             onClick={() => setShowLayerMenu(!showLayerMenu)}
             className="h-9 px-3 rounded-xl bg-white text-slate-800 shadow-sm border border-slate-200 flex items-center gap-1.5 text-xs font-bold hover:bg-slate-50 transition-colors"
-            title="Ganti Lapisan Peta"
+            title={t('Ganti Lapisan Peta')}
           >
             <Layers className="w-4 h-4 text-slate-600" />
             <span className="hidden sm:inline">
-              {activeLayer === 'osm' ? 'Peta Jalan' : activeLayer === 'topo' ? 'Topografi' : 'Satelit'}
+              {activeLayer === 'osm' ? t('Peta Jalan') : activeLayer === 'topo' ? t('Topografi') : t('Satelit')}
             </span>
           </button>
 
@@ -492,7 +494,7 @@ export const RealLeafletMap: React.FC<RealLeafletMapProps> = ({
                 }`}
               >
                 <MapIcon className="w-3.5 h-3.5" />
-                <span>Peta Jalan (OSM)</span>
+                <span>{t('Peta Jalan (OSM)')}</span>
               </button>
 
               <button
@@ -505,7 +507,7 @@ export const RealLeafletMap: React.FC<RealLeafletMapProps> = ({
                 }`}
               >
                 <Mountain className="w-3.5 h-3.5 text-emerald-600" />
-                <span>Kontur Topografi</span>
+                <span>{t('Kontur Topografi')}</span>
               </button>
 
               <button
@@ -518,7 +520,7 @@ export const RealLeafletMap: React.FC<RealLeafletMapProps> = ({
                 }`}
               >
                 <Layers className="w-3.5 h-3.5 text-indigo-600" />
-                <span>Citra Satelit Esri</span>
+                <span>{t('Citra Satelit Esri')}</span>
               </button>
             </div>
           )}
@@ -529,7 +531,7 @@ export const RealLeafletMap: React.FC<RealLeafletMapProps> = ({
           <button
             onClick={handleRecenter}
             className="w-9 h-9 flex items-center justify-center text-slate-700 hover:bg-slate-50 border-b border-slate-100 transition-colors"
-            title="Pusatkan ke Lokasi Saya"
+            title={t('Pusatkan ke Lokasi Saya')}
           >
             <LocateFixed className="w-4 h-4 text-red-600" />
           </button>
@@ -537,7 +539,7 @@ export const RealLeafletMap: React.FC<RealLeafletMapProps> = ({
             <button
               onClick={handleFitRoute}
               className="w-9 h-9 flex items-center justify-center text-slate-700 hover:bg-slate-50 border-b border-slate-100 transition-colors"
-              title="Lihat Seluruh Rute Evakuasi"
+              title={t('Lihat Seluruh Rute Evakuasi')}
             >
               <Compass className="w-4 h-4 text-emerald-600" />
             </button>
@@ -545,14 +547,14 @@ export const RealLeafletMap: React.FC<RealLeafletMapProps> = ({
           <button
             onClick={handleZoomIn}
             className="w-9 h-9 flex items-center justify-center text-slate-700 hover:bg-slate-50 border-b border-slate-100 transition-colors"
-            title="Perbesar"
+            title={t('Perbesar')}
           >
             <ZoomIn className="w-4 h-4" />
           </button>
           <button
             onClick={handleZoomOut}
             className="w-9 h-9 flex items-center justify-center text-slate-700 hover:bg-slate-50 transition-colors"
-            title="Perkecil"
+            title={t('Perkecil')}
           >
             <ZoomOut className="w-4 h-4" />
           </button>
@@ -562,7 +564,7 @@ export const RealLeafletMap: React.FC<RealLeafletMapProps> = ({
           <button
             onClick={() => setIsFullscreen(!isFullscreen)}
             className="w-9 h-9 rounded-xl bg-white text-slate-700 shadow-sm border border-slate-200 flex items-center justify-center hover:bg-slate-50 transition-colors"
-            title={isFullscreen ? 'Keluar Layar Penuh' : 'Layar Penuh'}
+            title={isFullscreen ? t('Keluar Layar Penuh') : t('Layar Penuh')}
           >
             <Maximize2 className="w-4 h-4" />
           </button>
@@ -574,23 +576,23 @@ export const RealLeafletMap: React.FC<RealLeafletMapProps> = ({
         <div className="pointer-events-auto bg-white/95 backdrop-blur-md px-3 py-2 rounded-xl border border-slate-200/90 shadow-sm text-[11px] text-slate-600 flex flex-wrap items-center gap-3">
           <div className="flex items-center gap-1.5 font-bold text-slate-800">
             <span className="w-2.5 h-2.5 rounded-full bg-red-600"></span>
-            <span>Anda ({knownElevation(userLocation) ?? '?'} mdpl)</span>
+            <span>{t('Anda ({elevasi} mdpl)', { elevasi: knownElevation(userLocation) ?? '?' })}</span>
           </div>
 
           {selectedSafePoint && (
             <div className="flex items-center gap-1.5 font-bold text-emerald-700">
               <span className="w-2.5 h-2.5 rounded-full bg-emerald-600"></span>
               <span>
-                Tujuan: {selectedSafePoint.nama}
+                {t('Tujuan: {nama}', { nama: selectedSafePoint.nama })}
                 {pointElevationShort(selectedSafePoint) && ` (${pointElevationShort(selectedSafePoint)})`}
               </span>
             </div>
           )}
 
           <div className="hidden md:flex items-center gap-2 border-l border-slate-200 pl-2 text-slate-500">
-            <span className="text-[10px] font-bold uppercase text-slate-600">Standar Evakuasi:</span>
+            <span className="text-[10px] font-bold uppercase text-slate-600">{t('Standar Evakuasi:')}</span>
             <span className="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-extrabold text-[10px]">
-              &ge; 40 mdpl
+              {t('≥ 40 mdpl')}
             </span>
           </div>
         </div>

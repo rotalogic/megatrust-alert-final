@@ -1,6 +1,7 @@
 import React from 'react';
 import { Bell, AlertTriangle, CheckCircle, Clock, X, ExternalLink } from 'lucide-react';
 import { Earthquake } from '../types';
+import { t } from '../i18n';
 
 interface NotificationModalProps {
   isOpen: boolean;
@@ -23,9 +24,9 @@ export const NotificationModal: React.FC<NotificationModalProps> = ({
         <div className="p-4 border-b border-line flex items-center justify-between bg-panel-raised">
           <div className="flex items-center gap-2">
             <Bell className="w-4 h-4 text-red-300" />
-            <h3 className="font-extrabold text-sm text-white">Notifikasi Peringatan</h3>
+            <h3 className="font-extrabold text-sm text-white">{t('Notifikasi Peringatan')}</h3>
             <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-red-500/20 text-red-200">
-              {earthquakes.length} Gempa
+              {t('{length} Gempa', { length: earthquakes.length })}
             </span>
           </div>
           <button
@@ -39,7 +40,7 @@ export const NotificationModal: React.FC<NotificationModalProps> = ({
 
         <div className="p-3 max-h-[70vh] overflow-y-auto space-y-2.5 divide-y divide-line">
           {earthquakes.length === 0 && (
-            <p className="p-3 text-xs text-slate-300">Belum ada laporan gempa yang diterima.</p>
+            <p className="p-3 text-xs text-slate-300">{t('Belum ada laporan gempa yang diterima.')}</p>
           )}
           {earthquakes.map((eq) => (
             <div
@@ -61,7 +62,7 @@ export const NotificationModal: React.FC<NotificationModalProps> = ({
                   </span>
                   {eq.potensiTsunami && (
                     <span className="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-red-500/20 text-red-200">
-                      POTENSI TSUNAMI
+                      {t('POTENSI TSUNAMI')}
                     </span>
                   )}
                 </div>
@@ -73,7 +74,7 @@ export const NotificationModal: React.FC<NotificationModalProps> = ({
                 {eq.lokasi}
               </p>
               <p className="text-[11px] text-slate-300 mt-0.5">
-                Kedalaman {eq.kedalaman} • Sumber {eq.sumber}
+                {t('Kedalaman {kedalaman} • Sumber {sumber}', { kedalaman: eq.kedalaman, sumber: eq.sumber })}
               </p>
             </div>
           ))}
@@ -81,7 +82,7 @@ export const NotificationModal: React.FC<NotificationModalProps> = ({
 
         <div className="p-3 bg-panel-raised border-t border-line text-center">
           <p className="text-[11px] text-slate-300">
-            Sumber data: BMKG, USGS, dan EMSC
+            {t('Sumber data: BMKG, USGS, dan EMSC')}
           </p>
         </div>
       </div>

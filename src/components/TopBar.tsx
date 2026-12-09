@@ -14,6 +14,7 @@ import {
 import { UserLocation } from '../types';
 import { elevationZone, knownElevation } from '../utils/elevation';
 import { AccessibilityToggle } from './AccessibilityToggle';
+import { t, locale } from '../i18n';
 
 interface TopBarProps {
   onToggleMobileMenu: () => void;
@@ -43,7 +44,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   isTimerRunning,
   isMonitoring,
 }) => {
-  const [timeString, setTimeString] = useState('');
+  const [now, setNow] = useState(() => new Date());
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
 
   const initials = user.name
@@ -53,22 +54,10 @@ export const TopBar: React.FC<TopBarProps> = ({
     .map((part) => part[0]?.toUpperCase())
     .join('') || 'U';
 
+  const timeString = `${new Intl.DateTimeFormat(locale(), { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }).format(now)} | ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')} WIB`;
+
   useEffect(() => {
-    const updateTime = () => {
-      const now = new Date();
-      // Format as "Sen, 6 Jan 2025 | 14:28 WIB"
-      const days = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
-      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
-      
-      const dayName = days[now.getDay()];
-      const dayNum = now.getDate();
-      const monthName = months[now.getMonth()];
-      const year = now.getFullYear();
-      const hours = String(now.getHours()).padStart(2, '0');
-      const minutes = String(now.getMinutes()).padStart(2, '0');
-      
-      setTimeString(`${dayName}, ${dayNum} ${monthName} ${year} | ${hours}:${minutes} WIB`);
-    };
+    const updateTime = () => setNow(new Date());
 
     updateTime();
     const interval = setInterval(updateTime, 10000);
@@ -84,7 +73,7 @@ export const TopBar: React.FC<TopBarProps> = ({
             id="btn-mobile-menu"
             onClick={onToggleMobileMenu}
             className="min-h-11 min-w-11 flex items-center justify-center rounded-xl text-slate-200 hover:bg-panel-raised lg:hidden cursor-pointer"
-            aria-label="Buka navigasi"
+            aria-label={t('Buka navigasi')}
           >
             <Menu className="w-5 h-5" />
           </button>
@@ -98,14 +87,14 @@ export const TopBar: React.FC<TopBarProps> = ({
                 ? 'bg-emerald-500/10 hover:bg-emerald-500/20 border-emerald-400/40 text-emerald-100'
                 : 'bg-panel hover:bg-panel-raised border-line text-slate-200'
             }`}
-            title="Klik untuk ubah atau deteksi lokasi GPS riil"
+            title={t('Klik untuk ubah atau deteksi lokasi GPS riil')}
           >
             <MapPin className={`w-3.5 h-3.5 shrink-0 ${userLocation.isRealGps ? 'text-emerald-300' : 'text-red-400'}`} />
             <span className="hidden sm:inline text-slate-300">
-              {userLocation.isRealGps ? 'GPS Riil:' : 'Lokasi Anda:'}
+              {userLocation.isRealGps ? t('GPS Riil:') : t('Lokasi Anda:')}
             </span>
             <span className="font-bold text-white truncate max-w-[150px] sm:max-w-[240px]">
-              {userLocation.nama}
+              {t(userLocation.nama)}
             </span>
             <span className={`hidden sm:inline shrink-0 whitespace-nowrap text-[10px] font-bold px-1.5 py-0.2 rounded-full ${
               elevationZone(userLocation) === 'low'
@@ -114,11 +103,11 @@ export const TopBar: React.FC<TopBarProps> = ({
                 ? 'bg-emerald-500/20 text-emerald-200'
                 : 'bg-panel-raised text-slate-300'
             }`}>
-              {knownElevation(userLocation) ?? '?'} mdpl
+              {knownElevation(userLocation) ?? '?'} {' '}{t('mdpl')}
             </span>
             {userLocation.isRealGps && (
               <span className="text-[10px] bg-emerald-600 text-white font-black px-1.5 py-0.5 rounded-full hidden md:inline">
-                GPS Asli
+                {t('GPS Asli')}
               </span>
             )}
             <ChevronDown className="w-3.5 h-3.5 text-slate-300" />
@@ -132,7 +121,7 @@ export const TopBar: React.FC<TopBarProps> = ({
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
               <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-red-600"></span>
             </span>
-            <span className="font-extrabold tracking-wide">Alarm Otomatis Aktif</span>
+            <span className="font-extrabold tracking-wide">{t('Alarm Otomatis Aktif')}</span>
           </div>
         )}
 
@@ -147,11 +136,11 @@ export const TopBar: React.FC<TopBarProps> = ({
                 ? 'bg-red-600 text-white animate-pulse'
                 : 'bg-red-600 hover:bg-red-700 text-white'
             }`}
-            title="Uji alarm evakuasi darurat"
+            title={t('Uji alarm evakuasi darurat')}
           >
             <Volume2 className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">
-              {isAlarmActive ? 'Hentikan Alarm' : 'Alarm Darurat'}
+              {isAlarmActive ? t('Hentikan Alarm') : t('Alarm Darurat')}
             </span>
           </button>
 
@@ -162,7 +151,7 @@ export const TopBar: React.FC<TopBarProps> = ({
           {/* Time indicator */}
           <div className="hidden xl:flex items-center gap-1.5 text-xs text-slate-300 font-medium px-2.5 py-2 bg-panel rounded-lg border border-line">
             <Clock className="w-3.5 h-3.5 text-slate-400" />
-            <span>{timeString || 'Sen, 6 Jan 2025 | 14:28 WIB'}</span>
+            <span>{timeString}</span>
           </div>
 
           {/* Notification bell */}
@@ -170,7 +159,7 @@ export const TopBar: React.FC<TopBarProps> = ({
             id="btn-notifications-toggle"
             onClick={onOpenNotifications}
             className="relative min-h-11 min-w-11 flex items-center justify-center rounded-xl text-slate-200 hover:bg-panel-raised transition-colors cursor-pointer"
-            aria-label="Pemberitahuan darurat"
+            aria-label={t('Pemberitahuan darurat')}
           >
             <Bell className="w-5 h-5" />
             {unreadCount > 0 && (
@@ -207,7 +196,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                   </div>
                   {isTimerRunning && (
                     <p className="px-3.5 py-2.5 text-[11px] leading-relaxed text-amber-100 bg-amber-500/15">
-                      Timer SOS tetap berjalan di server setelah Anda keluar.
+                      {t('Timer SOS tetap berjalan di server setelah Anda keluar.')}
                     </p>
                   )}
                   <button
@@ -218,7 +207,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                     className="w-full min-h-11 flex items-center gap-2 px-3.5 py-2.5 text-xs font-bold text-red-300 hover:bg-panel-raised transition-colors cursor-pointer"
                   >
                     <LogOut className="w-3.5 h-3.5" />
-                    <span>Keluar</span>
+                    <span>{t('Keluar')}</span>
                   </button>
                 </div>
               </>

@@ -1,4 +1,5 @@
 import { UserLocation } from '../types';
+import { t } from '../i18n';
 
 export interface GpsDetectionResult {
   location: UserLocation;
@@ -56,7 +57,7 @@ export async function reverseGeocode(lat: number, lng: number): Promise<string> 
   } catch {
     // offline or blocked
   }
-  return `Koordinat (${lat.toFixed(4)}°, ${lng.toFixed(4)}°)`;
+  return t('Koordinat ({lat}°, {lng}°)', { lat: lat.toFixed(4), lng: lng.toFixed(4) });
 }
 
 /**
@@ -65,12 +66,12 @@ export async function reverseGeocode(lat: number, lng: number): Promise<string> 
 export async function getRealDeviceLocation(): Promise<GpsDetectionResult> {
   return new Promise((resolve, reject) => {
     if (!('geolocation' in navigator)) {
-      reject(new Error('Browser Anda tidak mendukung layanan Geolocation.'));
+      reject(new Error(t('Browser Anda tidak mendukung layanan Geolocation.')));
       return;
     }
     // Browsers report this as a refused permission, which would blame the user.
     if (!window.isSecureContext) {
-      reject(new Error('GPS hanya bisa dipakai lewat alamat HTTPS. Pilih lokasi secara manual.'));
+      reject(new Error(t('GPS hanya bisa dipakai lewat alamat HTTPS. Pilih lokasi secara manual.')));
       return;
     }
 
@@ -86,10 +87,10 @@ export async function getRealDeviceLocation(): Promise<GpsDetectionResult> {
         const placeName = await reverseGeocode(latitude, longitude);
 
         const now = new Date();
-        const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')} WIB`;
+        const timeStr = t('{v}:{v2} WIB', { v: String(now.getHours()).padStart(2, '0'), v2: String(now.getMinutes()).padStart(2, '0') });
 
         const location: UserLocation = {
-          nama: `${placeName} (GPS Asli)`,
+          nama: t('{placeName} (GPS Asli)', { placeName }),
           lat: latitude,
           lng: longitude,
           elevasi: finalElevation,
@@ -111,13 +112,13 @@ export async function getRealDeviceLocation(): Promise<GpsDetectionResult> {
         resolve({ location });
       },
       (err) => {
-        let message = 'Gagal mengakses GPS perangkat.';
+        let message = t('Gagal mengakses GPS perangkat.');
         if (err.code === 1) {
-          message = 'Izin akses lokasi ditolak oleh pengguna.';
+          message = t('Izin akses lokasi ditolak oleh pengguna.');
         } else if (err.code === 2) {
-          message = 'Sinyal GPS tidak tersedia atau perangkat sedang offline.';
+          message = t('Sinyal GPS tidak tersedia atau perangkat sedang offline.');
         } else if (err.code === 3) {
-          message = 'Waktu permintaan lokasi habis (timeout).';
+          message = t('Waktu permintaan lokasi habis (timeout).');
         }
         reject(new Error(message));
       },
@@ -145,7 +146,7 @@ export async function searchRealLocation(query: string): Promise<UserLocation[]>
   if (!query || query.trim().length < 2) return [];
   try {
     const res = await fetch(
-      `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query + ', Indonesia')}&limit=6&addressdetails=1`,
+      `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query + t(', Indonesia'))}&limit=6&addressdetails=1`,
       { 
         headers: { 'Accept-Language': 'id,en' }, 
         signal: AbortSignal.timeout(4500) 

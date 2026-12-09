@@ -1,5 +1,6 @@
 import { SafePoint, UserLocation, TurnInstruction } from '../types';
 import officialPoints from '../../data/titik-evakuasi.csv';
+import { t } from '../i18n';
 
 export type HigherGroundStatus = 'idle' | 'loading' | 'ready' | 'error';
 
@@ -8,14 +9,14 @@ export const NO_SAFE_POINT_MESSAGE =
 
 /** What to say when there is no destination, depending on whether the terrain search is still running. */
 export function noSafePointMessage(status: HigherGroundStatus): string {
-  if (status === 'loading') return 'Mencari tanah yang lebih tinggi dari data elevasi di sekitar Anda...';
+  if (status === 'loading') return t('Mencari tanah yang lebih tinggi dari data elevasi di sekitar Anda...');
   if (status === 'error') {
-    return `Data elevasi tidak bisa dimuat dan belum ada titik evakuasi terverifikasi di sekitar lokasi ini. Ikuti rambu evakuasi setempat, jauhi pantai, dan naik ke tanah yang lebih tinggi.`;
+    return t('Data elevasi tidak bisa dimuat dan belum ada titik evakuasi terverifikasi di sekitar lokasi ini. Ikuti rambu evakuasi setempat, jauhi pantai, dan naik ke tanah yang lebih tinggi.');
   }
   if (status === 'ready') {
-    return 'Tidak ada tanah yang jelas lebih tinggi dalam 3 km menurut data elevasi, dan belum ada titik evakuasi terverifikasi di sini. Ikuti rambu dan arahan petugas, jauhi pantai.';
+    return t('Tidak ada tanah yang jelas lebih tinggi dalam 3 km menurut data elevasi, dan belum ada titik evakuasi terverifikasi di sini. Ikuti rambu dan arahan petugas, jauhi pantai.');
   }
-  return NO_SAFE_POINT_MESSAGE;
+  return t(NO_SAFE_POINT_MESSAGE);
 }
 
 /** An official point within this walk wins; farther than that, nearby higher ground is the better first move. */
@@ -59,19 +60,19 @@ export function getCompassDirection(lat1: number, lon1: number, lat2: number, lo
   brng = (brng + 360) % 360;
 
   const directions = [
-    { label: 'Utara', min: 337.5, max: 360 },
-    { label: 'Utara', min: 0, max: 22.5 },
-    { label: 'Timur Laut', min: 22.5, max: 67.5 },
-    { label: 'Timur', min: 67.5, max: 112.5 },
-    { label: 'Tenggara', min: 112.5, max: 157.5 },
-    { label: 'Selatan', min: 157.5, max: 202.5 },
-    { label: 'Barat Daya', min: 202.5, max: 247.5 },
-    { label: 'Barat', min: 247.5, max: 292.5 },
-    { label: 'Barat Laut', min: 292.5, max: 337.5 },
+    { label: t('Utara'), min: 337.5, max: 360 },
+    { label: t('Utara'), min: 0, max: 22.5 },
+    { label: t('Timur Laut'), min: 22.5, max: 67.5 },
+    { label: t('Timur'), min: 67.5, max: 112.5 },
+    { label: t('Tenggara'), min: 112.5, max: 157.5 },
+    { label: t('Selatan'), min: 157.5, max: 202.5 },
+    { label: t('Barat Daya'), min: 202.5, max: 247.5 },
+    { label: t('Barat'), min: 247.5, max: 292.5 },
+    { label: t('Barat Laut'), min: 292.5, max: 337.5 },
   ];
 
   const matched = directions.find((d) => brng >= d.min && brng < d.max);
-  return { degrees: Math.round(brng), label: matched ? matched.label : 'Utara' };
+  return { degrees: Math.round(brng), label: matched ? matched.label : t('Utara') };
 }
 
 /** Farther than this, a point cannot be reached on foot in time. */
@@ -101,10 +102,10 @@ const distanceLabel = (meters: number) =>
 
 const arrivalNote = (point: SafePoint) =>
   point.jenis === 'perkiraan'
-    ? `Perkiraan elevasi ${point.elevasi} mdpl dari data medan. Belum dicek apakah ada jalan, bangunan, atau izin masuk.`
+    ? t('Perkiraan elevasi {elevasi} mdpl dari data medan. Belum dicek apakah ada jalan, bangunan, atau izin masuk.', { elevasi: point.elevasi })
     : point.elevasi === null
-      ? `Titik ini dari ${point.sumber.instansi}. Sumber tidak mencantumkan elevasinya.`
-      : `Elevasi titik ini ${point.elevasi} mdpl menurut ${point.sumber.instansi}.`;
+      ? t('Titik ini dari {instansi}. Sumber tidak mencantumkan elevasinya.', { instansi: t(point.sumber.instansi) })
+      : t('Elevasi titik ini {elevasi} mdpl menurut {instansi}.', { elevasi: point.elevasi, instansi: t(point.sumber.instansi) });
 
 /** Used without a street route: direction and distance only, since the terrain and roads are unknown. */
 function straightLineInstructions(userLoc: UserLocation, safePoint: SafePoint): TurnInstruction[] {
@@ -112,16 +113,16 @@ function straightLineInstructions(userLoc: UserLocation, safePoint: SafePoint): 
   return [
     {
       step: 1,
-      judul: `Bergerak ke arah ${direction.label}`,
+      judul: t('Bergerak ke arah {label}', { label: direction.label }),
       jarak: '0 m',
-      deskripsi: 'Rute jalan tidak tersedia. Pilih jalan yang aman, ikuti rambu evakuasi, dan jauhi pantai.',
+      deskripsi: t('Rute jalan tidak tersedia. Pilih jalan yang aman, ikuti rambu evakuasi, dan jauhi pantai.'),
       iconType: 'start',
     },
     {
       step: 2,
-      judul: `Tujuan: ${safePoint.nama}`,
+      judul: t('Tujuan: {nama}', { nama: safePoint.nama }),
       jarak: `${safePoint.jarakKm} km`,
-      deskripsi: `Jarak garis lurus. ${arrivalNote(safePoint)}`,
+      deskripsi: t('Jarak garis lurus. {arrivalNote}', { arrivalNote: arrivalNote(safePoint) }),
       iconType: 'destination',
     },
   ];
@@ -140,17 +141,17 @@ function streetInstructions(steps: OsrmStep[], safePoint: SafePoint): TurnInstru
     walked += step.distance ?? 0;
 
     if (index === steps.length - 1) {
-      return { step: index + 1, judul: `Tiba di ${safePoint.nama}`, jarak, deskripsi: arrivalNote(safePoint), iconType: 'destination' };
+      return { step: index + 1, judul: t('Tiba di {nama}', { nama: safePoint.nama }), jarak, deskripsi: arrivalNote(safePoint), iconType: 'destination' };
     }
 
     const modifier = step.maneuver?.modifier ?? '';
     const turn = index === 0 ? null : modifier.includes('right') ? 'right' : modifier.includes('left') ? 'left' : null;
-    const verb = index === 0 ? 'Mulai berjalan' : turn === 'right' ? 'Belok kanan' : turn === 'left' ? 'Belok kiri' : 'Terus';
+    const verb = index === 0 ? t('Mulai berjalan') : turn === 'right' ? t('Belok kanan') : turn === 'left' ? t('Belok kiri') : t('Terus');
     return {
       step: index + 1,
-      judul: step.name ? `${verb} di ${step.name}` : verb,
+      judul: step.name ? t('{verb} di {nama}', { verb, nama: step.name }) : verb,
       jarak,
-      deskripsi: `Lanjutkan sekitar ${distanceLabel(step.distance ?? 0)}.`,
+      deskripsi: t('Lanjutkan sekitar {distanceLabel}.', { distanceLabel: distanceLabel(step.distance ?? 0) }),
       iconType: index === 0 ? 'start' : turn ?? 'straight',
     };
   });

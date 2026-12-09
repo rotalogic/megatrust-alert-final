@@ -21,6 +21,7 @@ import {
   REAL_INDONESIA_COASTAL_REGIONS
 } from '../utils/geolocation';
 import { elevationText, elevationZone, knownElevation } from '../utils/elevation';
+import { t } from '../i18n';
 
 interface LocationModalProps {
   isOpen: boolean;
@@ -73,7 +74,7 @@ export const LocationModal: React.FC<LocationModalProps> = ({
     setGpsSuccessMsg('');
     try {
       const result = await getRealDeviceLocation();
-      setGpsSuccessMsg(`GPS Terhubung: ${result.location.nama} (${elevationText(result.location)})`);
+      setGpsSuccessMsg(t('GPS Terhubung: {nama} ({elevationText})', { nama: result.location.nama, elevationText: elevationText(result.location) }));
       setTimeout(() => {
         onSelectLocation(result.location);
         setIsDetecting(false);
@@ -81,7 +82,7 @@ export const LocationModal: React.FC<LocationModalProps> = ({
       }, 600);
     } catch (err: unknown) {
       setIsDetecting(false);
-      const msg = err instanceof Error ? err.message : 'Izin lokasi tidak diberikan atau GPS belum aktif.';
+      const msg = err instanceof Error ? err.message : t('Izin lokasi tidak diberikan atau GPS belum aktif.');
       setGpsError(msg);
     }
   };
@@ -95,11 +96,11 @@ export const LocationModal: React.FC<LocationModalProps> = ({
     try {
       const results = await searchRealLocation(searchQuery);
       if (results.length === 0) {
-        setSearchError('Wilayah tidak ditemukan. Coba masukkan nama kota atau pantai di Indonesia.');
+        setSearchError(t('Wilayah tidak ditemukan. Coba masukkan nama kota atau pantai di Indonesia.'));
       }
       setSearchResults(results);
     } catch {
-      setSearchError('Gagal menghubungi server pencarian geocoding.');
+      setSearchError(t('Gagal menghubungi server pencarian geocoding.'));
     } finally {
       setIsSearching(false);
     }
@@ -117,12 +118,12 @@ export const LocationModal: React.FC<LocationModalProps> = ({
     const lng = parseFloat(lngInput);
 
     if (isNaN(lat) || isNaN(lng)) {
-      setCoordError('Format koordinat tidak valid.');
+      setCoordError(t('Format koordinat tidak valid.'));
       return;
     }
 
     if (lat < -15 || lat > 10 || lng < 94 || lng > 142) {
-      setCoordError('Koordinat di luar jangkauan wilayah Indonesia (-15° s.d 10° LS, 94° s.d 142° BT).');
+      setCoordError(t('Koordinat di luar jangkauan wilayah Indonesia (-15° s.d 10° LS, 94° s.d 142° BT).'));
       return;
     }
 
@@ -132,7 +133,7 @@ export const LocationModal: React.FC<LocationModalProps> = ({
       onSelectLocation(resolvedLoc);
       onClose();
     } catch {
-      setCoordError('Gagal memverifikasi elevasi koordinat.');
+      setCoordError(t('Gagal memverifikasi elevasi koordinat.'));
     } finally {
       setIsLookingUpCoords(false);
     }
@@ -148,8 +149,8 @@ export const LocationModal: React.FC<LocationModalProps> = ({
               <MapPin className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="font-extrabold text-white text-sm">Lokasi Pemantauan Riil 100%</h3>
-              <p className="text-[11px] text-slate-300">Koordinat GPS aktual, sensor perangkat, &amp; data elevasi satelit</p>
+              <h3 className="font-extrabold text-white text-sm">{t('Lokasi Pemantauan Riil 100%')}</h3>
+              <p className="text-[11px] text-slate-300">{t('Koordinat GPS aktual, sensor perangkat, & data elevasi satelit')}</p>
             </div>
           </div>
           <button
@@ -173,7 +174,7 @@ export const LocationModal: React.FC<LocationModalProps> = ({
             }`}
           >
             <Crosshair className="w-3.5 h-3.5" />
-            <span>GPS Sensor</span>
+            <span>{t('GPS Sensor')}</span>
           </button>
 
           <button
@@ -186,7 +187,7 @@ export const LocationModal: React.FC<LocationModalProps> = ({
             }`}
           >
             <Search className="w-3.5 h-3.5" />
-            <span>Cari Wilayah</span>
+            <span>{t('Cari Wilayah')}</span>
           </button>
 
           <button
@@ -199,7 +200,7 @@ export const LocationModal: React.FC<LocationModalProps> = ({
             }`}
           >
             <Compass className="w-3.5 h-3.5" />
-            <span>Koordinat</span>
+            <span>{t('Koordinat')}</span>
           </button>
 
           <button
@@ -212,7 +213,7 @@ export const LocationModal: React.FC<LocationModalProps> = ({
             }`}
           >
             <Layers className="w-3.5 h-3.5" />
-            <span>Pesisir Riil</span>
+            <span>{t('Pesisir Riil')}</span>
           </button>
         </div>
 
@@ -225,15 +226,15 @@ export const LocationModal: React.FC<LocationModalProps> = ({
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <Crosshair className="w-4 h-4 text-blue-300" />
-                    <span className="font-extrabold text-xs text-blue-100">Sensor GPS Perangkat Anda</span>
+                    <span className="font-extrabold text-xs text-blue-100">{t('Sensor GPS Perangkat Anda')}</span>
                   </div>
                   <span className="text-[10px] font-black px-2 py-0.5 rounded-md bg-blue-600 text-white">
-                    100% Real
+                    {t('100% Real')}
                   </span>
                 </div>
 
                 <p className="text-[11px] text-blue-100 leading-relaxed">
-                  Menghubungkan langsung ke chip GPS ponsel atau browser komputer Anda. Sistem akan menghitung elevasi tanah asli (mdpl) via satelit topografi di titik berdiri Anda saat ini.
+                  {t('Menghubungkan langsung ke chip GPS ponsel atau browser komputer Anda. Sistem akan menghitung elevasi tanah asli (mdpl) via satelit topografi di titik berdiri Anda saat ini.')}
                 </p>
 
                 <button
@@ -244,7 +245,7 @@ export const LocationModal: React.FC<LocationModalProps> = ({
                   className="w-full py-3 px-4 rounded-xl font-black text-xs bg-blue-600 text-white hover:bg-blue-700 shadow-md shadow-blue-600/25 flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-75"
                 >
                   <Navigation className={`w-4 h-4 ${isDetecting ? 'animate-spin' : ''}`} />
-                  <span>{isDetecting ? 'Membaca Koordinat Sensor GPS...' : 'Gunakan Posisi GPS Asli Saya'}</span>
+                  <span>{isDetecting ? t('Membaca Koordinat Sensor GPS...') : t('Gunakan Posisi GPS Asli Saya')}</span>
                 </button>
               </div>
 
@@ -259,8 +260,8 @@ export const LocationModal: React.FC<LocationModalProps> = ({
                 <div className="text-[11px] text-red-100 bg-red-500/10 p-3 rounded-xl border border-red-400/40 leading-snug flex items-start gap-2">
                   <AlertTriangle className="w-4 h-4 text-red-300 shrink-0 mt-0.5" />
                   <div>
-                    <div className="font-bold">Akses GPS Gagal:</div>
-                    <div>{gpsError} Anda dapat memilih tab &quot;Cari Wilayah&quot; atau &quot;Koordinat&quot; di atas untuk menentukan posisi riil Anda.</div>
+                    <div className="font-bold">{t('Akses GPS Gagal:')}</div>
+                    <div>{t('{gpsError} Anda dapat memilih tab "Cari Wilayah" atau "Koordinat" di atas untuk menentukan posisi riil Anda.', { gpsError })}</div>
                   </div>
                 </div>
               )}
@@ -268,13 +269,13 @@ export const LocationModal: React.FC<LocationModalProps> = ({
               {/* Current Active Location Overview */}
               <div className="p-3.5 rounded-xl border border-line bg-panel-raised space-y-1.5">
                 <div className="text-[10px] uppercase font-bold tracking-wider text-slate-400">
-                  Posisi Terpasang Saat Ini:
+                  {t('Posisi Terpasang Saat Ini:')}
                 </div>
                 <div className="flex items-center justify-between">
                   <div>
-                    <div className="font-extrabold text-xs text-white">{currentLocation.nama}</div>
+                    <div className="font-extrabold text-xs text-white">{t(currentLocation.nama)}</div>
                     <div className="text-[11px] text-slate-300 font-mono">
-                      {currentLocation.lat.toFixed(4)}°, {currentLocation.lng.toFixed(4)}° • Elevasi: {knownElevation(currentLocation) ?? '?'} mdpl
+                      {t('{v}°, {v2}° • Elevasi:', { v: currentLocation.lat.toFixed(4), v2: currentLocation.lng.toFixed(4) })}{' '} {knownElevation(currentLocation) ?? '?'} {' '}{t('mdpl')}
                     </div>
                   </div>
                   <span className={`px-2 py-0.5 rounded-md text-[10px] font-black ${
@@ -284,7 +285,7 @@ export const LocationModal: React.FC<LocationModalProps> = ({
                       ? 'bg-emerald-500/20 text-emerald-100'
                       : 'bg-ink text-slate-200'
                   }`}>
-                    {{ low: 'Di bawah 40 mdpl', high: 'Di atas 40 mdpl', unknown: 'Elevasi belum diketahui' }[elevationZone(currentLocation)]}
+                    {{ low: t('Di bawah 40 mdpl'), high: t('Di atas 40 mdpl'), unknown: t('Elevasi belum diketahui') }[elevationZone(currentLocation)]}
                   </span>
                 </div>
               </div>
@@ -295,7 +296,7 @@ export const LocationModal: React.FC<LocationModalProps> = ({
           {activeTab === 'search' && (
             <div className="space-y-3">
               <p className="text-xs text-slate-300">
-                Ketik nama kota, kabupaten, kecamatan, pantai, atau jalan di Indonesia untuk mencari koordinat riil:
+                {t('Ketik nama kota, kabupaten, kecamatan, pantai, atau jalan di Indonesia untuk mencari koordinat riil:')}
               </p>
 
               <form onSubmit={handleExecuteSearch} className="flex gap-2">
@@ -303,7 +304,7 @@ export const LocationModal: React.FC<LocationModalProps> = ({
                   <Search className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
                   <input
                     type="text"
-                    placeholder="Contoh: Pantai Kuta, Padang, Cilacap, Pelabuhan Ratu..."
+                    placeholder={t('Contoh: Pantai Kuta, Padang, Cilacap, Pelabuhan Ratu...')}
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     className="w-full pl-9 pr-3 py-2 text-xs border border-line rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 font-medium"
@@ -315,7 +316,7 @@ export const LocationModal: React.FC<LocationModalProps> = ({
                   className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl transition-colors disabled:opacity-50 flex items-center gap-1.5 cursor-pointer"
                 >
                   {isSearching ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Search className="w-3.5 h-3.5" />}
-                  <span>Cari</span>
+                  <span>{t('Cari')}</span>
                 </button>
               </form>
 
@@ -328,7 +329,7 @@ export const LocationModal: React.FC<LocationModalProps> = ({
               {searchResults.length > 0 && (
                 <div className="space-y-1.5 pt-1">
                   <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-                    Hasil Pencarian Geografis Riil:
+                    {t('Hasil Pencarian Geografis Riil:')}
                   </div>
                   <div className="space-y-1.5 max-h-56 overflow-y-auto">
                     {searchResults.map((res, i) => (
@@ -341,7 +342,7 @@ export const LocationModal: React.FC<LocationModalProps> = ({
                         <div>
                           <div className="text-xs font-extrabold text-white">{res.nama}</div>
                           <div className="text-[10px] text-slate-300 font-mono">
-                            {res.lat.toFixed(4)}°, {res.lng.toFixed(4)}° • Elevasi: {knownElevation(res) ?? '?'} mdpl
+                            {t('{v}°, {v2}° • Elevasi:', { v: res.lat.toFixed(4), v2: res.lng.toFixed(4) })}{' '} {knownElevation(res) ?? '?'} {' '}{t('mdpl')}
                           </div>
                         </div>
                         <ArrowRight className="w-4 h-4 text-blue-300 shrink-0" />
@@ -357,12 +358,12 @@ export const LocationModal: React.FC<LocationModalProps> = ({
           {activeTab === 'coords' && (
             <form onSubmit={handleApplyCoordinates} className="space-y-3.5">
               <p className="text-xs text-slate-300">
-                Masukkan titik koordinat Latitude dan Longitude presisi untuk menghitung topografi dan peta evakuasi:
+                {t('Masukkan titik koordinat Latitude dan Longitude presisi untuk menghitung topografi dan peta evakuasi:')}
               </p>
 
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <label className="text-xs font-bold text-slate-200">Latitude (LS/LU)</label>
+                  <label className="text-xs font-bold text-slate-200">{t('Latitude (LS/LU)')}</label>
                   <input
                     type="number"
                     step="0.000001"
@@ -372,11 +373,11 @@ export const LocationModal: React.FC<LocationModalProps> = ({
                     className="w-full p-2.5 text-xs font-mono border border-line rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500"
                     required
                   />
-                  <span className="text-[10px] text-slate-400">Contoh: -8.4971</span>
+                  <span className="text-[10px] text-slate-400">{t('Contoh: -8.4971')}</span>
                 </div>
 
                 <div className="space-y-1">
-                  <label className="text-xs font-bold text-slate-200">Longitude (BT)</label>
+                  <label className="text-xs font-bold text-slate-200">{t('Longitude (BT)')}</label>
                   <input
                     type="number"
                     step="0.000001"
@@ -386,7 +387,7 @@ export const LocationModal: React.FC<LocationModalProps> = ({
                     className="w-full p-2.5 text-xs font-mono border border-line rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500"
                     required
                   />
-                  <span className="text-[10px] text-slate-400">Contoh: 116.0375</span>
+                  <span className="text-[10px] text-slate-400">{t('Contoh: 116.0375')}</span>
                 </div>
               </div>
 
@@ -404,12 +405,12 @@ export const LocationModal: React.FC<LocationModalProps> = ({
                 {isLookingUpCoords ? (
                   <>
                     <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                    <span>Mengambil Data Elevasi Satelit...</span>
+                    <span>{t('Mengambil Data Elevasi Satelit...')}</span>
                   </>
                 ) : (
                   <>
                     <Check className="w-3.5 h-3.5" />
-                    <span>Verifikasi &amp; Terapkan Koordinat Riil</span>
+                    <span>{t('Verifikasi & Terapkan Koordinat Riil')}</span>
                   </>
                 )}
               </button>
@@ -421,7 +422,7 @@ export const LocationModal: React.FC<LocationModalProps> = ({
             <div className="space-y-2.5">
               <div className="flex items-center justify-between">
                 <span className="text-[11px] font-bold tracking-wider text-slate-400 uppercase">
-                  Zona Pesisir Megathrust Riil Indonesia:
+                  {t('Zona Pesisir Megathrust Riil Indonesia:')}
                 </span>
               </div>
               <div className="space-y-1.5 max-h-60 overflow-y-auto pr-1">
@@ -442,10 +443,10 @@ export const LocationModal: React.FC<LocationModalProps> = ({
                       <div className="flex items-center gap-2.5">
                         <MapPin className="w-4 h-4 text-slate-400 shrink-0" />
                         <div>
-                          <div className="text-xs font-bold text-white">{loc.nama}</div>
+                          <div className="text-xs font-bold text-white">{t(loc.nama)}</div>
                           <div className="text-[10px] text-slate-300 font-mono">
                             {loadingRegion === loc.nama
-                              ? 'Mengambil elevasi...'
+                              ? t('Mengambil elevasi...')
                               : `${loc.lat.toFixed(4)}°, ${loc.lng.toFixed(4)}°`}
                           </div>
                         </div>

@@ -1,5 +1,6 @@
 import { UserLocation } from '../types';
 import { SAFE_ELEVATION_M } from '../../shared/higherGround';
+import { t } from '../i18n';
 
 export { SAFE_ELEVATION_M };
 
@@ -9,14 +10,14 @@ export const knownElevation = (location: UserLocation): number | null =>
 
 export function elevationText(location: UserLocation, unit = 'mdpl'): string {
   const metres = knownElevation(location);
-  return metres === null ? 'elevasi belum diketahui' : `${metres} ${unit}`;
+  return metres === null ? t('elevasi belum diketahui') : `${metres} ${unit}`;
 }
 
 type PointWithElevation = { elevasi: number | null };
 
 /** "+40 mdpl", or null when the source states no elevation for the point. */
 export const pointElevation = (point: PointWithElevation): string | null =>
-  point.elevasi === null ? null : `+${point.elevasi} mdpl`;
+  point.elevasi === null ? null : t('+{elevasi} mdpl', { elevasi: point.elevasi });
 
 /** Same as `pointElevation`, shortened to "+40m" for map pins. */
 export const pointElevationShort = (point: PointWithElevation): string | null =>

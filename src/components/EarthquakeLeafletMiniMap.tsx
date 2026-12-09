@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import L from 'leaflet';
 import { Earthquake, UserLocation } from '../types';
 import { escapeHtml as esc } from '../utils/escapeHtml';
+import { t, useLang } from '../i18n';
 
 interface EarthquakeLeafletMiniMapProps {
   earthquake: Earthquake;
@@ -22,6 +23,7 @@ export const EarthquakeLeafletMiniMap: React.FC<EarthquakeLeafletMiniMapProps> =
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
+  const [lang] = useLang();
 
   useEffect(() => {
     if (!containerRef.current) return;
@@ -75,9 +77,9 @@ export const EarthquakeLeafletMiniMap: React.FC<EarthquakeLeafletMiniMapProps> =
     const epicenterMarker = L.marker([earthquake.lat, earthquake.lng], { icon: epicenterIcon }).addTo(map);
     epicenterMarker.bindPopup(`
       <div class="p-2 text-xs">
-        <div class="font-extrabold text-red-600">Gempa M ${esc(earthquake.magnitudo)}</div>
+        <div class="font-extrabold text-red-600">${esc(t('Gempa M {mag}', { mag: earthquake.magnitudo }))}</div>
         <div class="font-semibold text-slate-800">${esc(earthquake.lokasi)}</div>
-        <div class="text-slate-500 text-[10px] mt-0.5">Kedalaman: ${esc(earthquake.kedalaman)}</div>
+        <div class="text-slate-500 text-[10px] mt-0.5">${esc(t('Kedalaman:'))} ${esc(earthquake.kedalaman)}</div>
       </div>
     `);
 
@@ -97,7 +99,7 @@ export const EarthquakeLeafletMiniMap: React.FC<EarthquakeLeafletMiniMapProps> =
       html: `
         <div class="relative flex flex-col items-center">
           <div class="w-6 h-6 rounded-full bg-blue-600 border-2 border-white shadow flex items-center justify-center text-white text-[9px] font-bold">
-            Anda
+            ${esc(t('Anda'))}
           </div>
         </div>
       `,
@@ -122,7 +124,7 @@ export const EarthquakeLeafletMiniMap: React.FC<EarthquakeLeafletMiniMapProps> =
     ).addTo(map);
 
     line.bindTooltip(
-      `<div class="text-[10px] font-bold text-slate-800">Jarak: ${esc(earthquake.jarak)}</div>`,
+      `<div class="text-[10px] font-bold text-slate-800">${esc(t('Jarak:'))} ${esc(earthquake.jarak)}</div>`,
       { permanent: false, sticky: true }
     );
 
@@ -146,14 +148,14 @@ export const EarthquakeLeafletMiniMap: React.FC<EarthquakeLeafletMiniMapProps> =
     return () => {
       resizeObserver.disconnect();
     };
-  }, [earthquake, userLocation, showUser]);
+  }, [earthquake, userLocation, showUser, lang]);
 
   return (
     <div className={`relative isolate ${heightClassName} rounded-2xl overflow-hidden border ${dark ? 'border-line bg-ink' : 'border-slate-200 bg-slate-100 shadow-xs'}`}>
       <div ref={containerRef} className="w-full h-full" />
       <div className={`absolute bottom-2 left-2 z-[400] px-2 py-1 rounded-lg border text-[10px] font-bold flex items-center gap-1.5 ${dark ? 'bg-ink/90 border-line text-slate-200' : 'bg-white/90 border-slate-200 text-slate-700'}`}>
         <span className="w-2 h-2 rounded-full bg-red-600"></span>
-        <span>{dark ? 'Esri, HERE, Garmin, OpenStreetMap contributors' : '© OpenStreetMap contributors'}</span>
+        <span>{dark ? t('Esri, HERE, Garmin, OpenStreetMap contributors') : t('© OpenStreetMap contributors')}</span>
       </div>
     </div>
   );

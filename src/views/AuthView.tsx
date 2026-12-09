@@ -3,6 +3,7 @@ import { Mail, Lock, User, Loader2, AlertTriangle, ShieldCheck, BookOpen, ArrowL
 import { signIn, signUp } from '../utils/authClient';
 import { AccessibilityToggle } from '../components/AccessibilityToggle';
 import { PanduanView } from './PanduanView';
+import { t } from '../i18n';
 
 type Mode = 'masuk' | 'daftar';
 
@@ -30,7 +31,7 @@ export const AuthView: React.FC = () => {
     setErrorMessage(null);
 
     if (mode === 'daftar' && password.length < 8) {
-      setErrorMessage('Kata sandi minimal 8 karakter.');
+      setErrorMessage(t('Kata sandi minimal 8 karakter.'));
       return;
     }
 
@@ -42,7 +43,7 @@ export const AuthView: React.FC = () => {
     setIsSubmitting(false);
 
     if (error) {
-      setErrorMessage(error.message || 'Terjadi kesalahan. Periksa kembali data Anda.');
+      setErrorMessage(error.message || t('Terjadi kesalahan. Periksa kembali data Anda.'));
     }
     // On success, useSession() in App.tsx picks up the new session automatically.
   };
@@ -53,7 +54,7 @@ export const AuthView: React.FC = () => {
     const { error } = await signIn.social({ provider: 'google', callbackURL: window.location.origin });
     setIsGoogleLoading(false);
     if (error) {
-      setErrorMessage(error.message || 'Gagal masuk dengan Google. Coba lagi atau pakai email.');
+      setErrorMessage(error.message || t('Gagal masuk dengan Google. Coba lagi atau pakai email.'));
     }
     // On success this redirects to Google, then back here; useSession() picks up the session on return.
   };
@@ -70,7 +71,7 @@ export const AuthView: React.FC = () => {
               className="min-h-11 px-4 rounded-xl bg-white text-slate-800 font-bold text-sm flex items-center gap-2 cursor-pointer"
             >
               <ArrowLeft className="w-4 h-4" />
-              <span>Kembali ke halaman masuk</span>
+              <span>{t('Kembali ke halaman masuk')}</span>
             </button>
             <AccessibilityToggle variant="chip" />
           </div>
@@ -87,18 +88,18 @@ export const AuthView: React.FC = () => {
           <AccessibilityToggle variant="chip" />
         </div>
         <div className="flex flex-col items-center mb-4">
-          <img src="/logo.png" alt="MegaTrust Alert" width={176} height={176} className="w-44 h-44" />
+          <img src="/logo.png" alt={t('MegaTrust Alert')} width={176} height={176} className="w-44 h-44" />
           <p className="text-xs text-white font-bold text-center [text-shadow:0_1px_4px_rgb(0_0_0/0.95)]">
-            Lebih Cepat. Lebih Siap. Lebih Aman.
+            {t('Lebih Cepat. Lebih Siap. Lebih Aman.')}
           </p>
         </div>
 
         <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-6 sm:p-8">
           <h1 className="text-xl font-black text-slate-900 tracking-tight">
-            {mode === 'masuk' ? 'Masuk ke Akun Anda' : 'Buat Akun Baru'}
+            {mode === 'masuk' ? t('Masuk ke Akun Anda') : t('Buat Akun Baru')}
           </h1>
           <p className="text-xs text-slate-500 font-medium mt-1.5 leading-relaxed">
-            Kontak darurat, bot token, dan riwayat SOS disimpan di akun Anda, sehingga server bisa mengirim pesan walau HP mati.
+            {t('Kontak darurat, bot token, dan riwayat SOS disimpan di akun Anda, sehingga server bisa mengirim pesan walau HP mati.')}
           </p>
 
           <button
@@ -108,12 +109,12 @@ export const AuthView: React.FC = () => {
             className="w-full mt-6 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 disabled:opacity-60 disabled:cursor-not-allowed text-slate-700 font-bold text-sm flex items-center justify-center gap-2.5 transition-colors cursor-pointer"
           >
             {isGoogleLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <GoogleIcon />}
-            <span>Lanjutkan dengan Google</span>
+            <span>{t('Lanjutkan dengan Google')}</span>
           </button>
 
           <div className="flex items-center gap-3 my-5">
             <div className="h-px flex-1 bg-slate-200" />
-            <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wide">atau pakai email</span>
+            <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wide">{t('atau pakai email')}</span>
             <div className="h-px flex-1 bg-slate-200" />
           </div>
 
@@ -121,7 +122,7 @@ export const AuthView: React.FC = () => {
             {mode === 'daftar' && (
               <div className="space-y-1.5">
                 <label htmlFor="auth-name" className="text-xs font-bold text-slate-700">
-                  Nama Lengkap
+                  {t('Nama Lengkap')}
                 </label>
                 <div className="relative">
                   <User className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -130,7 +131,7 @@ export const AuthView: React.FC = () => {
                     type="text"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    placeholder="Nama Anda"
+                    placeholder={t('Nama Anda')}
                     className="w-full py-2.5 pl-10 pr-3 bg-white rounded-xl border border-slate-200 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-red-500"
                   />
                 </div>
@@ -139,7 +140,7 @@ export const AuthView: React.FC = () => {
 
             <div className="space-y-1.5">
               <label htmlFor="auth-email" className="text-xs font-bold text-slate-700">
-                Email
+                {t('Email')}
               </label>
               <div className="relative">
                 <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -157,7 +158,7 @@ export const AuthView: React.FC = () => {
 
             <div className="space-y-1.5">
               <label htmlFor="auth-password" className="text-xs font-bold text-slate-700">
-                Kata Sandi
+                {t('Kata Sandi')}
               </label>
               <div className="relative">
                 <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -168,7 +169,7 @@ export const AuthView: React.FC = () => {
                   minLength={mode === 'daftar' ? 8 : undefined}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder={mode === 'daftar' ? 'Minimal 8 karakter' : 'Kata sandi Anda'}
+                  placeholder={mode === 'daftar' ? t('Minimal 8 karakter') : t('Kata sandi Anda')}
                   className="w-full py-2.5 pl-10 pr-3 bg-white rounded-xl border border-slate-200 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-red-500"
                 />
               </div>
@@ -189,19 +190,19 @@ export const AuthView: React.FC = () => {
               {isSubmitting ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin" />
-                  <span>Memproses...</span>
+                  <span>{t('Memproses...')}</span>
                 </>
               ) : (
                 <>
                   <ShieldCheck className="w-4 h-4" />
-                  <span>{mode === 'masuk' ? 'Masuk' : 'Buat Akun'}</span>
+                  <span>{mode === 'masuk' ? t('Masuk') : t('Buat Akun')}</span>
                 </>
               )}
             </button>
           </form>
 
           <p className="text-xs text-slate-500 font-medium text-center mt-5">
-            {mode === 'masuk' ? 'Belum punya akun?' : 'Sudah punya akun?'}{' '}
+            {mode === 'masuk' ? t('Belum punya akun?') : t('Sudah punya akun?')}{' '}
             <button
               type="button"
               onClick={() => {
@@ -210,7 +211,7 @@ export const AuthView: React.FC = () => {
               }}
               className="font-bold text-red-600 hover:text-red-700 underline underline-offset-2 cursor-pointer"
             >
-              {mode === 'masuk' ? 'Daftar di sini' : 'Masuk di sini'}
+              {mode === 'masuk' ? t('Daftar di sini') : t('Masuk di sini')}
             </button>
           </p>
 
@@ -220,7 +221,7 @@ export const AuthView: React.FC = () => {
             className="w-full mt-4 min-h-11 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold text-sm flex items-center justify-center gap-2 cursor-pointer"
           >
             <BookOpen className="w-4 h-4" />
-            <span>Baca panduan evakuasi tanpa masuk</span>
+            <span>{t('Baca panduan evakuasi tanpa masuk')}</span>
           </button>
         </div>
         <p className="mt-3 text-center">
@@ -228,7 +229,7 @@ export const AuthView: React.FC = () => {
             href="/privacy-policy"
             className="inline-flex items-center min-h-11 px-2 text-sm font-semibold text-white underline underline-offset-2 [text-shadow:0_1px_4px_rgb(0_0_0/0.95)]"
           >
-            Kebijakan Privasi
+            {t('Kebijakan Privasi')}
           </a>
         </p>
       </div>

@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Loader2, RefreshCw, Users } from 'lucide-react';
 import { api } from '../utils/api';
 import type { ResponderCategory, ResponderSummary } from '../../shared/responder';
+import { t, locale } from '../i18n';
 
 const REFRESH_MS = 30_000;
 
@@ -12,7 +13,7 @@ const CATEGORIES: { key: ResponderCategory; label: string; hint: string; tone: s
   { key: 'belum', label: 'Belum ada status', hint: 'Berbagi aktif, tetapi tidak ada timer yang berjalan dalam 24 jam terakhir.', tone: 'bg-panel-raised border-line text-white' },
 ];
 
-const time = (ms: number) => new Date(ms).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+const time = (ms: number) => new Date(ms).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit', second: '2-digit' });
 
 export const ResponderView: React.FC = () => {
   const [summary, setSummary] = useState<ResponderSummary | null>(null);
@@ -28,7 +29,7 @@ export const ResponderView: React.FC = () => {
       setUpdatedAt(data.generatedAt);
       setError(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Data tidak bisa dimuat.');
+      setError(err instanceof Error ? err.message : t('Data tidak bisa dimuat.'));
     } finally {
       setIsLoading(false);
     }
@@ -48,10 +49,9 @@ export const ResponderView: React.FC = () => {
             <Users className="w-5 h-5" />
           </div>
           <div className="min-w-0">
-            <h2 className="text-xl font-black text-white tracking-tight">Dasbor Responder</h2>
+            <h2 className="text-xl font-black text-white tracking-tight">{t('Dasbor Responder')}</h2>
             <p className="text-xs text-slate-300 leading-relaxed mt-1">
-              Jumlah akun yang memilih berbagi status. Tidak ada nama, kontak, atau koordinat pasti di sini, dan wilayah hanya ditampilkan
-              bila berisi {summary?.minGroup ?? 3} akun atau lebih.
+              {t('Jumlah akun yang memilih berbagi status. Tidak ada nama, kontak, atau koordinat pasti di sini, dan wilayah hanya ditampilkan bila berisi')}{' '} {summary?.minGroup ?? 3} {' '}{t('akun atau lebih.')}
             </p>
           </div>
         </div>
@@ -62,7 +62,7 @@ export const ResponderView: React.FC = () => {
           className="min-h-11 px-4 rounded-xl border border-line hover:bg-panel-raised disabled:opacity-60 text-white text-xs font-bold flex items-center gap-2 cursor-pointer"
         >
           {isLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />}
-          <span>Muat Ulang</span>
+          <span>{t('Muat Ulang')}</span>
         </button>
       </div>
 
@@ -75,43 +75,42 @@ export const ResponderView: React.FC = () => {
       {summary && (
         <>
           <p className="text-xs text-slate-200 font-semibold">
-            {summary.total} akun berbagi status. Diperbarui {updatedAt ? time(updatedAt) : '-'}, otomatis tiap 30 detik. Angka hanya mencakup
-            akun yang menyalakan berbagi; sisanya tidak terlihat sama sekali.
+            {t('{total} akun berbagi status. Diperbarui', { total: summary.total })}{' '} {updatedAt ? time(updatedAt) : '-'}{t(', otomatis tiap 30 detik. Angka hanya mencakup akun yang menyalakan berbagi; sisanya tidak terlihat sama sekali.')}
           </p>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
             {CATEGORIES.map((c) => (
               <div key={c.key} className={`p-5 rounded-2xl border ${c.tone}`}>
                 <div className="text-4xl font-black tracking-tight">{summary.counts[c.key]}</div>
-                <div className="text-sm font-extrabold mt-1">{c.label}</div>
-                <p className="text-xs mt-1 leading-relaxed">{c.hint}</p>
+                <div className="text-sm font-extrabold mt-1">{t(c.label)}</div>
+                <p className="text-xs mt-1 leading-relaxed">{t(c.hint)}</p>
               </div>
             ))}
           </div>
 
           <div className="bg-panel rounded-2xl border border-line shadow-xs overflow-hidden">
             <div className="p-4 sm:p-5 border-b border-line">
-              <h3 className="font-extrabold text-base text-white">Per wilayah (sel sekitar 28 km)</h3>
+              <h3 className="font-extrabold text-base text-white">{t('Per wilayah (sel sekitar 28 km)')}</h3>
               {summary.inSmallAreas > 0 && (
                 <p className="text-xs text-slate-300 mt-1">
-                  {summary.inSmallAreas} akun berada di wilayah yang terlalu kecil untuk dirinci. Mereka tetap ada di angka di atas.
+                  {t('{inSmallAreas} akun berada di wilayah yang terlalu kecil untuk dirinci. Mereka tetap ada di angka di atas.', { inSmallAreas: summary.inSmallAreas })}
                 </p>
               )}
             </div>
             {summary.areas.length === 0 ? (
               <p className="p-5 text-xs text-slate-200 leading-relaxed">
-                Belum ada wilayah dengan {summary.minGroup} akun atau lebih, jadi belum ada rincian per wilayah.
+                {t('Belum ada wilayah dengan {minGroup} akun atau lebih, jadi belum ada rincian per wilayah.', { minGroup: summary.minGroup })}
               </p>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-xs text-left">
                   <thead>
                     <tr className="bg-panel-raised text-white">
-                      <th scope="col" className="px-4 py-3 font-extrabold">Wilayah</th>
+                      <th scope="col" className="px-4 py-3 font-extrabold">{t('Wilayah')}</th>
                       {CATEGORIES.map((c) => (
-                        <th key={c.key} scope="col" className="px-4 py-3 font-extrabold text-right">{c.label}</th>
+                        <th key={c.key} scope="col" className="px-4 py-3 font-extrabold text-right">{t(c.label)}</th>
                       ))}
-                      <th scope="col" className="px-4 py-3 font-extrabold text-right">Total</th>
+                      <th scope="col" className="px-4 py-3 font-extrabold text-right">{t('Total')}</th>
                     </tr>
                   </thead>
                   <tbody>

@@ -13,6 +13,7 @@ import {
   Radio,
   FileText
 } from 'lucide-react';
+import { t } from '../i18n';
 
 export const PanduanView: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'langkah' | 'tanda' | 'tas' | 'faq'>('langkah');
@@ -20,49 +21,49 @@ export const PanduanView: React.FC = () => {
   const steps = [
     {
       no: 1,
-      judul: 'Lindungi Diri Saat Gempa Berlangsung',
-      metode: 'Drop, Cover, and Hold On',
-      deskripsi: 'Merunduk ke lantai, berlindung di bawah meja kokoh, dan pegang kaki meja erat-erat hingga guncangan mereda. Jauhi jendela kaca, cermin, dan benda gantung.',
+      judul: t('Lindungi Diri Saat Gempa Berlangsung'),
+      metode: t('Drop, Cover, and Hold On'),
+      deskripsi: t('Merunduk ke lantai, berlindung di bawah meja kokoh, dan pegang kaki meja erat-erat hingga guncangan mereda. Jauhi jendela kaca, cermin, dan benda gantung.'),
       tag: 'Detik 0 - 60',
       color: 'bg-red-700'
     },
     {
       no: 2,
-      judul: 'Segera Tinggalkan Garis Pantai',
-      metode: 'Prinsip 20-20-20',
-      deskripsi: 'Jika gempa dirasakan kuat lebih dari 20 detik, jangan menunggu sirine atau air laut surut. Segera lari menjauhi pantai dalam waktu kurang dari 20 menit menuju ketinggian minimal 20-40 meter.',
+      judul: t('Segera Tinggalkan Garis Pantai'),
+      metode: t('Prinsip 20-20-20'),
+      deskripsi: t('Jika gempa dirasakan kuat lebih dari 20 detik, jangan menunggu sirine atau air laut surut. Segera lari menjauhi pantai dalam waktu kurang dari 20 menit menuju ketinggian minimal 20-40 meter.'),
       tag: 'Menit 1 - 5',
       color: 'bg-orange-700'
     },
     {
       no: 3,
-      judul: 'Menuju Titik Aman (Elevasi ≥ 40 mdpl)',
-      metode: 'Ikuti Rambu Hijau Evakuasi',
-      deskripsi: 'Targetkan bukit terdekat atau Tempat Evakuasi Sementara (TES) bertingkat yang ditunjuk pemerintah setempat. Ikuti rambu evakuasi di sekitar Anda.',
+      judul: t('Menuju Titik Aman (Elevasi ≥ 40 mdpl)'),
+      metode: t('Ikuti Rambu Hijau Evakuasi'),
+      deskripsi: t('Targetkan bukit terdekat atau Tempat Evakuasi Sementara (TES) bertingkat yang ditunjuk pemerintah setempat. Ikuti rambu evakuasi di sekitar Anda.'),
       tag: 'Menit 5 - 20',
       color: 'bg-emerald-700'
     },
     {
       no: 4,
-      judul: 'Utamakan Bergerak dengan Jalan Kaki',
-      metode: 'Cegah Kemacetan Total',
-      deskripsi: 'Kendaraan roda empat memicu macet massal yang menjebak korban. Gunakan jalan kaki atau lari. Roda dua hanya bila jalan dipastikan steril dan jarak evakuasi cukup jauh.',
+      judul: t('Utamakan Bergerak dengan Jalan Kaki'),
+      metode: t('Cegah Kemacetan Total'),
+      deskripsi: t('Kendaraan roda empat memicu macet massal yang menjebak korban. Gunakan jalan kaki atau lari. Roda dua hanya bila jalan dipastikan steril dan jarak evakuasi cukup jauh.'),
       tag: 'Mobilitas Cepat',
       color: 'bg-blue-700'
     },
     {
       no: 5,
-      judul: 'Bantu Keluarga & Kelompok Rentan',
-      metode: 'Evakuasi Berkelompok',
-      deskripsi: 'Dahulukan anak-anak, lansia, disabilitas, dan ibu hamil. Pastikan seluruh anggota keluarga membawa tanda pengenal dan kontak darurat.',
+      judul: t('Bantu Keluarga & Kelompok Rentan'),
+      metode: t('Evakuasi Berkelompok'),
+      deskripsi: t('Dahulukan anak-anak, lansia, disabilitas, dan ibu hamil. Pastikan seluruh anggota keluarga membawa tanda pengenal dan kontak darurat.'),
       tag: 'Kemanusiaan',
       color: 'bg-purple-700'
     },
     {
       no: 6,
-      judul: 'Tetap Bertahan di Titik Ketinggian',
-      metode: 'Waspada Gelombang Susulan',
-      deskripsi: 'Gelombang tsunami pertama bukan yang terbesar! Gelombang ke-2 atau ke-3 seringkali jauh lebih mematikan. Jangan turun sampai BMKG mencabut peringatan.',
+      judul: t('Tetap Bertahan di Titik Ketinggian'),
+      metode: t('Waspada Gelombang Susulan'),
+      deskripsi: t('Gelombang tsunami pertama bukan yang terbesar! Gelombang ke-2 atau ke-3 seringkali jauh lebih mematikan. Jangan turun sampai BMKG mencabut peringatan.'),
       tag: 'Pasca Gelombang',
       color: 'bg-slate-700'
     },
@@ -70,38 +71,38 @@ export const PanduanView: React.FC = () => {
 
   const signs = [
     {
-      judul: 'Guncangan Gempa Yang Sangat Kuat',
-      detail: 'Gempa yang membuat Anda sulit berdiri tegak atau berlangsung lebih dari 20-30 detik di pesisir adalah sinyal alami tsunami tercepat.',
+      judul: t('Guncangan Gempa Yang Sangat Kuat'),
+      detail: t('Gempa yang membuat Anda sulit berdiri tegak atau berlangsung lebih dari 20-30 detik di pesisir adalah sinyal alami tsunami tercepat.'),
     },
     {
-      judul: 'Air Laut Tiba-Tiba Surut Luar Biasa',
-      detail: 'Garis pantai mundur ratusan meter hingga karang dan ikan terdampar kelihatan. JANGAN mendekati pantai untuk memungut ikan!',
+      judul: t('Air Laut Tiba-Tiba Surut Luar Biasa'),
+      detail: t('Garis pantai mundur ratusan meter hingga karang dan ikan terdampar kelihatan. JANGAN mendekati pantai untuk memungut ikan!'),
     },
     {
-      judul: 'Suara Gemuruh Seperti Pesawat Jet atau Guntur',
-      detail: 'Suara dentuman gemuruh dari arah tengah laut mendengung keras akibat benturan massa air raksasa berkecepatan tinggi.',
+      judul: t('Suara Gemuruh Seperti Pesawat Jet atau Guntur'),
+      detail: t('Suara dentuman gemuruh dari arah tengah laut mendengung keras akibat benturan massa air raksasa berkecepatan tinggi.'),
     },
     {
-      judul: 'Bau Belerang atau Amis Laut Yang Menyengat',
-      detail: 'Akibat turbulensi dasar samudra yang mengaduk endapan lumpur dan gas organik ke permukaan air laut.',
+      judul: t('Bau Belerang atau Amis Laut Yang Menyengat'),
+      detail: t('Akibat turbulensi dasar samudra yang mengaduk endapan lumpur dan gas organik ke permukaan air laut.'),
     },
   ];
 
   // Same items and order as the poster in public/tas-siaga.webp.
   const disasterBag = [
-    { item: 'Tas ransel yang kuat', use: 'Menampung semua barang dan membuat kedua tangan tetap bebas saat berlari.' },
-    { item: 'Air minum (minimal 2 liter)', use: 'Bawa lebih banyak bila sanggup. Idealnya ada persediaan untuk 3 hari.' },
-    { item: 'Makanan siap saji (kaleng, biskuit)', use: 'Pilih yang tahan lama dan bisa dimakan tanpa dimasak. Cek tanggal kedaluwarsa.' },
-    { item: 'Power bank dan kabel', use: 'Menjaga ponsel tetap hidup untuk menghubungi keluarga. Isi ulang secara berkala.' },
-    { item: 'Senter dan baterai', use: 'Penerangan saat listrik padam. Sertakan baterai cadangan.' },
-    { item: 'Kotak P3K dan obat pribadi', use: 'Perban, antiseptik, serta obat rutin seperti obat asma atau darah tinggi.' },
-    { item: 'Catatan penting dan pulpen', use: 'Tulis nomor keluarga dan tempat berkumpul, untuk berjaga bila ponsel mati.' },
-    { item: 'Dokumen penting (KTP, KK, dll)', use: 'Simpan asli atau salinannya dalam kantong kedap air.' },
-    { item: 'Radio portabel', use: 'Tetap menerima informasi resmi saat jaringan seluler terganggu.' },
-    { item: 'Masker', use: 'Melindungi pernapasan dari debu reruntuhan.' },
-    { item: 'Peluit', use: 'Memberi tanda minta tolong tanpa menghabiskan suara.' },
-    { item: 'Selimut darurat', use: 'Menahan panas tubuh di malam hari atau saat pakaian basah.' },
-    { item: 'Jas hujan atau ponco', use: 'Menjaga tubuh tetap kering selama di luar ruangan.' },
+    { item: t('Tas ransel yang kuat'), use: t('Menampung semua barang dan membuat kedua tangan tetap bebas saat berlari.') },
+    { item: t('Air minum (minimal 2 liter)'), use: t('Bawa lebih banyak bila sanggup. Idealnya ada persediaan untuk 3 hari.') },
+    { item: t('Makanan siap saji (kaleng, biskuit)'), use: t('Pilih yang tahan lama dan bisa dimakan tanpa dimasak. Cek tanggal kedaluwarsa.') },
+    { item: t('Power bank dan kabel'), use: t('Menjaga ponsel tetap hidup untuk menghubungi keluarga. Isi ulang secara berkala.') },
+    { item: t('Senter dan baterai'), use: t('Penerangan saat listrik padam. Sertakan baterai cadangan.') },
+    { item: t('Kotak P3K dan obat pribadi'), use: t('Perban, antiseptik, serta obat rutin seperti obat asma atau darah tinggi.') },
+    { item: t('Catatan penting dan pulpen'), use: t('Tulis nomor keluarga dan tempat berkumpul, untuk berjaga bila ponsel mati.') },
+    { item: t('Dokumen penting (KTP, KK, dll)'), use: t('Simpan asli atau salinannya dalam kantong kedap air.') },
+    { item: t('Radio portabel'), use: t('Tetap menerima informasi resmi saat jaringan seluler terganggu.') },
+    { item: t('Masker'), use: t('Melindungi pernapasan dari debu reruntuhan.') },
+    { item: t('Peluit'), use: t('Memberi tanda minta tolong tanpa menghabiskan suara.') },
+    { item: t('Selimut darurat'), use: t('Menahan panas tubuh di malam hari atau saat pakaian basah.') },
+    { item: t('Jas hujan atau ponco'), use: t('Menjaga tubuh tetap kering selama di luar ruangan.') },
   ];
 
   return (
@@ -110,10 +111,10 @@ export const PanduanView: React.FC = () => {
       <div className="bg-ink rounded-2xl p-6 sm:p-8 text-white relative overflow-hidden border border-slate-800 shadow-sm">
         <div className="relative z-10 max-w-2xl space-y-3">
           <h2 className="text-2xl sm:text-3xl font-black tracking-tight leading-tight">
-            Panduan Kesiapsiagaan & Evakuasi Tsunami
+            {t('Panduan Kesiapsiagaan & Evakuasi Tsunami')}
           </h2>
           <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-            Waktu respon awal (golden time) adalah 15-20 menit pertama. Pengetahuan dan reflek evakuasi Anda adalah penyelamat utama bagi keluarga.
+            {t('Waktu respon awal (golden time) adalah 15-20 menit pertama. Pengetahuan dan reflek evakuasi Anda adalah penyelamat utama bagi keluarga.')}
           </p>
         </div>
       </div>
@@ -126,7 +127,7 @@ export const PanduanView: React.FC = () => {
             activeTab === 'langkah' ? 'bg-red-600 text-white shadow-xs' : 'text-slate-300 hover:bg-panel-raised'
           }`}
         >
-          6 Langkah Evakuasi
+          {t('6 Langkah Evakuasi')}
         </button>
         <button
           onClick={() => setActiveTab('tanda')}
@@ -134,7 +135,7 @@ export const PanduanView: React.FC = () => {
             activeTab === 'tanda' ? 'bg-red-600 text-white shadow-xs' : 'text-slate-300 hover:bg-panel-raised'
           }`}
         >
-          Tanda Alami Tsunami
+          {t('Tanda Alami Tsunami')}
         </button>
         <button
           onClick={() => setActiveTab('tas')}
@@ -142,7 +143,7 @@ export const PanduanView: React.FC = () => {
             activeTab === 'tas' ? 'bg-red-600 text-white shadow-xs' : 'text-slate-300 hover:bg-panel-raised'
           }`}
         >
-          Tas Siaga Bencana (B3)
+          {t('Tas Siaga Bencana (B3)')}
         </button>
         <button
           onClick={() => setActiveTab('faq')}
@@ -150,7 +151,7 @@ export const PanduanView: React.FC = () => {
             activeTab === 'faq' ? 'bg-red-600 text-white shadow-xs' : 'text-slate-300 hover:bg-panel-raised'
           }`}
         >
-          Mitos vs Fakta
+          {t('Mitos vs Fakta')}
         </button>
       </div>
 
@@ -163,7 +164,7 @@ export const PanduanView: React.FC = () => {
               <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-400/40 text-amber-100 text-xs flex items-center gap-3">
                 <AlertTriangle className="w-5 h-5 text-amber-300 shrink-0" />
                 <span>
-                  <strong>Ingat rumus 20-20-20:</strong> Gempa 20 detik, punya waktu 20 menit, lari ke ketinggian 20-40 meter!
+                  <strong>{t('Ingat rumus 20-20-20:')}</strong> {' '}{t('Gempa 20 detik, punya waktu 20 menit, lari ke ketinggian 20-40 meter!')}
                 </span>
               </div>
 
@@ -177,7 +178,7 @@ export const PanduanView: React.FC = () => {
                             {s.no}
                           </span>
                           <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                            {s.tag}
+                            {t(s.tag)}
                           </span>
                         </div>
                       </div>
@@ -193,9 +194,9 @@ export const PanduanView: React.FC = () => {
 
           {activeTab === 'tanda' && (
             <div className="bg-panel rounded-2xl border border-line p-6 shadow-xs space-y-5">
-              <h3 className="font-black text-base text-white">4 Tanda Alami Peringatan Tsunami di Pantai</h3>
+              <h3 className="font-black text-base text-white">{t('4 Tanda Alami Peringatan Tsunami di Pantai')}</h3>
               <p className="text-xs text-slate-300">
-                Alat teknologi peringatan dini (EWS) bisa rusak terkena gempa. Percayalah pada tanda-tanda alam ini tanpa menunggu sirene:
+                {t('Alat teknologi peringatan dini (EWS) bisa rusak terkena gempa. Percayalah pada tanda-tanda alam ini tanpa menunggu sirene:')}
               </p>
 
               <div className="space-y-3">
@@ -218,10 +219,10 @@ export const PanduanView: React.FC = () => {
             <div className="bg-panel rounded-2xl border border-line p-6 shadow-xs space-y-5">
               <div className="flex items-center gap-2">
                 <Backpack className="w-5 h-5 text-red-300" />
-                <h3 className="font-black text-base text-white">Checklist Tas Siaga Bencana (B3)</h3>
+                <h3 className="font-black text-base text-white">{t('Checklist Tas Siaga Bencana (B3)')}</h3>
               </div>
               <p className="text-xs text-slate-300">
-                Siapkan ransel kedap air di dekat pintu keluar rumah agar bisa langsung dibawa saat sirine berbunyi:
+                {t('Siapkan ransel kedap air di dekat pintu keluar rumah agar bisa langsung dibawa saat sirine berbunyi:')}
               </p>
 
               <a
@@ -232,14 +233,14 @@ export const PanduanView: React.FC = () => {
               >
                 <img
                   src="/tas-siaga.webp"
-                  alt="Poster isi tas siaga bencana: ransel merah dikelilingi perlengkapan darurat berlabel. Daftar lengkapnya ada di bawah gambar."
+                  alt={t('Poster isi tas siaga bencana: ransel merah dikelilingi perlengkapan darurat berlabel. Daftar lengkapnya ada di bawah gambar.')}
                   width={1213}
                   height={1297}
                   loading="lazy"
                   className="w-full h-auto"
                 />
               </a>
-              <p className="text-[11px] text-slate-300 text-center">Ketuk gambar untuk membukanya dalam ukuran penuh.</p>
+              <p className="text-[11px] text-slate-300 text-center">{t('Ketuk gambar untuk membukanya dalam ukuran penuh.')}</p>
 
               <ul className="grid grid-cols-1 md:grid-cols-2 gap-x-6">
                 {disasterBag.map((entry) => (
@@ -254,46 +255,46 @@ export const PanduanView: React.FC = () => {
               </ul>
 
               <p className="text-xs text-slate-300 leading-relaxed">
-                Tambahkan juga uang tunai pecahan kecil (ATM mungkin tidak berfungsi) dan pakaian ganti.
+                {t('Tambahkan juga uang tunai pecahan kecil (ATM mungkin tidak berfungsi) dan pakaian ganti.')}
               </p>
             </div>
           )}
 
           {activeTab === 'faq' && (
             <div className="bg-panel rounded-2xl border border-line p-6 shadow-xs space-y-4">
-              <h3 className="font-black text-base text-white">Mitos vs Fakta Tsunami</h3>
+              <h3 className="font-black text-base text-white">{t('Mitos vs Fakta Tsunami')}</h3>
 
               <div className="space-y-3">
                 <div className="p-4 rounded-2xl bg-red-500/10 border border-red-400/40 space-y-1.5">
                   <div className="flex items-center gap-2 text-xs font-bold text-red-200">
                     <XCircle className="w-4 h-4 text-red-300" />
-                    <span>MITOS: Tsunami hanya berupa satu gelombang ombak raksasa.</span>
+                    <span>{t('MITOS: Tsunami hanya berupa satu gelombang ombak raksasa.')}</span>
                   </div>
                   <div className="flex items-center gap-2 text-xs text-slate-200 pl-6">
                     <CheckCircle2 className="w-4 h-4 text-emerald-300" />
-                    <span><strong>FAKTA:</strong> Tsunami adalah serangkaian gelombang (gelombang kereta api) yang bisa berlangsung selama berjam-jam. Gelombang kedua atau ketiga sering kali jauh lebih dahsyat.</span>
+                    <span><strong>{t('FAKTA:')}</strong> {' '}{t('Tsunami adalah serangkaian gelombang (gelombang kereta api) yang bisa berlangsung selama berjam-jam. Gelombang kedua atau ketiga sering kali jauh lebih dahsyat.')}</span>
                   </div>
                 </div>
 
                 <div className="p-4 rounded-2xl bg-red-500/10 border border-red-400/40 space-y-1.5">
                   <div className="flex items-center gap-2 text-xs font-bold text-red-200">
                     <XCircle className="w-4 h-4 text-red-300" />
-                    <span>MITOS: Kalau air surut, kita boleh memungut ikan di pantai.</span>
+                    <span>{t('MITOS: Kalau air surut, kita boleh memungut ikan di pantai.')}</span>
                   </div>
                   <div className="flex items-center gap-2 text-xs text-slate-200 pl-6">
                     <CheckCircle2 className="w-4 h-4 text-emerald-300" />
-                    <span><strong>FAKTA:</strong> Air laut yang surut adalah perangkap mematikan. Gelombang berikutnya akan menyapu pantai dalam hitungan menit dengan kecepatan ratusan km/jam.</span>
+                    <span><strong>{t('FAKTA:')}</strong> {' '}{t('Air laut yang surut adalah perangkap mematikan. Gelombang berikutnya akan menyapu pantai dalam hitungan menit dengan kecepatan ratusan km/jam.')}</span>
                   </div>
                 </div>
 
                 <div className="p-4 rounded-2xl bg-red-500/10 border border-red-400/40 space-y-1.5">
                   <div className="flex items-center gap-2 text-xs font-bold text-red-200">
                     <XCircle className="w-4 h-4 text-red-300" />
-                    <span>MITOS: Naik mobil lebih cepat daripada lari saat tsunami.</span>
+                    <span>{t('MITOS: Naik mobil lebih cepat daripada lari saat tsunami.')}</span>
                   </div>
                   <div className="flex items-center gap-2 text-xs text-slate-200 pl-6">
                     <CheckCircle2 className="w-4 h-4 text-emerald-300" />
-                    <span><strong>FAKTA:</strong> Mobil adalah penyebab utama kemacetan total jalur evakuasi saat bencana di Palu, Aceh, dan Pangandaran. Selalu prioritaskan berjalan kaki ke bukit!</span>
+                    <span><strong>{t('FAKTA:')}</strong> {' '}{t('Mobil adalah penyebab utama kemacetan total jalur evakuasi saat bencana di Palu, Aceh, dan Pangandaran. Selalu prioritaskan berjalan kaki ke bukit!')}</span>
                   </div>
                 </div>
               </div>
@@ -305,27 +306,27 @@ export const PanduanView: React.FC = () => {
         <div className="lg:col-span-4 space-y-4">
           {/* Official Contact Box */}
           <div className="bg-panel rounded-2xl border border-line p-5 shadow-xs space-y-3">
-            <h4 className="font-extrabold text-sm text-white">Saluran Resmi Darurat</h4>
+            <h4 className="font-extrabold text-sm text-white">{t('Saluran Resmi Darurat')}</h4>
             <div className="space-y-2 text-xs">
               <a 
                 href="tel:112"
                 className="p-2.5 rounded-xl bg-red-500/10 border border-red-400/40 text-red-200 font-bold flex items-center justify-between hover:bg-red-500/20"
               >
-                <span>Panggilan Darurat Nasional</span>
+                <span>{t('Panggilan Darurat Nasional')}</span>
                 <span className="font-black text-sm">112</span>
               </a>
               <a 
                 href="tel:115"
                 className="p-2.5 rounded-xl bg-blue-500/10 border border-blue-400/40 text-blue-200 font-bold flex items-center justify-between hover:bg-blue-500/20"
               >
-                <span>BASARNAS (Pencarian & Pertolongan)</span>
+                <span>{t('BASARNAS (Pencarian & Pertolongan)')}</span>
                 <span className="font-black text-sm">115</span>
               </a>
               <a 
                 href="tel:196"
                 className="p-2.5 rounded-xl bg-panel-raised border border-line text-slate-200 font-bold flex items-center justify-between hover:bg-panel-raised"
               >
-                <span>Call Center BMKG Pusat</span>
+                <span>{t('Call Center BMKG Pusat')}</span>
                 <span className="font-black text-sm">196</span>
               </a>
             </div>
@@ -335,24 +336,24 @@ export const PanduanView: React.FC = () => {
           <div className="bg-panel rounded-2xl border border-line p-5 shadow-xs space-y-3">
             <h4 className="font-extrabold text-sm text-red-300 flex items-center gap-1.5">
               <XCircle className="w-4 h-4" />
-              <span>Yang Tidak Boleh Dilakukan</span>
+              <span>{t('Yang Tidak Boleh Dilakukan')}</span>
             </h4>
             <ul className="space-y-2 text-xs text-slate-300">
               <li className="flex items-start gap-2">
                 <span className="text-red-400 font-bold">•</span>
-                <span>Jangan pergi ke pantai untuk melihat tsunami datang.</span>
+                <span>{t('Jangan pergi ke pantai untuk melihat tsunami datang.')}</span>
               </li>
               <li className="flex items-start gap-2">
                 <span className="text-red-400 font-bold">•</span>
-                <span>Jangan menyebarkan hoaks atau info yang tidak bersumber dari BMKG/BNPB.</span>
+                <span>{t('Jangan menyebarkan hoaks atau info yang tidak bersumber dari BMKG/BNPB.')}</span>
               </li>
               <li className="flex items-start gap-2">
                 <span className="text-red-400 font-bold">•</span>
-                <span>Jangan kembali ke rumah sebelum status resmi peringatan dicabut.</span>
+                <span>{t('Jangan kembali ke rumah sebelum status resmi peringatan dicabut.')}</span>
               </li>
               <li className="flex items-start gap-2">
                 <span className="text-red-400 font-bold">•</span>
-                <span>Jangan menggunakan lift selama dan setelah gempa.</span>
+                <span>{t('Jangan menggunakan lift selama dan setelah gempa.')}</span>
               </li>
             </ul>
           </div>

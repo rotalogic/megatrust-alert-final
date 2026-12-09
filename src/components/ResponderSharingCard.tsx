@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { HeartHandshake } from 'lucide-react';
 import { api } from '../utils/api';
+import { t } from '../i18n';
 
 export const ResponderSharingCard: React.FC = () => {
   const [enabled, setEnabled] = useState<boolean | null>(null);
@@ -11,7 +12,7 @@ export const ResponderSharingCard: React.FC = () => {
     let cancelled = false;
     api<{ enabled: boolean }>('/sharing')
       .then((data) => !cancelled && setEnabled(data.enabled))
-      .catch(() => !cancelled && setError('Pilihan berbagi tidak bisa dimuat.'));
+      .catch(() => !cancelled && setError(t('Pilihan berbagi tidak bisa dimuat.')));
     return () => {
       cancelled = true;
     };
@@ -25,7 +26,7 @@ export const ResponderSharingCard: React.FC = () => {
       const data = await api<{ enabled: boolean }>('/sharing', 'PUT', { enabled: !enabled });
       setEnabled(data.enabled);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Gagal menyimpan pilihan.');
+      setError(err instanceof Error ? err.message : t('Gagal menyimpan pilihan.'));
     } finally {
       setBusy(false);
     }
@@ -36,17 +37,15 @@ export const ResponderSharingCard: React.FC = () => {
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <HeartHandshake className="w-4 h-4 text-red-300" />
-          <h4 className="font-extrabold text-sm text-white">Bagikan Status ke Responder</h4>
+          <h4 className="font-extrabold text-sm text-white">{t('Bagikan Status ke Responder')}</h4>
         </div>
         <span className={`px-2 py-0.5 rounded-full text-[11px] font-extrabold ${enabled ? 'bg-emerald-500/20 text-emerald-100' : 'bg-ink text-white'}`}>
-          {enabled === null ? 'Memeriksa' : enabled ? 'Aktif' : 'Mati'}
+          {enabled === null ? t('Memeriksa') : enabled ? t('Aktif') : t('Mati')}
         </span>
       </div>
 
       <p className="text-xs text-slate-300 leading-relaxed">
-        Bawaannya mati. Bila dinyalakan, responder yang ditunjuk pengelola server hanya melihat <strong>jumlah</strong> akun menurut status
-        (Saya Aman, belum merespons, SOS terkirim) per wilayah sekitar 28 km. Nama, kontak, dan koordinat pasti Anda tidak dikirim, dan wilayah
-        yang berisi kurang dari 3 akun tidak dirinci. Matikan kapan saja; Anda langsung hilang dari hitungan.
+        {t('Bawaannya mati. Bila dinyalakan, responder yang ditunjuk pengelola server hanya melihat')}{' '} <strong>{t('jumlah')}</strong> {' '}{t('akun menurut status (Saya Aman, belum merespons, SOS terkirim) per wilayah sekitar 28 km. Nama, kontak, dan koordinat pasti Anda tidak dikirim, dan wilayah yang berisi kurang dari 3 akun tidak dirinci. Matikan kapan saja; Anda langsung hilang dari hitungan.')}
       </p>
 
       <button
@@ -56,7 +55,7 @@ export const ResponderSharingCard: React.FC = () => {
         aria-pressed={!!enabled}
         className="min-h-11 px-4 rounded-xl bg-ink hover:bg-slate-800 disabled:opacity-60 disabled:cursor-not-allowed text-white text-xs font-bold cursor-pointer"
       >
-        {enabled ? 'Berhenti Berbagi' : 'Bagikan Status'}
+        {enabled ? t('Berhenti Berbagi') : t('Bagikan Status')}
       </button>
 
       {error && (

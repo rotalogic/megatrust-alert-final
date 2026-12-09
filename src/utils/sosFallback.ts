@@ -1,14 +1,15 @@
 import { channelFor, deriveSosStatus, buildSosMessage, toInternationalNumber } from '../../shared/sos';
 import type { SosContact, SosDeliveryResult, SosLocation, SosRecord, SosTrigger } from '../../shared/sos';
+import { t } from '../i18n';
 
 // Used only when our own server is unreachable. Telegram and CallMeBot send no CORS
 // headers, so the browser can fire the request but never learn whether it worked.
 async function fire(url: string): Promise<Pick<SosDeliveryResult, 'berhasil' | 'belumTerkonfirmasi' | 'keterangan'>> {
   try {
     await fetch(url, { mode: 'no-cors', signal: AbortSignal.timeout(15_000) });
-    return { berhasil: false, belumTerkonfirmasi: true, keterangan: 'Dikirim dari HP ini, belum bisa dipastikan sampai.' };
+    return { berhasil: false, belumTerkonfirmasi: true, keterangan: t('Dikirim dari HP ini, belum bisa dipastikan sampai.') };
   } catch {
-    return { berhasil: false, keterangan: 'Gagal, tidak ada koneksi internet.' };
+    return { berhasil: false, keterangan: t('Gagal, tidak ada koneksi internet.') };
   }
 }
 
@@ -34,7 +35,7 @@ export async function sendFromBrowser(input: {
         const query = new URLSearchParams({ phone: `+${number}`, text: message, apikey: contact.callMeBotApiKey! });
         return { ...base, ...(await fire(`https://api.callmebot.com/whatsapp.php?${query}`)) };
       }
-      return { ...base, berhasil: false, keterangan: 'Kontak manual, perlu dikirim sendiri.' };
+      return { ...base, berhasil: false, keterangan: t('Kontak manual, perlu dikirim sendiri.') };
     })
   );
   const createdAt = Date.now();

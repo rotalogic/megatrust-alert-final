@@ -33,6 +33,7 @@ import { PanduanView } from './views/PanduanView';
 import { LatihanView } from './views/LatihanView';
 import { PengaturanView } from './views/PengaturanView';
 import { StatusSistemView } from './views/StatusSistemView';
+import { t } from './i18n';
 
 const notSynced = (source: SeismicNetworkStatus['source']): SeismicNetworkStatus => ({
   source,
@@ -206,7 +207,7 @@ function AuthenticatedApp({ user, onLogout }: { user: SessionUser; onLogout: () 
       setUserLocation((await getRealDeviceLocation()).location);
     } catch (err: any) {
       console.error('GPS detection failed:', err);
-      alert(err.message || 'Gagal mengakses sensor GPS perangkat Anda. Pastikan izin lokasi diberikan pada browser.');
+      alert(err.message || t('Gagal mengakses sensor GPS perangkat Anda. Pastikan izin lokasi diberikan pada browser.'));
     }
   };
 
@@ -279,12 +280,12 @@ function AuthenticatedApp({ user, onLogout }: { user: SessionUser; onLogout: () 
     if (!activeEarthquake) return;
     const { magnitudo, lokasi, waktu, sumber } = activeEarthquake;
     const { title, detail } = tsunamiStatement(activeEarthquake);
-    const text = `Gempa M ${magnitudo}, ${lokasi} (${waktu}, sumber ${sumber}). ${title}. ${detail}`;
+    const text = t('Gempa M {magnitudo}, {lokasi} ({waktu}, sumber {sumber}). {title}. {detail}', { magnitudo, lokasi, waktu, sumber, title, detail });
     if (navigator.share) {
-      navigator.share({ title: `Gempa M ${magnitudo} - MegaTrust Alert`, text, url: window.location.href }).catch(() => {});
+      navigator.share({ title: t('Gempa M {magnitudo} - MegaTrust Alert', { magnitudo }), text, url: window.location.href }).catch(() => {});
     } else {
       navigator.clipboard.writeText(text);
-      alert('Info gempa disalin ke clipboard.');
+      alert(t('Info gempa disalin ke clipboard.'));
     }
   };
 
@@ -322,10 +323,10 @@ function AuthenticatedApp({ user, onLogout }: { user: SessionUser; onLogout: () 
           {account.state === 'error' && (
             <div role="alert" className="mb-4 p-4 rounded-2xl bg-red-50 border border-red-200 flex flex-wrap items-center justify-between gap-3">
               <p className="text-xs font-bold text-red-800">
-                Kontak darurat Anda belum bisa dimuat dari server.
+                {t('Kontak darurat Anda belum bisa dimuat dari server.')}
               </p>
               <button onClick={account.reload} className="min-h-11 px-4 rounded-xl bg-red-700 text-white text-xs font-bold cursor-pointer">
-                Coba Muat Ulang
+                {t('Coba Muat Ulang')}
               </button>
             </div>
           )}
@@ -465,9 +466,9 @@ function AuthenticatedApp({ user, onLogout }: { user: SessionUser; onLogout: () 
         </main>
 
         <footer className="px-4 sm:px-6 lg:px-8 py-4 border-t border-line bg-ink/90 text-xs text-slate-300 flex flex-wrap items-center justify-between gap-x-6">
-          <span>MegaTrust Alert &middot; RotaLogic &copy; 2026</span>
+          <span>{t('MegaTrust Alert · RotaLogic © 2026')}</span>
           <a href="/privacy-policy" className="inline-flex items-center min-h-11 font-semibold text-slate-100 underline underline-offset-2">
-            Kebijakan Privasi
+            {t('Kebijakan Privasi')}
           </a>
         </footer>
       </div>

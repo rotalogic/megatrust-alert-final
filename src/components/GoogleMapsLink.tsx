@@ -1,6 +1,7 @@
 import React from 'react';
 import { Navigation } from 'lucide-react';
 import { SafePoint } from '../types';
+import { t } from '../i18n';
 
 /**
  * Maps URLs open the Google Maps app on phones. No start point is sent, so
@@ -9,7 +10,7 @@ import { SafePoint } from '../types';
 const mapsUrl = (destination?: SafePoint) =>
   destination
     ? `https://www.google.com/maps/dir/?api=1&destination=${destination.lat},${destination.lng}&travelmode=walking`
-    : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent('tempat evakuasi tsunami')}`;
+    : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(t('tempat evakuasi tsunami'))}`;
 
 interface GoogleMapsLinkProps {
   /** Without a known point, Maps searches for evacuation places nearby. */
@@ -29,11 +30,11 @@ export const GoogleMapsLink: React.FC<GoogleMapsLinkProps> = ({ destination, onC
       className={`w-full min-h-11 px-4 py-2.5 rounded-xl text-white font-bold text-xs text-center flex items-center justify-center gap-2 transition-colors ${onDark ? 'bg-emerald-700 hover:bg-emerald-800' : 'bg-blue-600 hover:bg-blue-700'}`}
     >
       <Navigation className="w-4 h-4 shrink-0" />
-      <span>{destination ? 'Arahkan lewat Google Maps' : 'Cari Tempat Evakuasi di Google Maps'}</span>
+      <span>{destination ? t('Arahkan lewat Google Maps') : t('Cari Tempat Evakuasi di Google Maps')}</span>
     </a>
     {!destination && (
       <p className={`text-[11px] leading-relaxed ${onDark ? 'text-slate-300' : 'text-slate-600'}`}>
-        Hasil pencarian Google belum dicek oleh aplikasi ini. Utamakan rambu evakuasi dan tanah tinggi.
+        {t('Hasil pencarian Google belum dicek oleh aplikasi ini. Utamakan rambu evakuasi dan tanah tinggi.')}
       </p>
     )}
   </div>

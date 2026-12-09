@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { NavTab } from '../types';
 import { AccessibilityToggle } from './AccessibilityToggle';
+import { t } from '../i18n';
 
 interface SidebarProps {
   currentTab: NavTab;
@@ -30,14 +31,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
   isResponder = false,
 }) => {
   const navItems = [
-    { id: 'beranda' as NavTab, label: 'Beranda', icon: Home },
-    { id: 'peta' as NavTab, label: 'Peta', icon: MapPin },
-    { id: 'riwayat' as NavTab, label: 'Riwayat Gempa', icon: History },
-    { id: 'panduan' as NavTab, label: 'Panduan Evakuasi', icon: BookOpen },
-    { id: 'latihan' as NavTab, label: 'Mode Latihan', icon: BellRing },
-    { id: 'pengaturan' as NavTab, label: 'Pengaturan', icon: Settings },
-    { id: 'status' as NavTab, label: 'Status Sistem', icon: Activity },
-    ...(isResponder ? [{ id: 'responder' as NavTab, label: 'Dasbor Responder', icon: Users }] : []),
+    { id: 'beranda' as NavTab, label: t('Beranda'), icon: Home },
+    { id: 'peta' as NavTab, label: t('Peta'), icon: MapPin },
+    { id: 'riwayat' as NavTab, label: t('Riwayat Gempa'), icon: History },
+    { id: 'panduan' as NavTab, label: t('Panduan Evakuasi'), icon: BookOpen },
+    { id: 'latihan' as NavTab, label: t('Mode Latihan'), icon: BellRing },
+    { id: 'pengaturan' as NavTab, label: t('Pengaturan'), icon: Settings },
+    { id: 'status' as NavTab, label: t('Status Sistem'), icon: Activity },
+    ...(isResponder ? [{ id: 'responder' as NavTab, label: t('Dasbor Responder'), icon: Users }] : []),
   ];
 
   return (
@@ -56,14 +57,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
       `}>
         {/* Header */}
         <div className="px-5 pt-3 pb-4 border-b border-line flex flex-col items-center">
-          <img src="/logo.png" alt="MegaTrust Alert" width={144} height={144} className="w-36 h-36" />
+          <img src="/logo.png" alt={t('MegaTrust Alert')} width={144} height={144} className="w-36 h-36" />
           <p className="text-[11px] text-slate-300 font-medium leading-tight text-center">
-            Lebih Cepat. Lebih Siap. Lebih Aman.
+            {t('Lebih Cepat. Lebih Siap. Lebih Aman.')}
           </p>
         </div>
 
         {/* Navigation Items */}
-        <nav aria-label="Menu navigasi" className="flex-1 px-3 py-4 space-y-1.5 overflow-y-auto">
+        <nav aria-label={t('Menu navigasi')} className="flex-1 px-3 py-4 space-y-1.5 overflow-y-auto">
           {navItems.map((item) => {
             const Icon = item.icon;
             const isActive = currentTab === item.id;
@@ -86,7 +87,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 <span className="truncate">{item.label}</span>
                 {item.id === 'latihan' && (
                   <span className="ml-auto text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-amber-500/20 text-amber-300">
-                    SIM
+                    {t('SIM')}
                   </span>
                 )}
               </button>
@@ -102,14 +103,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <div className="p-2">
             <div className="flex items-center gap-1.5 text-xs font-semibold text-red-300 mb-1.5">
               <Radio className="w-3.5 h-3.5 text-red-300" />
-              <span>Pesan Siaga Bencana</span>
+              <span>{t('Pesan Siaga Bencana')}</span>
             </div>
             <p className="text-[11px] leading-relaxed text-slate-200 font-normal">
-              &quot;Keselamatan di atas kenyamanan. Sumber resmi di atas ramalan sendiri.&quot;
+              {t('"Keselamatan di atas kenyamanan. Sumber resmi di atas ramalan sendiri."')}
             </p>
             <div className="mt-2.5 pt-2 border-t border-line flex items-center justify-between text-[10px] text-slate-300 font-medium">
-              <span>Jaga Diri, Jaga Keluarga</span>
-              <span className="text-red-300 font-semibold">InaTEWS</span>
+              <span>{t('Jaga Diri, Jaga Keluarga')}</span>
+              <span className="text-red-300 font-semibold">{t('InaTEWS')}</span>
             </div>
           </div>
         </div>

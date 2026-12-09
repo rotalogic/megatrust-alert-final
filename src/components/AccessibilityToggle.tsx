@@ -1,6 +1,7 @@
 import React from 'react';
 import { ALargeSmall } from 'lucide-react';
 import { useAccessibilityMode } from '../hooks/useAccessibilityMode';
+import { t } from '../i18n';
 
 interface AccessibilityToggleProps {
   /** "row" fills a menu; "chip" is a compact button for a header. */
@@ -21,13 +22,13 @@ export const AccessibilityToggle: React.FC<AccessibilityToggleProps> = ({ varian
         className="w-full min-h-11 flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-semibold text-sm text-left text-slate-200 hover:bg-panel-raised hover:text-white cursor-pointer"
       >
         <ALargeSmall className="w-5 h-5 shrink-0" />
-        <span className="flex-1">Teks besar dan kontras tinggi</span>
+        <span className="flex-1">{t('Teks besar dan kontras tinggi')}</span>
         <span
           className={`text-[11px] font-black px-2 py-0.5 rounded-full ${
             isOn ? 'bg-emerald-500/20 text-emerald-200' : 'bg-panel-raised text-slate-300'
           }`}
         >
-          {isOn ? 'Aktif' : 'Mati'}
+          {isOn ? t('Aktif') : t('Mati')}
         </span>
       </button>
     );
@@ -38,7 +39,7 @@ export const AccessibilityToggle: React.FC<AccessibilityToggleProps> = ({ varian
       type="button"
       onClick={toggle}
       aria-pressed={isOn}
-      title="Teks besar dan kontras tinggi"
+      title={t('Teks besar dan kontras tinggi')}
       className={`min-h-11 min-w-11 px-3 rounded-full border-2 flex items-center justify-center gap-1.5 text-xs font-bold cursor-pointer ${
         onDark
           ? isOn
@@ -50,8 +51,8 @@ export const AccessibilityToggle: React.FC<AccessibilityToggleProps> = ({ varian
       }`}
     >
       <ALargeSmall className="w-5 h-5 shrink-0" />
-      <span className="hidden sm:inline">Mudah Dibaca</span>
-      <span className="sr-only">{isOn ? 'Aktif' : 'Mati'}: teks besar dan kontras tinggi</span>
+      <span className="hidden sm:inline">{t('Mudah Dibaca')}</span>
+      <span className="sr-only">{isOn ? t('Aktif') : t('Mati')}{t(': teks besar dan kontras tinggi')}</span>
     </button>
   );
 };

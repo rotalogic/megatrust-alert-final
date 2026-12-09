@@ -1,5 +1,6 @@
 import { Earthquake, SeismicNetworkStatus, UserLocation } from '../types';
 import { distanceKm as calculateHaversineDistanceKm } from '../../shared/quake';
+import { t, locale } from '../i18n';
 
 export { calculateHaversineDistanceKm };
 
@@ -17,16 +18,16 @@ export function getIndonesianRelativeTime(date: Date): string {
   const now = new Date();
   const diffSec = Math.floor((now.getTime() - date.getTime()) / 1000);
 
-  if (diffSec < 60) return 'Baru saja';
-  if (diffSec < 3600) return `${Math.floor(diffSec / 60)} menit yang lalu`;
-  if (diffSec < 86400) return `${Math.floor(diffSec / 3600)} jam yang lalu`;
-  if (diffSec < 172800) return '1 hari yang lalu';
-  return `${Math.floor(diffSec / 86400)} hari yang lalu`;
+  if (diffSec < 60) return t('Baru saja');
+  if (diffSec < 3600) return t('{Math} menit yang lalu', { Math: Math.floor(diffSec / 60) });
+  if (diffSec < 86400) return t('{Math} jam yang lalu', { Math: Math.floor(diffSec / 3600) });
+  if (diffSec < 172800) return t('1 hari yang lalu');
+  return t('{Math} hari yang lalu', { Math: Math.floor(diffSec / 86400) });
 }
 
 // Recomputed on screen too: a cached "2 menit yang lalu" would otherwise stay forever.
 export function relativeToNow(isoDate: string | undefined): string {
-  return isoDate ? getIndonesianRelativeTime(new Date(isoDate)) : 'waktu tidak diketahui';
+  return isoDate ? getIndonesianRelativeTime(new Date(isoDate)) : t('waktu tidak diketahui');
 }
 
 function bmkgTsunami(statement: string | undefined, magnitude: number, depthKm: number): boolean {
@@ -44,8 +45,8 @@ export function formatToWib(date: Date): string {
     timeZone: 'Asia/Jakarta',
     hour12: false,
   };
-  const time = new Intl.DateTimeFormat('id-ID', options).format(date);
-  return `${time} WIB`;
+  const time = new Intl.DateTimeFormat(locale(), options).format(date);
+  return t('{time} WIB', { time });
 }
 
 // 1. Fetch BMKG Real Data
@@ -68,7 +69,7 @@ export async function fetchBmkgRealData(userLoc?: UserLocation): Promise<{
 
     // allSettled never throws, so a total outage has to be raised by hand.
     if (![autoRes, terkiniRes].some((r) => r.status === 'fulfilled' && r.value.ok)) {
-      throw new Error('Server BMKG tidak merespons');
+      throw new Error(t('Server BMKG tidak merespons'));
     }
 
     // Parse autogempa (latest felt/monitored)
@@ -82,17 +83,17 @@ export async function fetchBmkgRealData(userLoc?: UserLocation): Promise<{
         const dateObj = g.DateTime ? new Date(g.DateTime) : new Date();
 
         const jarakText = userLoc
-          ? `${calculateHaversineDistanceKm(userLoc.lat, userLoc.lng, lat, lng)} km dari lokasi Anda`
+          ? t('{calculateHaversineDistanceKm} km dari lokasi Anda', { calculateHaversineDistanceKm: calculateHaversineDistanceKm(userLoc.lat, userLoc.lng, lat, lng) })
           : g.Wilayah;
 
         earthquakes.push({
           id: `bmkg-auto-${dateObj.getTime()}`,
-          waktu: g.Jam || 'Jam tidak diketahui',
+          waktu: g.Jam || t('Jam tidak diketahui'),
           waktuRelatif: relativeToNow(g.DateTime),
           magnitudo: mag,
-          lokasi: g.Wilayah || 'Wilayah tidak disebutkan',
+          lokasi: g.Wilayah || t('Wilayah tidak disebutkan'),
           koordinat: `${g.Lintang || lat} - ${g.Bujur || lng}`,
-          kedalaman: g.Kedalaman || 'tidak diketahui',
+          kedalaman: g.Kedalaman || t('tidak diketahui'),
           jarak: jarakText,
           sumber: 'BMKG',
           potensiTsunami: bmkgTsunami(g.Potensi, mag, parseInt(g.Kedalaman || '10')),
@@ -125,17 +126,17 @@ export async function fetchBmkgRealData(userLoc?: UserLocation): Promise<{
 
           if (!isDuplicate) {
             const jarakText = userLoc
-              ? `${calculateHaversineDistanceKm(userLoc.lat, userLoc.lng, lat, lng)} km dari lokasi Anda`
+              ? t('{calculateHaversineDistanceKm} km dari lokasi Anda', { calculateHaversineDistanceKm: calculateHaversineDistanceKm(userLoc.lat, userLoc.lng, lat, lng) })
               : item.Wilayah;
 
             earthquakes.push({
               id: `bmkg-list-${idx}-${dateObj.getTime()}`,
-              waktu: item.Jam || 'Jam tidak diketahui',
+              waktu: item.Jam || t('Jam tidak diketahui'),
               waktuRelatif: relativeToNow(item.DateTime),
               magnitudo: mag,
               lokasi: item.Wilayah,
               koordinat: `${item.Lintang || lat} - ${item.Bujur || lng}`,
-              kedalaman: item.Kedalaman || 'tidak diketahui',
+              kedalaman: item.Kedalaman || t('tidak diketahui'),
               jarak: jarakText,
               sumber: 'BMKG',
               potensiTsunami: bmkgTsunami(item.Potensi, mag, parseInt(item.Kedalaman || '10')),
@@ -153,7 +154,7 @@ export async function fetchBmkgRealData(userLoc?: UserLocation): Promise<{
       earthquakes,
       status: {
         source: 'BMKG',
-        nama: 'BMKG InaTEWS',
+        nama: t('BMKG InaTEWS'),
         online: true,
         latencyMs,
         lastSynced: formatToWib(new Date()),
@@ -165,12 +166,12 @@ export async function fetchBmkgRealData(userLoc?: UserLocation): Promise<{
       earthquakes: [],
       status: {
         source: 'BMKG',
-        nama: 'BMKG InaTEWS',
+        nama: t('BMKG InaTEWS'),
         online: false,
         latencyMs: Math.round(performance.now() - startTime),
         lastSynced: formatToWib(new Date()),
         eventCount: 0,
-        error: err.message || 'Gagal tersambung ke server BMKG',
+        error: err.message || t('Gagal tersambung ke server BMKG'),
       },
     };
   }
@@ -186,7 +187,7 @@ export async function fetchUsgsRealData(userLoc?: UserLocation): Promise<{
     const res = await fetch(USGS_M45_URL, feedRequest());
     const latencyMs = Math.round(performance.now() - startTime);
 
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    if (!res.ok) throw new Error(t('HTTP {status}', { status: res.status }));
     const geojson = await res.json();
     const earthquakes: Earthquake[] = [];
 
@@ -200,7 +201,7 @@ export async function fetchUsgsRealData(userLoc?: UserLocation): Promise<{
         const dateObj = new Date(f.properties?.time || Date.now());
 
         const jarakText = userLoc
-          ? `${calculateHaversineDistanceKm(userLoc.lat, userLoc.lng, lat, lng)} km dari lokasi Anda`
+          ? t('{calculateHaversineDistanceKm} km dari lokasi Anda', { calculateHaversineDistanceKm: calculateHaversineDistanceKm(userLoc.lat, userLoc.lng, lat, lng) })
           : f.properties?.place || 'Samudra';
 
         // USGS's `tsunami` flag only marks large oceanic events, so it is not used here.
@@ -208,10 +209,10 @@ export async function fetchUsgsRealData(userLoc?: UserLocation): Promise<{
 
         earthquakes.push({
           id: `usgs-${f.id || dateObj.getTime()}`,
-          waktu: f.properties?.time ? formatToWib(dateObj) : 'Jam tidak diketahui',
+          waktu: f.properties?.time ? formatToWib(dateObj) : t('Jam tidak diketahui'),
           waktuRelatif: relativeToNow(f.properties?.time ? dateObj.toISOString() : undefined),
           magnitudo: Number(mag.toFixed(1)),
-          lokasi: f.properties?.place || 'Wilayah Pasifik',
+          lokasi: f.properties?.place || t('Wilayah Pasifik'),
           koordinat: `${Math.abs(lat).toFixed(2)} ${lat >= 0 ? 'LU' : 'LS'} - ${Math.abs(lng).toFixed(2)} ${lng >= 0 ? 'BT' : 'BB'}`,
           kedalaman: `${Math.round(depthKm)} km`,
           jarak: jarakText,
@@ -229,7 +230,7 @@ export async function fetchUsgsRealData(userLoc?: UserLocation): Promise<{
       earthquakes,
       status: {
         source: 'USGS',
-        nama: 'USGS Earthquake Hazards',
+        nama: t('USGS Earthquake Hazards'),
         online: true,
         latencyMs,
         lastSynced: formatToWib(new Date()),
@@ -241,12 +242,12 @@ export async function fetchUsgsRealData(userLoc?: UserLocation): Promise<{
       earthquakes: [],
       status: {
         source: 'USGS',
-        nama: 'USGS Earthquake Hazards',
+        nama: t('USGS Earthquake Hazards'),
         online: false,
         latencyMs: Math.round(performance.now() - startTime),
         lastSynced: formatToWib(new Date()),
         eventCount: 0,
-        error: err.message || 'Gagal menghubungi feed USGS',
+        error: err.message || t('Gagal menghubungi feed USGS'),
       },
     };
   }
@@ -262,7 +263,7 @@ export async function fetchEmscRealData(userLoc?: UserLocation): Promise<{
     const res = await fetch(EMSC_URL, feedRequest());
     const latencyMs = Math.round(performance.now() - startTime);
 
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    if (!res.ok) throw new Error(t('HTTP {status}', { status: res.status }));
     const data = await res.json();
     const earthquakes: Earthquake[] = [];
 
@@ -276,17 +277,17 @@ export async function fetchEmscRealData(userLoc?: UserLocation): Promise<{
         const dateObj = new Date(f.properties?.time || Date.now());
 
         const jarakText = userLoc
-          ? `${calculateHaversineDistanceKm(userLoc.lat, userLoc.lng, lat, lng)} km dari lokasi Anda`
-          : f.properties?.flynn_region || 'Wilayah Internasional';
+          ? t('{calculateHaversineDistanceKm} km dari lokasi Anda', { calculateHaversineDistanceKm: calculateHaversineDistanceKm(userLoc.lat, userLoc.lng, lat, lng) })
+          : f.properties?.flynn_region || t('Wilayah Internasional');
 
         const isTsunami = mag >= 7.0 && depthKm <= 35;
 
         earthquakes.push({
           id: `emsc-${f.id || f.properties?.unid || dateObj.getTime()}`,
-          waktu: f.properties?.time ? formatToWib(dateObj) : 'Jam tidak diketahui',
+          waktu: f.properties?.time ? formatToWib(dateObj) : t('Jam tidak diketahui'),
           waktuRelatif: relativeToNow(f.properties?.time),
           magnitudo: Number(mag.toFixed(1)),
-          lokasi: f.properties?.flynn_region || 'Wilayah tidak disebutkan',
+          lokasi: f.properties?.flynn_region || t('Wilayah tidak disebutkan'),
           koordinat: `${Math.abs(lat).toFixed(2)} ${lat >= 0 ? 'LU' : 'LS'} - ${Math.abs(lng).toFixed(2)} ${lng >= 0 ? 'BT' : 'BB'}`,
           kedalaman: `${Math.round(depthKm)} km`,
           jarak: jarakText,
@@ -303,7 +304,7 @@ export async function fetchEmscRealData(userLoc?: UserLocation): Promise<{
       earthquakes,
       status: {
         source: 'EMSC',
-        nama: 'EMSC Europe-Mediterranean',
+        nama: t('EMSC Europe-Mediterranean'),
         online: true,
         latencyMs,
         lastSynced: formatToWib(new Date()),
@@ -315,12 +316,12 @@ export async function fetchEmscRealData(userLoc?: UserLocation): Promise<{
       earthquakes: [],
       status: {
         source: 'EMSC',
-        nama: 'EMSC Europe-Mediterranean',
+        nama: t('EMSC Europe-Mediterranean'),
         online: false,
         latencyMs: Math.round(performance.now() - startTime),
         lastSynced: formatToWib(new Date()),
         eventCount: 0,
-        error: err.message || 'Gagal menghubungi portal EMSC',
+        error: err.message || t('Gagal menghubungi portal EMSC'),
       },
     };
   }
@@ -350,12 +351,12 @@ export async function fetchAllActiveSeismicFeeds(
         earthquakes: [],
         status: {
           source: 'BMKG',
-          nama: 'BMKG InaTEWS',
+          nama: t('BMKG InaTEWS'),
           online: false,
           latencyMs: 0,
           lastSynced: '-',
           eventCount: 0,
-          error: 'Dinonaktifkan di pengaturan',
+          error: t('Dinonaktifkan di pengaturan'),
         },
       })
     );
@@ -369,12 +370,12 @@ export async function fetchAllActiveSeismicFeeds(
         earthquakes: [],
         status: {
           source: 'USGS',
-          nama: 'USGS Earthquake Hazards',
+          nama: t('USGS Earthquake Hazards'),
           online: false,
           latencyMs: 0,
           lastSynced: '-',
           eventCount: 0,
-          error: 'Dinonaktifkan di pengaturan',
+          error: t('Dinonaktifkan di pengaturan'),
         },
       })
     );
@@ -388,12 +389,12 @@ export async function fetchAllActiveSeismicFeeds(
         earthquakes: [],
         status: {
           source: 'EMSC',
-          nama: 'EMSC Europe-Mediterranean',
+          nama: t('EMSC Europe-Mediterranean'),
           online: false,
           latencyMs: 0,
           lastSynced: '-',
           eventCount: 0,
-          error: 'Dinonaktifkan di pengaturan',
+          error: t('Dinonaktifkan di pengaturan'),
         },
       })
     );

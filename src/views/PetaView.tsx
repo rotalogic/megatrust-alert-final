@@ -25,6 +25,7 @@ import { climbMetres, elevationZone, knownElevation, pointElevation, pointElevat
 import { lookupCoordinates } from '../utils/geolocation';
 import { GoogleMapsLink } from '../components/GoogleMapsLink';
 import { SafePointSource } from '../components/SafePointSource';
+import { t } from '../i18n';
 
 interface PetaViewProps {
   initialSubTab?: MapSubTab;
@@ -148,7 +149,7 @@ export const PetaView: React.FC<PetaViewProps> = ({
                 : 'text-slate-300 hover:text-white'
             }`}
           >
-            Peta Evakuasi
+            {t('Peta Evakuasi')}
           </button>
           <button
             id="subtab-elevasi-saya"
@@ -159,7 +160,7 @@ export const PetaView: React.FC<PetaViewProps> = ({
                 : 'text-slate-300 hover:text-white'
             }`}
           >
-            Elevasi Saya
+            {t('Elevasi Saya')}
           </button>
           <button
             id="subtab-rute-aman"
@@ -170,7 +171,7 @@ export const PetaView: React.FC<PetaViewProps> = ({
                 : 'text-slate-300 hover:text-white'
             }`}
           >
-            Rute ke Titik Aman
+            {t('Rute ke Titik Aman')}
           </button>
         </div>
 
@@ -178,9 +179,9 @@ export const PetaView: React.FC<PetaViewProps> = ({
         <div className="flex items-center gap-2 text-xs">
           <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-panel-raised border border-line text-slate-200">
             <MapPin className="w-3.5 h-3.5 text-red-300 shrink-0" />
-            <span className="font-bold truncate max-w-[140px] sm:max-w-[200px]">{userLocation.nama}</span>
+            <span className="font-bold truncate max-w-[140px] sm:max-w-[200px]">{t(userLocation.nama)}</span>
             <span className="text-[11px] font-black px-1.5 py-0.2 rounded-full bg-ink text-white">
-              {myMetres} mdpl
+              {t('{myMetres} mdpl', { myMetres })}
             </span>
           </div>
 
@@ -188,10 +189,10 @@ export const PetaView: React.FC<PetaViewProps> = ({
             <button
               onClick={onOpenLocationModal}
               className="px-2.5 py-1.5 rounded-xl bg-blue-500/10 hover:bg-blue-500/20 text-blue-200 font-bold text-xs border border-blue-400/40 flex items-center gap-1.5 transition-colors cursor-pointer"
-              title="Ganti Lokasi"
+              title={t('Ganti Lokasi')}
             >
               <Crosshair className="w-3.5 h-3.5" />
-              <span className="hidden md:inline">Ganti Lokasi</span>
+              <span className="hidden md:inline">{t('Ganti Lokasi')}</span>
             </button>
           )}
         </div>
@@ -207,7 +208,7 @@ export const PetaView: React.FC<PetaViewProps> = ({
         {activeDestination && (
           <>
             <p className="text-xs font-bold text-white">
-              Tujuan: {activeDestination.nama}, {activeDestination.alamat}
+              {t('Tujuan: {nama}, {alamat}', { nama: activeDestination.nama, alamat: activeDestination.alamat })}
             </p>
             <SafePointSource point={activeDestination} onDark />
           </>
@@ -229,13 +230,13 @@ export const PetaView: React.FC<PetaViewProps> = ({
                       type="text"
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
-                      placeholder="Cari titik evakuasi, bukit, atau sekolah..."
+                      placeholder={t('Cari titik evakuasi, bukit, atau sekolah...')}
                       className="w-full bg-panel-raised border border-line rounded-xl pl-10 pr-4 py-2 text-xs font-semibold text-white focus:outline-hidden focus:ring-2 focus:ring-red-500"
                     />
                   </div>
                   <div className="hidden sm:flex items-center gap-2 text-xs text-slate-300 font-medium whitespace-nowrap">
                     <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
-                    <span>{filteredSafePoints.length} Titik Aman Terdekat</span>
+                    <span>{t('{length} Titik Aman Terdekat', { length: filteredSafePoints.length })}</span>
                   </div>
                 </div>
               )}
@@ -263,7 +264,7 @@ export const PetaView: React.FC<PetaViewProps> = ({
             <div className="text-[11px] text-slate-300 flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-panel">
               <span className="flex items-center gap-1.5">
                 <LocateFixed className="w-3.5 h-3.5 text-red-300" />
-                <span>Tip: Klik atau geser pin merah pada peta untuk menyesuaikan lokasi awal Anda.</span>
+                <span>{t('Tip: Klik atau geser pin merah pada peta untuk menyesuaikan lokasi awal Anda.')}</span>
               </span>
               {routeResult && (
                 <span className={`font-semibold px-2 py-0.5 rounded-md border ${
@@ -271,7 +272,7 @@ export const PetaView: React.FC<PetaViewProps> = ({
                     ? 'text-emerald-200 bg-emerald-500/10 border-emerald-400/40'
                     : 'text-amber-100 bg-amber-500/10 border-amber-400/50'
                 }`}>
-                  {routeResult.isRealStreetRoute ? 'Mengikuti jalan (OSRM)' : 'Garis perkiraan, bukan jalan'}
+                  {routeResult.isRealStreetRoute ? t('Mengikuti jalan (OSRM)') : t('Garis perkiraan, bukan jalan')}
                 </span>
               )}
             </div>
@@ -282,34 +283,34 @@ export const PetaView: React.FC<PetaViewProps> = ({
             {/* Card Lokasi Saya */}
             <div className="bg-panel rounded-2xl border border-line p-5 shadow-xs space-y-4">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold uppercase tracking-wider text-slate-400">Lokasi Anda Saat Ini</span>
+                <span className="text-xs font-bold uppercase tracking-wider text-slate-400">{t('Lokasi Anda Saat Ini')}</span>
                 <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black ${
                   zone === 'low' ? 'bg-red-500/20 text-red-200' : zone === 'high' ? 'bg-emerald-500/20 text-emerald-100' : 'bg-panel-raised text-slate-200'
                 }`}>
-                  {zone === 'low' ? 'Zona Berisiko Pesisir' : zone === 'high' ? 'Di atas 40 m' : 'Elevasi belum terbaca'}
+                  {zone === 'low' ? t('Zona Berisiko Pesisir') : zone === 'high' ? t('Di atas 40 m') : t('Elevasi belum terbaca')}
                 </span>
               </div>
 
               <div>
-                <h3 className="font-extrabold text-white text-base">{userLocation.nama}</h3>
+                <h3 className="font-extrabold text-white text-base">{t(userLocation.nama)}</h3>
                 <p className="text-xs text-slate-300 mt-0.5 font-medium">
-                  Koordinat: {userLocation.lat.toFixed(4)}, {userLocation.lng.toFixed(4)}
+                  {t('Koordinat: {v}, {v2}', { v: userLocation.lat.toFixed(4), v2: userLocation.lng.toFixed(4) })}
                 </p>
               </div>
 
               <div className={`grid gap-3 pt-1 ${activeDestination ? 'grid-cols-2' : 'grid-cols-1'}`}>
                 <div className="p-3 rounded-2xl bg-panel-raised border border-line">
-                  <span className="text-[10px] font-bold text-slate-400 uppercase">Elevasi</span>
-                  <div className="text-xl font-black text-white mt-0.5">{myMetres} mdpl</div>
+                  <span className="text-[10px] font-bold text-slate-400 uppercase">{t('Elevasi')}</span>
+                  <div className="text-xl font-black text-white mt-0.5">{t('{myMetres} mdpl', { myMetres })}</div>
                   <span className={`text-[10px] font-semibold ${zone === 'low' ? 'text-red-200' : zone === 'high' ? 'text-emerald-200' : 'text-slate-300'}`}>
-                    {zone === 'low' ? 'Di bawah 40m' : zone === 'high' ? 'Di atas 40m' : 'Belum diketahui'}
+                    {zone === 'low' ? t('Di bawah 40m') : zone === 'high' ? t('Di atas 40m') : t('Belum diketahui')}
                   </span>
                 </div>
                 {activeDestination && (
                   <div className="p-3 rounded-2xl bg-panel-raised border border-line">
-                    <span className="text-[10px] font-bold text-slate-400 uppercase">Ke Titik Aman</span>
+                    <span className="text-[10px] font-bold text-slate-400 uppercase">{t('Ke Titik Aman')}</span>
                     <div className="text-xl font-black text-white mt-0.5">{effectiveDistanceKm} km</div>
-                    <span className="text-[10px] font-semibold text-emerald-300">± {effectiveDurationMinutes} menit</span>
+                    <span className="text-[10px] font-semibold text-emerald-300">{t('± {effectiveDurationMinutes} menit', { effectiveDurationMinutes })}</span>
                   </div>
                 )}
               </div>
@@ -320,15 +321,15 @@ export const PetaView: React.FC<PetaViewProps> = ({
                   <AlertTriangle className="w-4 h-4 text-red-300 shrink-0 mt-0.5" />
                   <p className="text-xs text-red-100 leading-relaxed font-medium">
                     {zone === 'low'
-                      ? `Anda berada di bawah ketinggian aman 40 mdpl. Saat ada peringatan tsunami, segera naik ke tempat tinggi.`
-                      : 'Ketinggian Anda belum diketahui. Jika di pesisir dan gempa terasa kuat atau lama, anggap Anda berisiko dan naik.'}
+                      ? t('Anda berada di bawah ketinggian aman 40 mdpl. Saat ada peringatan tsunami, segera naik ke tempat tinggi.')
+                      : t('Ketinggian Anda belum diketahui. Jika di pesisir dan gempa terasa kuat atau lama, anggap Anda berisiko dan naik.')}
                   </p>
                 </div>
               ) : (
                 <div className="p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-400/40 flex items-start gap-2.5">
                   <ShieldCheck className="w-4 h-4 text-emerald-300 shrink-0 mt-0.5" />
                   <p className="text-xs text-emerald-100 leading-relaxed font-medium">
-                    Elevasi Anda saat ini ({myMetres} mdpl) di atas ambang 40 mdpl.
+                    {t('Elevasi Anda saat ini ({myMetres} mdpl) di atas ambang 40 mdpl.', { myMetres })}
                   </p>
                 </div>
               )}
@@ -342,7 +343,7 @@ export const PetaView: React.FC<PetaViewProps> = ({
                     className="w-full py-3 px-4 rounded-2xl bg-red-600 hover:bg-red-700 text-white font-extrabold text-xs flex items-center justify-center gap-2 shadow-lg shadow-red-600/20 transition-all cursor-pointer"
                   >
                     <Compass className="w-4 h-4" />
-                    <span>Petunjuk Arah Rute Menuju {activeDestination.nama}</span>
+                    <span>{t('Petunjuk Arah Rute Menuju {nama}', { nama: activeDestination.nama })}</span>
                     <ArrowRight className="w-4 h-4" />
                   </button>
                 )}
@@ -353,7 +354,7 @@ export const PetaView: React.FC<PetaViewProps> = ({
                     className="w-full py-2 px-3 rounded-xl bg-panel-raised hover:bg-ink text-slate-200 font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                   >
                     <Crosshair className="w-3.5 h-3.5 text-blue-300" />
-                    <span>Gunakan Sensor GPS Asli</span>
+                    <span>{t('Gunakan Sensor GPS Asli')}</span>
                   </button>
                 )}
               </div>
@@ -362,7 +363,7 @@ export const PetaView: React.FC<PetaViewProps> = ({
             {/* Card Titik Aman Terdekat (Adjusted dynamically) */}
             {activeDestination && <div className="bg-panel rounded-2xl border border-line p-5 shadow-xs space-y-3">
               <div className="flex items-center justify-between">
-                <h4 className="font-extrabold text-sm text-white">Titik Aman Terdekat</h4>
+                <h4 className="font-extrabold text-sm text-white">{t('Titik Aman Terdekat')}</h4>
               </div>
 
               <div className="space-y-2">
@@ -390,7 +391,7 @@ export const PetaView: React.FC<PetaViewProps> = ({
                           </div>
                           <p className="text-[11px] text-slate-300 mt-0.5 truncate max-w-[190px]">{sp.alamat}</p>
                           <div className="text-[10px] text-slate-300 font-bold mt-1">
-                            {sp.jarakKm} km &bull; &plusmn; {sp.waktuMenit} menit
+                            {t('{jarakKm} km • ± {waktuMenit} menit', { jarakKm: sp.jarakKm, waktuMenit: sp.waktuMenit })}
                           </div>
                         </div>
 
@@ -406,7 +407,7 @@ export const PetaView: React.FC<PetaViewProps> = ({
                               : 'bg-panel-raised hover:bg-emerald-600 hover:text-white text-slate-200'
                           }`}
                         >
-                          Rute
+                          {t('Rute')}
                         </button>
                       </div>
                     </div>
@@ -429,25 +430,25 @@ export const PetaView: React.FC<PetaViewProps> = ({
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div>
                     <div className="flex items-center gap-2 mb-1">
-                      <span className="text-xs font-bold uppercase tracking-wider text-slate-400">Elevasi Lokasi Anda</span>
+                      <span className="text-xs font-bold uppercase tracking-wider text-slate-400">{t('Elevasi Lokasi Anda')}</span>
                       <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black ${
                         zone === 'low' ? 'bg-red-500/20 text-red-200' : zone === 'high' ? 'bg-emerald-500/20 text-emerald-100' : 'bg-panel-raised text-slate-200'
                       }`}>
-                        {zone === 'low' ? 'Zona Berisiko Limpasan' : zone === 'high' ? 'Di atas 40 m' : 'Belum terbaca'}
+                        {zone === 'low' ? t('Zona Berisiko Limpasan') : zone === 'high' ? t('Di atas 40 m') : t('Belum terbaca')}
                       </span>
                     </div>
                     <div className="flex items-baseline gap-2">
                       <span className="text-5xl font-black text-white tracking-tight">{myMetres}</span>
-                      <span className="text-lg font-bold text-slate-400">mdpl</span>
+                      <span className="text-lg font-bold text-slate-400">{t('mdpl')}</span>
                       <span className="text-xs font-semibold text-slate-300 ml-2">
-                        ({userLocation.nama})
+                        ({t(userLocation.nama)})
                       </span>
                     </div>
                   </div>
 
                   <div className="flex items-center gap-2 text-xs font-semibold text-slate-300 bg-panel-raised px-3 py-2 rounded-xl border border-line">
                     <MapPin className="w-4 h-4 text-red-400 shrink-0" />
-                    <span>Lat: {userLocation.lat.toFixed(4)}, Long: {userLocation.lng.toFixed(4)}</span>
+                    <span>{t('Lat: {v}, Long: {v2}', { v: userLocation.lat.toFixed(4), v2: userLocation.lng.toFixed(4) })}</span>
                   </div>
                 </div>
 
@@ -462,27 +463,27 @@ export const PetaView: React.FC<PetaViewProps> = ({
                   )}
                   <p className={`text-xs leading-relaxed font-medium ${zone === 'high' ? 'text-emerald-100' : 'text-red-100'}`}>
                     {zone === 'unknown'
-                      ? 'Ketinggian lokasi Anda belum diketahui, jadi belum bisa dinilai aman atau tidak.'
+                      ? t('Ketinggian lokasi Anda belum diketahui, jadi belum bisa dinilai aman atau tidak.')
                       : zone === 'low'
-                      ? `Ketinggian lokasi Anda (${myMetres} mdpl) di bawah ambang 40 mdpl.`
-                      : `Ketinggian lokasi Anda (${myMetres} mdpl) di atas ambang 40 mdpl. Tetap waspada terhadap gempa susulan.`}
+                      ? t('Ketinggian lokasi Anda ({myMetres} mdpl) di bawah ambang 40 mdpl.', { myMetres })
+                      : t('Ketinggian lokasi Anda ({myMetres} mdpl) di atas ambang 40 mdpl. Tetap waspada terhadap gempa susulan.', { myMetres })}
                   </p>
                 </div>
 
                 {/* Diagram Penampang Elevasi & Bahaya Gelombang, dihitung nyata dari data lokasi & gempa aktif */}
                 <div className="mt-6 pt-4 border-t border-line">
                   <div className="flex items-center justify-between mb-3">
-                    <h4 className="font-extrabold text-sm text-white">Diagram Penampang Elevasi & Bahaya Gelombang</h4>
+                    <h4 className="font-extrabold text-sm text-white">{t('Diagram Penampang Elevasi & Bahaya Gelombang')}</h4>
                     {activeDestination && (
                       <span className="text-[11px] font-bold text-slate-300">
-                        Target: {activeDestination.nama}
+                        {t('Target: {nama}', { nama: activeDestination.nama })}
                         {pointElevationShort(activeDestination) && ` (${pointElevationShort(activeDestination)})`}
                       </span>
                     )}
                   </div>
                   {zone === 'unknown' ? (
                     <p className="p-4 rounded-2xl bg-panel-raised border border-line text-xs text-slate-300">
-                      Diagram butuh ketinggian lokasi Anda. Aktifkan GPS atau pilih lokasi lain.
+                      {t('Diagram butuh ketinggian lokasi Anda. Aktifkan GPS atau pilih lokasi lain.')}
                     </p>
                   ) : (
                     <ElevationHazardDiagram
@@ -498,24 +499,24 @@ export const PetaView: React.FC<PetaViewProps> = ({
               {/* 3 Metric Cards Under Gauge */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div className="p-5 rounded-2xl bg-panel border border-line shadow-xs">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Jarak ke Titik Aman</span>
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">{t('Jarak ke Titik Aman')}</span>
                   <div className="text-3xl font-black text-white mt-1">{effectiveDistanceKm} km</div>
-                  <span className="text-xs text-slate-300 mt-0.5 block">Disesuaikan dari koordinat Anda</span>
+                  <span className="text-xs text-slate-300 mt-0.5 block">{t('Disesuaikan dari koordinat Anda')}</span>
                 </div>
                 <div className="p-5 rounded-2xl bg-panel border border-line shadow-xs">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Estimasi Waktu</span>
-                  <div className="text-3xl font-black text-white mt-1">&plusmn; {effectiveDurationMinutes} mnt</div>
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">{t('Estimasi Waktu')}</span>
+                  <div className="text-3xl font-black text-white mt-1">{t('± {effectiveDurationMinutes} mnt', { effectiveDurationMinutes })}</div>
                   <span className="text-xs text-slate-300 mt-0.5 block">
-                    {travelMode === 'bike' ? 'Mode Sepeda Motor' : 'Jalan Kaki / Lari Darurat'}
+                    {travelMode === 'bike' ? t('Mode Sepeda Motor') : t('Jalan Kaki / Lari Darurat')}
                   </span>
                 </div>
                 <div className="p-5 rounded-2xl bg-panel border border-line shadow-xs">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Kenaikan Elevasi</span>
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">{t('Kenaikan Elevasi')}</span>
                   <div className="text-3xl font-black text-emerald-200 mt-1">{climb} m</div>
                   <span className="text-xs text-slate-300 mt-0.5 block">
                     {activeDestination.elevasi === null
-                      ? `Elevasi titik tujuan tidak tercantum di sumber`
-                      : `${myMetres}m ke ${activeDestination.elevasi}m`}
+                      ? t('Elevasi titik tujuan tidak tercantum di sumber')
+                      : t('{myMetres}m ke {elevasi}m', { myMetres, elevasi: activeDestination.elevasi })}
                   </span>
                 </div>
               </div>
@@ -530,25 +531,25 @@ export const PetaView: React.FC<PetaViewProps> = ({
                   <div className="w-8 h-8 rounded-xl bg-blue-500/20 text-blue-300 flex items-center justify-center">
                     <Info className="w-4 h-4" />
                   </div>
-                  <h4 className="font-extrabold text-sm text-white">Kenapa Minimal 40 mdpl?</h4>
+                  <h4 className="font-extrabold text-sm text-white">{t('Kenapa Minimal 40 mdpl?')}</h4>
                 </div>
 
                 <p className="text-xs text-slate-300 leading-relaxed">
-                  Berdasarkan pemodelan tsunami BMKG dan ITB, limpasan air laut di kawasan pesisir dapat melipatgandakan tinggi gelombang:
+                  {t('Berdasarkan pemodelan tsunami BMKG dan ITB, limpasan air laut di kawasan pesisir dapat melipatgandakan tinggi gelombang:')}
                 </p>
 
                 <ul className="space-y-2 text-xs text-slate-300">
                   <li className="flex items-start gap-2">
                     <Check className="w-3.5 h-3.5 text-emerald-300 shrink-0 mt-0.5" />
-                    <span>Tinggi rayapan gelombang (run-up) dapat mencapai 2x lipat ketinggian di laut lepas.</span>
+                    <span>{t('Tinggi rayapan gelombang (run-up) dapat mencapai 2x lipat ketinggian di laut lepas.')}</span>
                   </li>
                   <li className="flex items-start gap-2">
                     <Check className="w-3.5 h-3.5 text-emerald-300 shrink-0 mt-0.5" />
-                    <span>Ketinggian &ge; 40 meter memberikan margin keselamatan dari gelombang susulan.</span>
+                    <span>{t('Ketinggian ≥ 40 meter memberikan margin keselamatan dari gelombang susulan.')}</span>
                   </li>
                   <li className="flex items-start gap-2">
                     <Check className="w-3.5 h-3.5 text-emerald-300 shrink-0 mt-0.5" />
-                    <span>Menjauh dari muara sungai yang rawan menjadi lorong laju air tsunami.</span>
+                    <span>{t('Menjauh dari muara sungai yang rawan menjadi lorong laju air tsunami.')}</span>
                   </li>
                 </ul>
 
@@ -558,7 +559,7 @@ export const PetaView: React.FC<PetaViewProps> = ({
                       onClick={() => setActiveSubTab('rute-aman')}
                       className="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center justify-center gap-2 transition-colors cursor-pointer"
                     >
-                      <span>Buka Rute ke {activeDestination.nama}</span>
+                      <span>{t('Buka Rute ke {nama}', { nama: activeDestination.nama })}</span>
                       <ArrowRight className="w-4 h-4" />
                     </button>
                   </div>
@@ -567,7 +568,7 @@ export const PetaView: React.FC<PetaViewProps> = ({
 
               {/* Titik Alternatif */}
               {allSafePoints.length > 1 && <div className="bg-panel rounded-2xl border border-line p-5 shadow-xs space-y-3">
-                <h4 className="font-extrabold text-sm text-white">Pilihan Titik Ketinggian Lain</h4>
+                <h4 className="font-extrabold text-sm text-white">{t('Pilihan Titik Ketinggian Lain')}</h4>
                 <div className="space-y-2">
                   {allSafePoints.slice(1).map((sp) => (
                     <div key={sp.id} className="p-3 rounded-2xl border border-line bg-panel-raised flex items-center justify-between">
@@ -584,7 +585,7 @@ export const PetaView: React.FC<PetaViewProps> = ({
                         }}
                         className="px-2.5 py-1 rounded-lg bg-panel border border-line text-xs font-bold text-slate-200 hover:bg-panel-raised cursor-pointer"
                       >
-                        Pilih
+                        {t('Pilih')}
                       </button>
                     </div>
                   ))}
@@ -604,13 +605,13 @@ export const PetaView: React.FC<PetaViewProps> = ({
             <div className="bg-panel rounded-2xl border border-line p-6 shadow-xs space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <span className="text-xs font-bold uppercase tracking-wider text-slate-400">Rute Evakuasi Aktif</span>
+                  <span className="text-xs font-bold uppercase tracking-wider text-slate-400">{t('Rute Evakuasi Aktif')}</span>
                   <h3 className="text-xl font-extrabold text-white mt-0.5">
-                    Menuju {activeDestination.nama}
+                    {t('Menuju {nama}', { nama: activeDestination.nama })}
                     {pointElevation(activeDestination) && ` (${pointElevation(activeDestination)})`}
                   </h3>
                   <p className="text-xs text-slate-300 mt-0.5">
-                    Titik awal: <strong className="text-slate-200">{userLocation.nama}</strong> ({myMetres} mdpl)
+                    {t('Titik awal:')}{' '} <strong className="text-slate-200">{t(userLocation.nama)}</strong> {' '}{t('({myMetres} mdpl)', { myMetres })}
                   </p>
                 </div>
 
@@ -622,20 +623,20 @@ export const PetaView: React.FC<PetaViewProps> = ({
                       className={`px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition-all cursor-pointer ${
                         travelMode === 'foot' ? 'bg-panel text-white shadow-xs' : 'text-slate-300'
                       }`}
-                      title="Jalan Kaki / Lari Evakuasi"
+                      title={t('Jalan Kaki / Lari Evakuasi')}
                     >
                       <Footprints className="w-3.5 h-3.5" />
-                      <span>Jalan/Lari</span>
+                      <span>{t('Jalan/Lari')}</span>
                     </button>
                     <button
                       onClick={() => setTravelMode('bike')}
                       className={`px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition-all cursor-pointer ${
                         travelMode === 'bike' ? 'bg-panel text-white shadow-xs' : 'text-slate-300'
                       }`}
-                      title="Sepeda Motor"
+                      title={t('Sepeda Motor')}
                     >
                       <Bike className="w-3.5 h-3.5" />
-                      <span>Motor</span>
+                      <span>{t('Motor')}</span>
                     </button>
                   </div>
 
@@ -648,7 +649,7 @@ export const PetaView: React.FC<PetaViewProps> = ({
                     }`}
                   >
                     <Compass className="w-4 h-4" />
-                    <span>{isNavigating ? 'Navigasi Berjalan' : 'Mulai Navigasi'}</span>
+                    <span>{isNavigating ? t('Navigasi Berjalan') : t('Mulai Navigasi')}</span>
                   </button>
                 </div>
               </div>
@@ -656,21 +657,21 @@ export const PetaView: React.FC<PetaViewProps> = ({
               {/* 4 Metric Summary Pills */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
                 <div className="p-3 rounded-2xl bg-panel-raised border border-line">
-                  <span className="text-[10px] font-bold text-slate-400 uppercase">Jarak</span>
+                  <span className="text-[10px] font-bold text-slate-400 uppercase">{t('Jarak')}</span>
                   <div className="text-base font-black text-white mt-0.5">{effectiveDistanceKm} km</div>
                 </div>
                 <div className="p-3 rounded-2xl bg-panel-raised border border-line">
-                  <span className="text-[10px] font-bold text-slate-400 uppercase">Estimasi Waktu</span>
-                  <div className="text-base font-black text-white mt-0.5">&plusmn; {effectiveDurationMinutes} mnt</div>
+                  <span className="text-[10px] font-bold text-slate-400 uppercase">{t('Estimasi Waktu')}</span>
+                  <div className="text-base font-black text-white mt-0.5">{t('± {effectiveDurationMinutes} mnt', { effectiveDurationMinutes })}</div>
                 </div>
                 <div className="p-3 rounded-2xl bg-panel-raised border border-line">
-                  <span className="text-[10px] font-bold text-slate-400 uppercase">Elevasi Target</span>
+                  <span className="text-[10px] font-bold text-slate-400 uppercase">{t('Elevasi Target')}</span>
                   <div className="text-base font-black text-emerald-300 mt-0.5">
-                    {pointElevation(activeDestination) ?? 'Tidak tercantum'}
+                    {pointElevation(activeDestination) ?? t('Tidak tercantum')}
                   </div>
                 </div>
                 <div className="p-3 rounded-2xl bg-panel-raised border border-line">
-                  <span className="text-[10px] font-bold text-slate-400 uppercase">Kenaikan</span>
+                  <span className="text-[10px] font-bold text-slate-400 uppercase">{t('Kenaikan')}</span>
                   <div className="text-base font-black text-white mt-0.5">{climb} m</div>
                 </div>
               </div>
@@ -700,7 +701,7 @@ export const PetaView: React.FC<PetaViewProps> = ({
               <div className="flex items-center gap-3 text-xs text-slate-300 bg-amber-500/10 p-3 rounded-xl border border-amber-400/40">
                 <Footprints className="w-4 h-4 text-amber-200 shrink-0" />
                 <span>
-                  <strong>Rekomendasi Evakuasi Cepat:</strong> Berjalan cepat atau lari menjauhi pantai. Bila menggunakan motor, utamakan keselamatan dan waspadai puing atau rekahan jalan akibat gempa.
+                  <strong>{t('Rekomendasi Evakuasi Cepat:')}</strong> {' '}{t('Berjalan cepat atau lari menjauhi pantai. Bila menggunakan motor, utamakan keselamatan dan waspadai puing atau rekahan jalan akibat gempa.')}
                 </span>
               </div>
             </div>
@@ -709,22 +710,22 @@ export const PetaView: React.FC<PetaViewProps> = ({
             <div className="bg-panel rounded-2xl border border-line p-6 shadow-xs space-y-4">
               <div className="flex items-center justify-between">
                 <div>
-                  <h4 className="font-extrabold text-sm text-white">Petunjuk Arah Jalur Evakuasi</h4>
+                  <h4 className="font-extrabold text-sm text-white">{t('Petunjuk Arah Jalur Evakuasi')}</h4>
                   <p className="text-[11px] text-slate-300">
                     {routeResult?.isRealStreetRoute
-                      ? 'Mengikuti jalan menurut OpenStreetMap. Kondisi jalan setelah gempa tidak diketahui.'
+                      ? t('Mengikuti jalan menurut OpenStreetMap. Kondisi jalan setelah gempa tidak diketahui.')
                       : routeResult
-                      ? 'Garis perkiraan, bukan jalan'
-                      : 'Dari lokasi Anda ke titik tujuan'}
+                      ? t('Garis perkiraan, bukan jalan')
+                      : t('Dari lokasi Anda ke titik tujuan')}
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
                   {isLoadingRoute && (
                     <span className="flex items-center gap-1 text-[11px] text-slate-400">
-                      <RefreshCw className="w-3 h-3 animate-spin" /> Menghitung rute...
+                      <RefreshCw className="w-3 h-3 animate-spin" /> {' '}{t('Menghitung rute...')}
                     </span>
                   )}
-                  <span className="text-xs text-slate-300 font-bold">{instructions.length} Langkah</span>
+                  <span className="text-xs text-slate-300 font-bold">{t('{length} Langkah', { length: instructions.length })}</span>
                 </div>
               </div>
 
@@ -769,17 +770,17 @@ export const PetaView: React.FC<PetaViewProps> = ({
                     onClick={() => setActiveStep((s) => s - 1)}
                     className="px-3 py-1.5 rounded-xl border text-xs font-bold text-slate-300 disabled:opacity-40 cursor-pointer"
                   >
-                    Langkah Sebelumnya
+                    {t('Langkah Sebelumnya')}
                   </button>
                   <span className="text-xs font-bold text-emerald-200">
-                    Langkah {activeStep} dari {instructions.length}
+                    {t('Langkah {activeStep} dari {length}', { activeStep, length: instructions.length })}
                   </span>
                   <button
                     disabled={activeStep >= instructions.length}
                     onClick={() => setActiveStep((s) => s + 1)}
                     className="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold disabled:opacity-40 cursor-pointer"
                   >
-                    Langkah Berikutnya
+                    {t('Langkah Berikutnya')}
                   </button>
                 </div>
               )}
@@ -792,25 +793,25 @@ export const PetaView: React.FC<PetaViewProps> = ({
             <div className="bg-panel rounded-2xl border border-line p-5 shadow-xs space-y-3">
               <div className="flex items-center gap-2 text-white font-extrabold text-sm">
                 <ShieldCheck className="w-4 h-4 text-emerald-300" />
-                <span>Perhatian Selama Perjalanan Evakuasi</span>
+                <span>{t('Perhatian Selama Perjalanan Evakuasi')}</span>
               </div>
 
               <div className="space-y-2 text-xs text-slate-300">
                 <div className="p-3 rounded-xl bg-panel-raised border border-line flex items-start gap-2.5">
                   <Check className="w-4 h-4 text-emerald-300 shrink-0 mt-0.5" />
-                  <span>Waspada tiang listrik roboh, kabel terkelupas, atau retakan tanah akibat gempa.</span>
+                  <span>{t('Waspada tiang listrik roboh, kabel terkelupas, atau retakan tanah akibat gempa.')}</span>
                 </div>
                 <div className="p-3 rounded-xl bg-panel-raised border border-line flex items-start gap-2.5">
                   <Check className="w-4 h-4 text-emerald-300 shrink-0 mt-0.5" />
-                  <span>Jangan menyeberangi jembatan atau gorong-gorong yang terlihat retak atau melengkung.</span>
+                  <span>{t('Jangan menyeberangi jembatan atau gorong-gorong yang terlihat retak atau melengkung.')}</span>
                 </div>
                 <div className="p-3 rounded-xl bg-panel-raised border border-line flex items-start gap-2.5">
                   <Check className="w-4 h-4 text-emerald-300 shrink-0 mt-0.5" />
-                  <span>Prioritaskan membantu anak-anak, lansia, dan penyandang disabilitas di sekitar Anda.</span>
+                  <span>{t('Prioritaskan membantu anak-anak, lansia, dan penyandang disabilitas di sekitar Anda.')}</span>
                 </div>
                 <div className="p-3 rounded-xl bg-panel-raised border border-line flex items-start gap-2.5">
                   <Check className="w-4 h-4 text-emerald-300 shrink-0 mt-0.5" />
-                  <span>Bila terjadi kemacetan total, segera tinggalkan kendaraan dan lanjutkan dengan berlari ke dataran tinggi.</span>
+                  <span>{t('Bila terjadi kemacetan total, segera tinggalkan kendaraan dan lanjutkan dengan berlari ke dataran tinggi.')}</span>
                 </div>
               </div>
             </div>
@@ -818,8 +819,8 @@ export const PetaView: React.FC<PetaViewProps> = ({
             {/* Alternatif Titik Tujuan Disesuaikan */}
             {activeDestination && <div className="bg-panel rounded-2xl border border-line p-5 shadow-xs space-y-3">
               <div className="flex items-center justify-between">
-                <h4 className="font-extrabold text-sm text-white">Ganti Titik Aman Tujuan</h4>
-                <span className="text-[11px] text-slate-400 font-medium">Diurutkan dari terdekat</span>
+                <h4 className="font-extrabold text-sm text-white">{t('Ganti Titik Aman Tujuan')}</h4>
+                <span className="text-[11px] text-slate-400 font-medium">{t('Diurutkan dari terdekat')}</span>
               </div>
               <div className="space-y-2">
                 {allSafePoints.map((sp) => {
@@ -837,7 +838,7 @@ export const PetaView: React.FC<PetaViewProps> = ({
                       <div>
                         <div className="text-xs font-bold">{sp.nama}</div>
                         <div className="text-[10px] text-slate-300">
-                          {pointElevation(sp) ? `${pointElevation(sp)} • ` : ''}{sp.jarakKm} km (&plusmn; {sp.waktuMenit} mnt)
+                          {pointElevation(sp) ? `${pointElevation(sp)} • ` : ''}{t('{jarakKm} km (± {waktuMenit} mnt)', { jarakKm: sp.jarakKm, waktuMenit: sp.waktuMenit })}
                         </div>
                       </div>
                       {isCurrent && (

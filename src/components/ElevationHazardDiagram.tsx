@@ -1,6 +1,7 @@
 import React from 'react';
 import { UserLocation, SafePoint, Earthquake } from '../types';
 import { NO_POINT_ELEVATION, pointElevationShort } from '../utils/elevation';
+import { t } from '../i18n';
 
 interface ElevationHazardDiagramProps {
   userLocation: UserLocation;
@@ -94,7 +95,7 @@ export const ElevationHazardDiagram: React.FC<ElevationHazardDiagramProps> = ({
     <div className="relative rounded-2xl bg-gradient-to-b from-sky-50 via-slate-50 to-slate-100 border border-line overflow-hidden">
       <div className="absolute top-3 right-3 z-10 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-panel/90 border border-line shadow-xs">
         <span className={`w-2 h-2 rounded-full ${style.dot} ${category === 'AWAS' ? 'animate-pulse' : ''}`} />
-        <span className={`text-[10px] font-black tracking-wide ${style.text}`}>{category}</span>
+        <span className={`text-[10px] font-black tracking-wide ${style.text}`}>{t(category)}</span>
       </div>
 
       <svg viewBox="0 0 800 200" className="w-full h-56 px-1 py-1" preserveAspectRatio="none">
@@ -149,7 +150,7 @@ export const ElevationHazardDiagram: React.FC<ElevationHazardDiagramProps> = ({
             />
             <line x1={0} y1={yFor(runupMeters)} x2={hazardEdgeX} y2={yFor(runupMeters)} stroke="#dc2626" strokeWidth="1.5" strokeDasharray="5 4" />
             <text x={6} y={yFor(runupMeters) - 6} fill="#dc2626" fontSize="10" fontWeight="800">
-              Estimasi limpasan ~{runupMeters.toFixed(1)}m ({category})
+              {t('Estimasi limpasan ~{runupMeters}m ({category})', { runupMeters: runupMeters.toFixed(1), category: t(category) })}
             </text>
           </>
         )}
@@ -159,14 +160,14 @@ export const ElevationHazardDiagram: React.FC<ElevationHazardDiagramProps> = ({
 
         <line x1={CHART_LEFT} y1={yFor(40)} x2={CHART_RIGHT} y2={yFor(40)} stroke="#059669" strokeWidth="1.5" strokeDasharray="5 4" />
         <text x={CHART_LEFT + 10} y={yFor(40) - 6} fill="#059669" fontSize="10" fontWeight="800">
-          Ambang aman &ge; 40 mdpl
+          {t('Ambang aman ≥ 40 mdpl')}
         </text>
 
         <g transform={`translate(${userPoint.x.toFixed(1)}, ${userPoint.y.toFixed(1)})`}>
           <circle r="12" fill={isUserSafe ? 'rgba(16,185,129,0.2)' : 'rgba(220,38,38,0.25)'} className="animate-ping" />
           <circle r="5.5" fill={isUserSafe ? '#059669' : '#dc2626'} stroke="#fff" strokeWidth="1.5" />
           <text x="10" y="-10" fontSize="10" fontWeight="800" fill={isUserSafe ? '#059669' : '#dc2626'}>
-            Anda ({userLocation.elevasi}m)
+            {t('Anda ({elevasi}m)', { elevasi: userLocation.elevasi })}
           </text>
         </g>
 
@@ -183,25 +184,25 @@ export const ElevationHazardDiagram: React.FC<ElevationHazardDiagramProps> = ({
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 px-4 pb-3 -mt-1 text-[10px] font-semibold text-slate-300">
         <span className="flex items-center gap-1.5">
-          <span className="w-2.5 h-2.5 rounded-sm bg-red-500/60" /> Zona Bahaya Gelombang
+          <span className="w-2.5 h-2.5 rounded-sm bg-red-500/60" /> {' '}{t('Zona Bahaya Gelombang')}
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="w-2.5 h-0.5 bg-emerald-600" /> Ambang Aman 40 mdpl
+          <span className="w-2.5 h-0.5 bg-emerald-600" /> {' '}{t('Ambang Aman 40 mdpl')}
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="w-2 h-2 rounded-full bg-red-600" /> Posisi Anda
+          <span className="w-2 h-2 rounded-full bg-red-600" /> {' '}{t('Posisi Anda')}
         </span>
         {destination && (
           <span className="flex items-center gap-1.5">
-            <span className="w-2 h-2 rounded-full bg-emerald-600" /> Titik Evakuasi
+            <span className="w-2 h-2 rounded-full bg-emerald-600" /> {' '}{t('Titik Evakuasi')}
           </span>
         )}
         {destinationNotDrawn && (
           <span className="w-full font-medium">
-            {destinationNotDrawn.nama}: {NO_POINT_ELEVATION}, jadi tidak digambar.
+            {t('{nama}: {NO_POINT_ELEVATION}, jadi tidak digambar.', { nama: destinationNotDrawn.nama, NO_POINT_ELEVATION: t(NO_POINT_ELEVATION) })}
           </span>
         )}
-        <span className="w-full font-medium">Bentuk tanah pada gambar adalah skema, bukan profil sebenarnya.</span>
+        <span className="w-full font-medium">{t('Bentuk tanah pada gambar adalah skema, bukan profil sebenarnya.')}</span>
       </div>
     </div>
   );

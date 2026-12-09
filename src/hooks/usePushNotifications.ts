@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../utils/api';
 import { UserLocation } from '../types';
+import { t } from '../i18n';
 
 export type PushState =
   | 'checking'
@@ -89,7 +90,7 @@ export function usePushNotifications(location: UserLocation) {
     try {
       if ((await Notification.requestPermission()) !== 'granted') {
         setState(Notification.permission === 'denied' ? 'blocked' : 'off');
-        setMessage('Izin notifikasi tidak diberikan.');
+        setMessage(t('Izin notifikasi tidak diberikan.'));
         return;
       }
       const registration = await navigator.serviceWorker.ready;
@@ -99,13 +100,13 @@ export function usePushNotifications(location: UserLocation) {
         (await Promise.race([
           registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(config.publicKey) }),
           new Promise<never>((_, reject) =>
-            setTimeout(() => reject(new Error('Browser tidak mendapat jawaban dari layanan push. Coba lagi saat online, atau pakai Chrome, Edge, atau Firefox biasa.')), 20_000)
+            setTimeout(() => reject(new Error(t('Browser tidak mendapat jawaban dari layanan push. Coba lagi saat online, atau pakai Chrome, Edge, atau Firefox biasa.'))), 20_000)
           ),
         ]));
       await api('/push/subscription', 'PUT', { subscription: subscription.toJSON(), location: place });
       setState('on');
     } catch (err) {
-      setMessage(err instanceof Error ? err.message : 'Gagal mengaktifkan notifikasi.');
+      setMessage(err instanceof Error ? err.message : t('Gagal mengaktifkan notifikasi.'));
     } finally {
       setBusy(false);
     }
@@ -122,7 +123,7 @@ export function usePushNotifications(location: UserLocation) {
       }
       setState('off');
     } catch (err) {
-      setMessage(err instanceof Error ? err.message : 'Gagal mematikan notifikasi.');
+      setMessage(err instanceof Error ? err.message : t('Gagal mematikan notifikasi.'));
     } finally {
       setBusy(false);
     }
@@ -133,9 +134,9 @@ export function usePushNotifications(location: UserLocation) {
     setMessage(null);
     try {
       await api('/push/test', 'POST', {});
-      setMessage('Pesan uji dikirim. Bila tidak muncul dalam beberapa detik, periksa pengaturan notifikasi perangkat.');
+      setMessage(t('Pesan uji dikirim. Bila tidak muncul dalam beberapa detik, periksa pengaturan notifikasi perangkat.'));
     } catch (err) {
-      setMessage(err instanceof Error ? err.message : 'Gagal mengirim pesan uji.');
+      setMessage(err instanceof Error ? err.message : t('Gagal mengirim pesan uji.'));
     } finally {
       setBusy(false);
     }

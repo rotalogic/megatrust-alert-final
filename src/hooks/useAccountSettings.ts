@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../utils/api';
 import type { EmergencyContact } from '../types';
 import { DEFAULT_CRITERIA } from '../../shared/quake';
+import { t } from '../i18n';
 
 export interface AccountSettings {
   contacts: EmergencyContact[];
@@ -37,7 +38,7 @@ export function useAccountSettings() {
   /** Rejects with the server's reason, leaving the previous values in place. */
   const save = useCallback(async (patch: Partial<AccountSettings>) => {
     // Saving before the first load would overwrite stored contacts with an empty list.
-    if (!loaded.current) throw new Error('Pengaturan akun belum termuat. Coba muat ulang.');
+    if (!loaded.current) throw new Error(t('Pengaturan akun belum termuat. Coba muat ulang.'));
     const data = await api<{ settings: AccountSettings }>('/settings', 'PUT', patch);
     setSettings(data.settings);
   }, []);

@@ -13,6 +13,7 @@ import { sirenPlayer } from '../utils/audio';
 import { Earthquake, SafePoint } from '../types';
 import { GoogleMapsLink } from './GoogleMapsLink';
 import { tsunamiStatement } from '../../shared/quake';
+import { t } from '../i18n';
 
 interface AlarmSimulationModalProps {
   isOpen: boolean;
@@ -57,16 +58,16 @@ export const AlarmSimulationModal: React.FC<AlarmSimulationModalProps> = ({
   const hasTsunamiRisk = earthquake?.potensiTsunami ?? false;
   const steps = hasTsunamiRisk
     ? [
-        ['Tinggalkan Pantai', 'Segera jauhi garis pantai tanpa menunggu air surut.'],
-        ['Menuju Ketinggian', 'Targetkan elevasi minimal 40 mdpl.'],
-        ['Utamakan Jalan Kaki', 'Hindari kendaraan bermotor yang memicu kemacetan.'],
-        ['Bawa Tas Siaga', 'Bawa dokumen penting, air minum, dan senter.'],
+        [t('Tinggalkan Pantai'), t('Segera jauhi garis pantai tanpa menunggu air surut.')],
+        [t('Menuju Ketinggian'), t('Targetkan elevasi minimal 40 mdpl.')],
+        [t('Utamakan Jalan Kaki'), t('Hindari kendaraan bermotor yang memicu kemacetan.')],
+        [t('Bawa Tas Siaga'), t('Bawa dokumen penting, air minum, dan senter.')],
       ]
     : [
-        ['Lindungi Kepala', 'Merunduk, berlindung di bawah meja kokoh, dan berpegangan.'],
-        ['Keluar Setelah Guncangan', 'Gunakan tangga, jauhi kaca, tiang, dan dinding retak.'],
-        ['Waspadai Pesisir', 'Jika guncangan di pantai terasa kuat atau lama, tetap naik ke tempat tinggi.'],
-        ['Pantau BMKG', 'Ikuti pembaruan resmi dan bersiap untuk gempa susulan.'],
+        [t('Lindungi Kepala'), t('Merunduk, berlindung di bawah meja kokoh, dan berpegangan.')],
+        [t('Keluar Setelah Guncangan'), t('Gunakan tangga, jauhi kaca, tiang, dan dinding retak.')],
+        [t('Waspadai Pesisir'), t('Jika guncangan di pantai terasa kuat atau lama, tetap naik ke tempat tinggi.')],
+        [t('Pantau BMKG'), t('Ikuti pembaruan resmi dan bersiap untuk gempa susulan.')],
       ];
 
   return (
@@ -81,28 +82,28 @@ export const AlarmSimulationModal: React.FC<AlarmSimulationModalProps> = ({
             <div>
               <div className="flex items-center gap-2">
                 <span className="font-extrabold text-base tracking-wide uppercase">
-                  {!earthquake ? 'Alarm manual' : earthquake.isDrill ? 'Simulasi latihan' : 'Peringatan darurat'}
+                  {!earthquake ? t('Alarm manual') : earthquake.isDrill ? t('Simulasi latihan') : t('Peringatan darurat')}
                 </span>
                 <span className="bg-white/20 text-xs px-2 py-0.5 rounded-full font-bold">
-                  {isPlaying ? 'Berulang' : 'Senyap'}
+                  {isPlaying ? t('Berulang') : t('Senyap')}
                 </span>
               </div>
               <div className="flex items-center gap-2 text-xs text-red-100 font-medium">
-                <span>Sistem Peringatan Dini Gempa &amp; Tsunami</span>
+                <span>{t('Sistem Peringatan Dini Gempa & Tsunami')}</span>
                 <span>•</span>
                 <span className="font-bold underline decoration-white/40">
                   {sirenPlayer.getTone() === 'uploaded-siren'
-                    ? 'Nada: Sirine Standar'
+                    ? t('Nada: Sirine Standar')
                     : sirenPlayer.getTone() === 'custom-file'
-                    ? `Nada: ${sirenPlayer.getCustomAudioInfo().fileName || 'Audio Kustom'}`
-                    : 'Nada: Sirine Sistem'}
+                    ? t('Nada: {v}', { v: sirenPlayer.getCustomAudioInfo().fileName || 'Audio Kustom' })
+                    : t('Nada: Sirine Sistem')}
                 </span>
               </div>
             </div>
           </div>
           <button
             id="btn-close-alarm-modal"
-            aria-label="Tutup peringatan"
+            aria-label={t('Tutup peringatan')}
             onClick={() => {
               sirenPlayer.stop();
               onClose();
@@ -130,13 +131,13 @@ export const AlarmSimulationModal: React.FC<AlarmSimulationModalProps> = ({
                     {earthquake.lokasi}
                   </h3>
                   <p className="text-xs text-slate-300 mt-0.5">
-                    {earthquake.waktu} ({earthquake.waktuRelatif}) • Kedalaman {earthquake.kedalaman} • Sumber {earthquake.sumber}
+                    {t('{waktu} ({waktuRelatif}) • Kedalaman {kedalaman} • Sumber {sumber}', { waktu: earthquake.waktu, waktuRelatif: earthquake.waktuRelatif, kedalaman: earthquake.kedalaman, sumber: earthquake.sumber })}
                   </p>
                 </div>
               </div>
             ) : (
               <p className="text-sm font-bold text-white">
-                Belum ada data gempa. Alarm ini Anda nyalakan sendiri.
+                {t('Belum ada data gempa. Alarm ini Anda nyalakan sendiri.')}
               </p>
             )}
           </div>
@@ -144,7 +145,7 @@ export const AlarmSimulationModal: React.FC<AlarmSimulationModalProps> = ({
           {/* Action guidance */}
           <div className="space-y-2.5">
             <div className="text-xs font-bold uppercase tracking-wider text-slate-400">
-              {hasTsunamiRisk ? 'Instruksi Evakuasi Segera:' : 'Langkah Keselamatan:'}
+              {hasTsunamiRisk ? t('Instruksi Evakuasi Segera:') : t('Langkah Keselamatan:')}
             </div>
             <ol className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
               {steps.map(([title, detail], index) => (
@@ -183,7 +184,7 @@ export const AlarmSimulationModal: React.FC<AlarmSimulationModalProps> = ({
               }`}
             >
               {isPlaying ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
-              <span>{isPlaying ? 'Heningkan Suara' : 'Bunyikan Alarm'}</span>
+              <span>{isPlaying ? t('Heningkan Suara') : t('Bunyikan Alarm')}</span>
             </button>
 
             <button
@@ -196,7 +197,7 @@ export const AlarmSimulationModal: React.FC<AlarmSimulationModalProps> = ({
               className="flex-1 flex items-center justify-center gap-2 py-3 px-4 rounded-xl font-bold text-sm bg-red-600 hover:bg-red-700 text-white shadow-lg shadow-red-500/25 transition-all"
             >
               <Compass className="w-4 h-4" />
-              <span>Buka Peta</span>
+              <span>{t('Buka Peta')}</span>
               <ArrowRight className="w-4 h-4" />
             </button>
           </div>
