@@ -27,6 +27,9 @@ export interface Earthquake {
   dirasakan?: string;
   eventUrl?: string;
   isoDate?: string;
+  /** The source's own tsunami statement (BMKG "Potensi"). */
+  keterangan?: string;
+  isDrill?: boolean;
 }
 
 export interface SeismicNetworkStatus {

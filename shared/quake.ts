@@ -71,6 +71,47 @@ export function isSameEvent(a: QuakeMatch, b: QuakeMatch): boolean {
   return Math.abs(a.time - b.time) <= 3 * 60 * 1000 && distanceKm(a.quake.lat, a.quake.lng, b.quake.lat, b.quake.lng) <= 200;
 }
 
+const RECENT_WARNING_MS = 24 * 60 * 60 * 1000;
+
+/** The quake shown by default. Expects newest first; returns null when no source gave data. */
+export function pickHeadline<Q extends { sumber: string; potensiTsunami: boolean; isoDate?: string }>(
+  quakes: Q[],
+  now: number
+): Q | null {
+  const official = quakes.filter((q) => q.sumber === 'BMKG');
+  const warning = official.find((q) => q.potensiTsunami && q.isoDate && now - Date.parse(q.isoDate) <= RECENT_WARNING_MS);
+  return warning ?? official[0] ?? quakes[0] ?? null;
+}
+
+/** Says who made the tsunami call, so an app estimate never reads as an official warning. */
+export function tsunamiStatement(quake: {
+  sumber: string;
+  potensiTsunami: boolean;
+  keterangan?: string;
+  isDrill?: boolean;
+}): { title: string; detail: string } {
+  const climb = 'Jauhi pantai dan naik ke tempat setinggi minimal 40 mdpl.';
+  if (quake.isDrill) {
+    return { title: 'Skenario latihan', detail: `Ini simulasi, bukan peringatan. Berlatihlah: ${climb.toLowerCase()}` };
+  }
+  if (quake.keterangan && /tsunami/i.test(quake.keterangan)) {
+    return {
+      title: quake.potensiTsunami ? 'Berpotensi tsunami' : 'Tidak berpotensi tsunami',
+      detail: `Keterangan ${quake.sumber}: "${quake.keterangan}". ${quake.potensiTsunami ? climb : 'Tetap waspada gempa susulan.'}`,
+    };
+  }
+  if (quake.potensiTsunami) {
+    return {
+      title: 'Mungkin memicu tsunami',
+      detail: `Ini perkiraan aplikasi dari magnitudo dan kedalaman, bukan peringatan resmi. Jika Anda di pesisir: ${climb.toLowerCase()} Cek BMKG.`,
+    };
+  }
+  return {
+    title: 'Belum ada keterangan tsunami',
+    detail: `Data ${quake.sumber} ini tidak memuat keterangan tsunami. Jika guncangan di pantai terasa kuat atau lama, tetap naik ke tempat tinggi.`,
+  };
+}
+
 export function describeQuake({ quake, distanceKm: km }: QuakeMatch): string {
   return `Gempa M ${quake.magnitudo.toFixed(1)}, ${km} km dari Anda (${quake.sumber})`;
 }

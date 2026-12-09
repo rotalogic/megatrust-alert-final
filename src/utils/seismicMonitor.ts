@@ -47,11 +47,18 @@ class SeismicNetworkMonitor {
     return this.autoAlarmEnabled;
   }
 
+  // Only the simulate buttons reach this, so every alert here is marked as a drill.
   public triggerIncomingAlert(alert: Earthquake) {
     this.lastProcessedId = alert.id;
+    const drill: Earthquake = {
+      ...alert,
+      id: `drill-${alert.id}`,
+      lokasi: `SIMULASI: ${alert.lokasi}`,
+      isDrill: true,
+    };
     this.subscribers.forEach((cb) => {
       try {
-        cb(alert);
+        cb(drill);
       } catch (err) {
         console.error('Error dispatching seismic alert:', err);
       }

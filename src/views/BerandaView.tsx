@@ -29,9 +29,13 @@ import { Earthquake, SafePoint, UserLocation, NavTab, SeismicNetworkStatus } fro
 import { safePointsList } from '../data/mockData';
 import { RealLeafletMap } from '../components/RealLeafletMap';
 import { calculateHaversineDistanceKm } from '../utils/realSeismicFeed';
+import { tsunamiStatement } from '../../shared/quake';
 
 interface BerandaViewProps {
-  earthquake: Earthquake;
+  /** Null until a real source answers. */
+  earthquake: Earthquake | null;
+  /** Present while a quake other than the latest one is on screen. */
+  onClearSelection?: () => void;
   userLocation: UserLocation;
   safePoint: SafePoint;
   onSelectTab: (tab: NavTab) => void;
@@ -58,6 +62,7 @@ interface BerandaViewProps {
 
 export const BerandaView: React.FC<BerandaViewProps> = ({
   earthquake,
+  onClearSelection,
   userLocation,
   safePoint,
   safePoints,
@@ -75,20 +80,25 @@ export const BerandaView: React.FC<BerandaViewProps> = ({
   networkStatuses,
   onSyncRealFeeds,
   isSyncingFeeds = false,
-  lastSyncedTime = 'Baru saja',
   onSelectEarthquake,
 }) => {
   const [mapSubPreview, setMapSubPreview] = useState<'peta' | 'elevasi' | 'rute'>('peta');
   const [zoomLevel, setZoomLevel] = useState(1);
   const [showShakemapModal, setShowShakemapModal] = useState(false);
 
-  // Dynamic distance calculation from user location to earthquake epicenter
-  const dynamicDistanceKm = calculateHaversineDistanceKm(
-    userLocation.lat,
-    userLocation.lng,
-    earthquake.lat,
-    earthquake.lng
-  );
+  // No distance is shown from the placeholder position used before GPS answers.
+  const distanceFromUser = (quake: Earthquake) =>
+    userLocation.isPlaceholder
+      ? null
+      : calculateHaversineDistanceKm(userLocation.lat, userLocation.lng, quake.lat, quake.lng);
+
+  const sources = Object.values(networkStatuses ?? {}) as SeismicNetworkStatus[];
+  const connected = sources.filter((s) => s.online).length;
+  const checked = sources.some((s) => s.lastSynced);
+  const sourceLabel = (s?: SeismicNetworkStatus) => (s?.online ? `${s.latencyMs}ms` : s?.lastSynced ? 'terputus' : 'memeriksa');
+
+  const statement = earthquake ? tsunamiStatement(earthquake) : null;
+  const tone = earthquake?.isDrill ? 'bg-amber-700' : earthquake?.potensiTsunami ? 'bg-red-600' : 'bg-slate-800';
 
   return (
     <div className="space-y-6">
@@ -96,7 +106,7 @@ export const BerandaView: React.FC<BerandaViewProps> = ({
       {safetyBanner}
 
       {/* QUICK STATUS STRIP: REAL GPS & SEISMIC NETWORK AUTO-ALARM */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-3.5">
         {/* Real GPS Quick Status */}
         <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
@@ -143,25 +153,22 @@ export const BerandaView: React.FC<BerandaViewProps> = ({
             </div>
             <div>
               <div className="flex items-center gap-1.5 flex-wrap">
-                <span className="font-extrabold text-xs text-slate-900">Jejaring Sumber Seismik Aktif</span>
-                <span className="text-[10px] font-bold px-1.5 py-0.2 rounded-full bg-emerald-100 text-emerald-800">
-                  Real-Time
-                </span>
+                <span className="font-extrabold text-xs text-slate-900">Sumber Data Gempa</span>
               </div>
               <div className="flex items-center gap-2 mt-1 text-[11px] text-slate-500 flex-wrap">
                 <span className="flex items-center gap-1 font-semibold text-blue-700">
                   <span className="w-1.5 h-1.5 rounded-full bg-blue-600"></span>
-                  BMKG {networkStatuses?.BMKG?.online ? `${networkStatuses.BMKG.latencyMs}ms` : 'terputus'}
+                  BMKG {sourceLabel(networkStatuses?.BMKG)}
                 </span>
                 <span className="text-slate-300">•</span>
                 <span className="flex items-center gap-1 font-semibold text-emerald-700">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>
-                  USGS {networkStatuses?.USGS?.online ? `${networkStatuses.USGS.latencyMs}ms` : 'terputus'}
+                  USGS {sourceLabel(networkStatuses?.USGS)}
                 </span>
                 <span className="text-slate-300">•</span>
                 <span className="flex items-center gap-1 font-semibold text-purple-700">
                   <span className="w-1.5 h-1.5 rounded-full bg-purple-600"></span>
-                  EMSC {networkStatuses?.EMSC?.online ? `${networkStatuses.EMSC.latencyMs}ms` : 'terputus'}
+                  EMSC {sourceLabel(networkStatuses?.EMSC)}
                 </span>
               </div>
             </div>
@@ -192,28 +199,68 @@ export const BerandaView: React.FC<BerandaViewProps> = ({
           </div>
         </div>
       </div>
-      {/* 1. HERO EARTHQUAKE ALERT CARD - Exact match to screenshots */}
-      <div className="relative overflow-hidden rounded-2xl bg-white border border-red-200 shadow-sm">
-        {/* Red Warning Header Bar */}
-        <div className="bg-red-600 px-6 py-4 text-white">
+      {/* 1. HERO EARTHQUAKE CARD */}
+      {!earthquake && (
+        <div role="status" className="rounded-2xl bg-white border border-slate-200 shadow-sm p-6 sm:p-7 flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h1 className="text-xl font-black text-slate-900">
+              {isSyncingFeeds || !checked ? 'Mengambil data gempa' : connected > 0 ? 'Sumber tersambung, belum ada gempa' : 'Data gempa tidak bisa diambil'}
+            </h1>
+            <p className="text-sm text-slate-600 mt-1">
+              {isSyncingFeeds || !checked
+                ? 'Menghubungi BMKG, USGS, dan EMSC.'
+                : connected > 0
+                ? 'Belum ada laporan gempa yang diterima dari sumber yang tersambung.'
+                : 'BMKG, USGS, dan EMSC tidak bisa dihubungi. Periksa koneksi internet Anda.'}
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-3">
+            {onSyncRealFeeds && (
+              <button
+                onClick={() => onSyncRealFeeds()}
+                disabled={isSyncingFeeds}
+                className="min-h-11 px-5 rounded-xl bg-slate-900 text-white text-sm font-bold cursor-pointer disabled:opacity-50"
+              >
+                Coba Lagi
+              </button>
+            )}
+            <button onClick={onPlayAlarm} className="min-h-11 px-5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-bold cursor-pointer">
+              {isAlarmPlaying ? 'Hentikan Alarm' : 'Putar Alarm Manual'}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {earthquake && statement && (
+      <div className="relative overflow-hidden rounded-2xl bg-white border border-slate-200 shadow-sm">
+        <div className={`${tone} px-6 py-4 text-white`}>
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-2.5 flex-wrap">
               <span className="p-1.5 rounded-lg bg-white/20">
                 <AlertTriangle className="w-5 h-5 text-white" />
               </span>
               <span className="font-extrabold text-sm sm:text-base tracking-wider uppercase">
-                GEMPA BUMI TERDETEKSI
+                {earthquake.isDrill ? 'Simulasi latihan' : onClearSelection ? 'Gempa dipilih' : 'Gempa terkini'}
               </span>
               <span className="bg-white/20 text-white text-xs px-2.5 py-0.5 rounded-full font-bold">
-                {earthquake.magnitudo >= 7.0 ? 'SIAGA 1' : earthquake.magnitudo >= 6.0 ? 'WASPADA' : 'INFO SEISMIK'}
+                {earthquake.waktuRelatif}
               </span>
             </div>
 
-            <div className="flex items-center gap-2 text-xs text-red-100 font-medium">
-              <span className="inline-block w-2 h-2 rounded-full bg-white status-pulse" />
-              <span>Sumber: {earthquake.sumber} ({earthquake.sumber === 'BMKG' ? 'InaTEWS Resmi' : earthquake.sumber === 'USGS' ? 'USGS Seismology' : 'EMSC'})</span>
+            <div className="flex items-center gap-3 text-xs font-medium flex-wrap">
+              <span>Sumber: {earthquake.sumber}</span>
+              {onClearSelection && (
+                <button onClick={onClearSelection} className="min-h-11 px-3 rounded-xl bg-white text-slate-900 font-bold cursor-pointer">
+                  Kembali ke gempa terbaru
+                </button>
+              )}
             </div>
           </div>
+          {checked && connected === 0 && !earthquake.isDrill && (
+            <p role="status" className="mt-2 text-xs font-bold">
+              Semua sumber terputus. Ini data tersimpan terakhir, bukan kondisi sekarang.
+            </p>
+          )}
         </div>
 
         {/* Card Body */}
@@ -221,15 +268,14 @@ export const BerandaView: React.FC<BerandaViewProps> = ({
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
             {/* Left: Magnitude & Location */}
             <div className="flex items-start sm:items-center gap-5">
-              <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-gradient-to-br from-red-500 to-rose-600 text-white flex flex-col items-center justify-center shadow-lg shadow-red-500/30 shrink-0">
-                <span className="text-[11px] font-bold uppercase tracking-widest text-red-100">Magnitudo</span>
+              <div className={`w-20 h-20 sm:w-24 sm:h-24 rounded-2xl ${tone} text-white flex flex-col items-center justify-center shrink-0`}>
+                <span className="text-[11px] font-bold uppercase tracking-widest">Magnitudo</span>
                 <span className="text-3xl sm:text-4xl font-black tracking-tight">{earthquake.magnitudo}</span>
               </div>
 
               <div>
-                <div className="flex items-center gap-2 text-xs font-extrabold text-red-600 uppercase tracking-wider mb-1 flex-wrap">
-                  <span className="inline-block w-2 h-2 rounded-full bg-red-600"></span>
-                  Kedalaman {earthquake.kedalaman} • {earthquake.waktu} ({earthquake.waktuRelatif})
+                <div className="text-xs font-extrabold text-slate-600 uppercase tracking-wider mb-1">
+                  Kedalaman {earthquake.kedalaman} • {earthquake.waktu}
                 </div>
                 <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight leading-tight">
                   {earthquake.lokasi}
@@ -240,7 +286,11 @@ export const BerandaView: React.FC<BerandaViewProps> = ({
                     <span>Koordinat: {earthquake.koordinat}</span>
                   </span>
                   <span className="text-slate-300">•</span>
-                  <span className="font-bold text-slate-700">Jarak dari Anda: ± {dynamicDistanceKm} km</span>
+                  <span className="font-bold text-slate-700">
+                    {distanceFromUser(earthquake) === null
+                      ? 'Jarak belum bisa dihitung'
+                      : `Jarak dari Anda: ± ${distanceFromUser(earthquake)} km`}
+                  </span>
                   <span className="text-slate-300">•</span>
                   <span className="text-blue-700 font-semibold">{userLocation.nama}</span>
                 </p>
@@ -287,26 +337,22 @@ export const BerandaView: React.FC<BerandaViewProps> = ({
             </div>
           </div>
 
-          {/* Alert Banner Box - Potensi Tsunami / Info Resmi */}
           <div className={`mt-5 p-4 rounded-2xl border flex items-start gap-3 ${
-            earthquake.potensiTsunami 
-              ? 'bg-red-50 border-red-200/80 text-red-950' 
+            earthquake.potensiTsunami
+              ? 'bg-red-50 border-red-200/80 text-red-950'
               : 'bg-slate-50 border-slate-200 text-slate-800'
           }`}>
             <AlertTriangle className={`w-5 h-5 shrink-0 mt-0.5 ${earthquake.potensiTsunami ? 'text-red-600' : 'text-slate-500'}`} />
-            <div className="text-xs sm:text-sm leading-relaxed">
+            <p className="text-xs sm:text-sm leading-relaxed">
               <span className={`font-extrabold ${earthquake.potensiTsunami ? 'text-red-700' : 'text-slate-800'}`}>
-                {earthquake.potensiTsunami ? 'Berpotensi Tsunami: ' : 'Status Tsunami: '}
+                {statement.title}:{' '}
               </span>
-              <span className="font-medium">
-                {earthquake.potensiTsunami
-                  ? `Peringatan resmi dari ${earthquake.sumber}. Gelombang tsunami berpotensi melanda daerah pesisir sekitar episenter. Segera jauhi bibir pantai dan lakukan evakuasi vertikal ke zona aman elevasi &ge; 40 mdpl.`
-                  : `Data resmi terverifikasi dari ${earthquake.sumber} mencatat gempa bumi dangkal/menengah ini tidak memicu potensi tsunami. Tetap waspada terhadap kemungkinan gempa susulan.`}
-              </span>
-            </div>
+              <span className="font-medium">{statement.detail}</span>
+            </p>
           </div>
         </div>
       </div>
+      )}
 
       {/* 2. INTERACTIVE MAP PREVIEW CARD */}
       <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
@@ -422,7 +468,7 @@ export const BerandaView: React.FC<BerandaViewProps> = ({
               selectedSafePoint={safePoint}
               safePoints={safePoints && safePoints.length > 0 ? safePoints : safePointsList}
               onSelectSafePoint={onSelectSafePoint}
-              earthquake={earthquake}
+              earthquake={earthquake ?? undefined}
               showEpicenter={true}
               showRoute={mapSubPreview === 'rute'}
               showSafePoints={true}
@@ -444,12 +490,9 @@ export const BerandaView: React.FC<BerandaViewProps> = ({
                 <h2 className="font-extrabold text-sm sm:text-base text-slate-900">
                   Gempa Terkini dari Jejaring Seismik Aktif (BMKG, USGS, EMSC)
                 </h2>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-100 text-emerald-700">
-                  Live
-                </span>
               </div>
               <p className="text-xs text-slate-500 mt-0.5">
-                Pilih salah satu rekaman sensor asli di bawah untuk ditinjau pada peta dan dihitung rute evakuasinya.
+                Pilih salah satu laporan gempa untuk ditinjau pada peta.
               </p>
             </div>
 
@@ -464,13 +507,8 @@ export const BerandaView: React.FC<BerandaViewProps> = ({
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
             {earthquakes.slice(0, 4).map((eq) => {
-              const isSelected = eq.id === earthquake.id;
-              const distKm = calculateHaversineDistanceKm(
-                userLocation.lat,
-                userLocation.lng,
-                eq.lat,
-                eq.lng
-              );
+              const isSelected = eq.id === earthquake?.id;
+              const distKm = distanceFromUser(eq);
               const badgeClass =
                 eq.sumber === 'BMKG'
                   ? 'bg-blue-100 text-blue-800'
@@ -515,17 +553,15 @@ export const BerandaView: React.FC<BerandaViewProps> = ({
                       </div>
                       <div className="flex items-center gap-1">
                         <MapPin className="w-3 h-3 text-slate-400" />
-                        <span>Jarak: ±{distKm} km</span>
+                        <span>{distKm === null ? 'Jarak belum dihitung' : `Jarak: ±${distKm} km`}</span>
                       </div>
                     </div>
                   </div>
 
                   <div className="mt-3 pt-2 border-t border-slate-200/60 flex items-center justify-between text-[11px]">
-                    {eq.potensiTsunami ? (
-                      <span className="font-black text-red-600 text-[10px]">POTENSI TSUNAMI</span>
-                    ) : (
-                      <span className="text-slate-400 text-[10px]">Tidak Berpotensi</span>
-                    )}
+                    <span className={`text-[10px] ${eq.potensiTsunami ? 'font-black text-red-700' : 'text-slate-600'}`}>
+                      {tsunamiStatement(eq).title}
+                    </span>
 
                     <span className="font-bold text-slate-700 group-hover:underline">
                       {isSelected ? 'Aktif Saat Ini' : 'Pilih'}
@@ -644,38 +680,23 @@ export const BerandaView: React.FC<BerandaViewProps> = ({
           <div>
             <div className="flex items-center justify-between mb-3">
               <span className="text-xs font-bold uppercase tracking-wider text-slate-400">Status Sistem</span>
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-100 text-emerald-700">
-                99.9% Uptime
+              <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-slate-100 text-slate-700">
+                {connected} dari 3 tersambung
               </span>
             </div>
             <div className="space-y-2 text-xs">
-              <div className="flex items-center justify-between">
-                <span className="text-slate-600 font-medium">BMKG InaTEWS</span>
-                <span className="font-bold text-emerald-600 flex items-center gap-1">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                  {networkStatuses?.BMKG?.latencyMs ? `Online (${(networkStatuses.BMKG.latencyMs / 1000).toFixed(1)}s)` : 'Online (0.9s)'}
-                </span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-slate-600 font-medium">USGS Seismic</span>
-                <span className="font-bold text-emerald-600 flex items-center gap-1">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                  {networkStatuses?.USGS?.latencyMs ? `Online (${(networkStatuses.USGS.latencyMs / 1000).toFixed(1)}s)` : 'Online (1.2s)'}
-                </span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-slate-600 font-medium">EMSC Europe</span>
-                <span className="font-bold text-emerald-600 flex items-center gap-1">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                  {networkStatuses?.EMSC?.latencyMs ? `Online (${(networkStatuses.EMSC.latencyMs / 1000).toFixed(1)}s)` : 'Online (1.4s)'}
-                </span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-slate-600 font-medium">Open-Meteo</span>
-                <span className="font-bold text-emerald-600 flex items-center gap-1">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Online (0.8s)
-                </span>
-              </div>
+              {(['BMKG', 'USGS', 'EMSC'] as const).map((source) => {
+                const status = networkStatuses?.[source];
+                return (
+                  <div key={source} className="flex items-center justify-between">
+                    <span className="text-slate-600 font-medium">{source}</span>
+                    <span className={`font-bold flex items-center gap-1 ${status?.online ? 'text-emerald-700' : 'text-slate-600'}`}>
+                      <span className={`w-1.5 h-1.5 rounded-full ${status?.online ? 'bg-emerald-500' : 'bg-slate-400'}`}></span>
+                      {sourceLabel(status)}
+                    </span>
+                  </div>
+                );
+              })}
             </div>
           </div>
 

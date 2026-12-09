@@ -11,11 +11,13 @@ import {
 } from 'lucide-react';
 import { sirenPlayer } from '../utils/audio';
 import { Earthquake } from '../types';
+import { tsunamiStatement } from '../../shared/quake';
 
 interface AlarmSimulationModalProps {
   isOpen: boolean;
   onClose: () => void;
-  earthquake: Earthquake;
+  /** Null when the alarm is raised by hand before any quake data arrived. */
+  earthquake: Earthquake | null;
   onNavigateToMap: () => void;
 }
 
@@ -68,7 +70,7 @@ export const AlarmSimulationModal: React.FC<AlarmSimulationModalProps> = ({
 
   if (!isOpen) return null;
 
-  const hasTsunamiRisk = earthquake.potensiTsunami;
+  const hasTsunamiRisk = earthquake?.potensiTsunami ?? false;
   const steps = hasTsunamiRisk
     ? [
         ['Tinggalkan Pantai', 'Segera jauhi garis pantai tanpa menunggu air surut.'],
@@ -94,7 +96,9 @@ export const AlarmSimulationModal: React.FC<AlarmSimulationModalProps> = ({
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <span className="font-extrabold text-base tracking-wide uppercase">PERINGATAN DARURAT</span>
+                <span className="font-extrabold text-base tracking-wide uppercase">
+                  {!earthquake ? 'Alarm manual' : earthquake.isDrill ? 'Simulasi latihan' : 'Peringatan darurat'}
+                </span>
                 <span className="bg-white/20 text-xs px-2 py-0.5 rounded-full font-bold">
                   {secondsLeft}s
                 </span>
@@ -129,22 +133,28 @@ export const AlarmSimulationModal: React.FC<AlarmSimulationModalProps> = ({
         <div className="p-6 space-y-5">
           {/* Big Alert Banner */}
           <div className="p-4 rounded-2xl bg-red-50 border border-red-200 flex items-center justify-between">
-            <div className="flex items-center gap-3.5">
-              <div className="w-14 h-14 rounded-2xl bg-red-600 text-white font-black text-lg whitespace-nowrap flex items-center justify-center shadow-md shadow-red-500/30 shrink-0">
-                M {earthquake.magnitudo}
+            {earthquake ? (
+              <div className="flex items-center gap-3.5">
+                <div className="w-14 h-14 rounded-2xl bg-red-600 text-white font-black text-lg whitespace-nowrap flex items-center justify-center shadow-md shadow-red-500/30 shrink-0">
+                  M {earthquake.magnitudo}
+                </div>
+                <div>
+                  <span className="text-[11px] font-extrabold text-red-700 uppercase tracking-wider">
+                    {tsunamiStatement(earthquake).title}
+                  </span>
+                  <h3 className="font-extrabold text-slate-900 text-base leading-snug">
+                    {earthquake.lokasi}
+                  </h3>
+                  <p className="text-xs text-slate-600 mt-0.5">
+                    {earthquake.waktu} ({earthquake.waktuRelatif}) • Kedalaman {earthquake.kedalaman} • Sumber {earthquake.sumber}
+                  </p>
+                </div>
               </div>
-              <div>
-                <span className="text-[11px] font-extrabold text-red-600 uppercase tracking-wider">
-                  {hasTsunamiRisk ? 'POTENSI TSUNAMI' : 'TIDAK ADA PERINGATAN TSUNAMI'}
-                </span>
-                <h3 className="font-extrabold text-slate-900 text-base leading-snug">
-                  {earthquake.lokasi}
-                </h3>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  Kedalaman {earthquake.kedalaman} • Sumber {earthquake.sumber}
-                </p>
-              </div>
-            </div>
+            ) : (
+              <p className="text-sm font-bold text-slate-900">
+                Belum ada data gempa. Alarm ini Anda nyalakan sendiri.
+              </p>
+            )}
           </div>
 
           {/* Action guidance */}

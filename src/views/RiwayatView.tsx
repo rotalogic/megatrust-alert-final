@@ -17,7 +17,7 @@ import {
   Image as ImageIcon
 } from 'lucide-react';
 import { Earthquake, UserLocation } from '../types';
-import { earthquakeHistory as fallbackEarthquakes } from '../data/mockData';
+import { tsunamiStatement } from '../../shared/quake';
 import { EarthquakeLeafletMiniMap } from '../components/EarthquakeLeafletMiniMap';
 import { calculateHaversineDistanceKm } from '../utils/realSeismicFeed';
 
@@ -33,13 +33,14 @@ interface RiwayatViewProps {
 export const RiwayatView: React.FC<RiwayatViewProps> = ({
   userLocation,
   onSelectEarthquakeForAlarm,
-  earthquakes = fallbackEarthquakes,
+  earthquakes = [],
   onSyncRealFeeds,
   isSyncing = false,
-  lastSyncedTime = 'Baru saja',
+  lastSyncedTime = '',
 }) => {
   const [activeFilter, setActiveFilter] = useState<'semua' | 'bmkg' | 'usgs' | 'emsc' | 'm60' | 'm70' | 'tsunami'>('semua');
-  const [selectedEq, setSelectedEq] = useState<Earthquake>(earthquakes[0] || fallbackEarthquakes[0]);
+  const [chosenEq, setSelectedEq] = useState<Earthquake | null>(null);
+  const selectedEq: Earthquake | undefined = chosenEq ?? earthquakes[0];
   const [currentPage, setCurrentPage] = useState(1);
   const [showShakemapModal, setShowShakemapModal] = useState(false);
   const itemsPerPage = 7;
@@ -58,13 +59,11 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
   const totalPages = Math.max(1, Math.ceil(filtered.length / itemsPerPage));
   const paginatedList = filtered.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
 
-  // Dynamic distance to selected earthquake
-  const dynamicDistanceKm = calculateHaversineDistanceKm(
-    userLocation.lat,
-    userLocation.lng,
-    selectedEq.lat,
-    selectedEq.lng
-  );
+  const dynamicDistanceKm =
+    selectedEq && !userLocation.isPlaceholder
+      ? calculateHaversineDistanceKm(userLocation.lat, userLocation.lng, selectedEq.lat, selectedEq.lng)
+      : null;
+  const distanceText = dynamicDistanceKm === null ? 'belum dihitung' : `± ${dynamicDistanceKm} km`;
 
   const handleExport = () => {
     const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(earthquakes, null, 2));
@@ -77,17 +76,37 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
   };
 
   const handleShare = (eq: Earthquake) => {
+    const { title, detail } = tsunamiStatement(eq);
+    const text = `Gempa M ${eq.magnitudo}, ${eq.lokasi} (${eq.waktu}), kedalaman ${eq.kedalaman}, sumber ${eq.sumber}. ${title}. ${detail}`;
     if (navigator.share) {
-      navigator.share({
-        title: `Peringatan Gempa M ${eq.magnitudo} - ${eq.sumber}`,
-        text: `Gempa M ${eq.magnitudo} di ${eq.lokasi} (${eq.waktu}). Kedalaman: ${eq.kedalaman}. Potensi Tsunami: ${eq.potensiTsunami ? 'BERPOTENSI' : 'TIDAK'}. Jarak dari lokasi: ±${dynamicDistanceKm} km. Sumber: ${eq.sumber}.`,
-        url: window.location.href,
-      }).catch(() => {});
+      navigator.share({ title: `Gempa M ${eq.magnitudo} - ${eq.sumber}`, text, url: window.location.href }).catch(() => {});
     } else {
-      navigator.clipboard.writeText(`Gempa M ${eq.magnitudo} di ${eq.lokasi} (${eq.waktu}). Sumber: ${eq.sumber}. Potensi Tsunami: ${eq.potensiTsunami ? 'YA' : 'TIDAK'}.`);
-      alert('Informasi gempa disalin ke clipboard!');
+      navigator.clipboard.writeText(text);
+      alert('Info gempa disalin ke clipboard.');
     }
   };
+
+  if (!selectedEq) {
+    return (
+      <div role="status" className="bg-white rounded-2xl border border-slate-200 p-6 space-y-3">
+        <h2 className="text-xl font-black text-slate-900">Belum ada riwayat gempa</h2>
+        <p className="text-sm text-slate-600">
+          {isSyncing
+            ? 'Mengambil data dari BMKG, USGS, dan EMSC.'
+            : 'Belum ada laporan yang diterima. Periksa koneksi internet lalu coba lagi.'}
+        </p>
+        {onSyncRealFeeds && (
+          <button
+            onClick={() => onSyncRealFeeds()}
+            disabled={isSyncing}
+            className="min-h-11 px-5 rounded-xl bg-slate-900 text-white text-sm font-bold cursor-pointer disabled:opacity-50"
+          >
+            Coba Lagi
+          </button>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -99,12 +118,9 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
               <History className="w-4 h-4" />
             </span>
             <h2 className="text-xl font-black text-slate-900 tracking-tight">Riwayat Jejaring Seismik Aktif</h2>
-            <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-100 text-emerald-700">
-              Data Asli Terverifikasi
-            </span>
           </div>
           <p className="text-xs text-slate-500 font-medium">
-            Feed gempa real-time langsung dari sensor BMKG InaTEWS, USGS Seismology, dan EMSC Eropa.
+            Laporan gempa dari BMKG, USGS, dan EMSC.
             {lastSyncedTime && <span className="ml-1 text-slate-400">• Sinkronisasi: {lastSyncedTime}</span>}
           </p>
         </div>
@@ -280,7 +296,7 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
                             </span>
                           ) : (
                             <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-500 font-semibold text-[10px]">
-                              Tidak
+                              Tanpa peringatan
                             </span>
                           )}
                         </td>
@@ -355,7 +371,7 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
             <div className="grid grid-cols-3 gap-2.5">
               <div className="p-3 rounded-2xl bg-slate-50 border border-slate-100 text-center">
                 <span className="text-[10px] font-bold text-slate-400 uppercase block">Jarak</span>
-                <span className="font-black text-slate-800 text-sm mt-0.5 block">± {dynamicDistanceKm} km</span>
+                <span className="font-black text-slate-800 text-sm mt-0.5 block">{distanceText}</span>
               </div>
               <div className="p-3 rounded-2xl bg-slate-50 border border-slate-100 text-center">
                 <span className="text-[10px] font-bold text-slate-400 uppercase block">Kedalaman</span>
@@ -417,7 +433,7 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
             <div className="p-4 rounded-2xl bg-red-50 border border-red-200 space-y-2">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-black text-red-700 uppercase tracking-wider">
-                  Status Resmi Jejaring Seismik ({selectedEq.sumber})
+                  {tsunamiStatement(selectedEq).title}
                 </span>
                 {selectedEq.eventUrl ? (
                   <a
@@ -442,9 +458,7 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
                 )}
               </div>
               <p className="text-xs text-slate-700 leading-relaxed font-medium">
-                {selectedEq.potensiTsunami
-                  ? `Peringatan Dini Tsunami teraktivasi untuk gempa M ${selectedEq.magnitudo} kedalaman ${selectedEq.kedalaman}. Gelombang tsunami berpotensi tiba pada wilayah pesisir terdekat. Segera lakukan evakuasi ke tempat tinggi > 40 mdpl.`
-                  : `Gempa bumi tektonik M ${selectedEq.magnitudo} kedalaman ${selectedEq.kedalaman} di ${selectedEq.lokasi}. Menurut data seismik terverifikasi ${selectedEq.sumber}, gempa ini tidak berpotensi tsunami.`}
+                {tsunamiStatement(selectedEq).detail}
               </p>
             </div>
 
@@ -456,7 +470,7 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
               <div className="space-y-1.5 text-xs text-slate-600">
                 <div className="flex items-center gap-2">
                   <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                  <span>Jarak episenter ke posisi Anda: ±{dynamicDistanceKm} km.</span>
+                  <span>Jarak episenter ke posisi Anda: {distanceText}.</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />

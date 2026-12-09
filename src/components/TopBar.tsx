@@ -24,6 +24,8 @@ interface TopBarProps {
   user: { name: string; email: string };
   onLogout: () => void;
   isTimerRunning: boolean;
+  /** Auto alarm is on and at least one source is reachable. */
+  isMonitoring: boolean;
 }
 
 export const TopBar: React.FC<TopBarProps> = ({
@@ -37,6 +39,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   user,
   onLogout,
   isTimerRunning,
+  isMonitoring,
 }) => {
   const [timeString, setTimeString] = useState('');
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
@@ -74,7 +77,7 @@ export const TopBar: React.FC<TopBarProps> = ({
     <header className="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200/80 px-4 lg:px-6 py-3 transition-colors">
       <div className="flex items-center justify-between gap-3">
         {/* Left Side: Mobile toggle + Location Pill */}
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 sm:gap-3 min-w-0">
           <button
             id="btn-mobile-menu"
             onClick={onToggleMobileMenu}
@@ -88,7 +91,7 @@ export const TopBar: React.FC<TopBarProps> = ({
           <button
             id="btn-location-selector"
             onClick={onChangeLocation}
-            className={`flex items-center gap-2 px-3 py-1.5 rounded-full border transition-colors text-xs font-semibold ${
+            className={`flex items-center gap-2 min-w-0 px-3 py-1.5 rounded-full border transition-colors text-xs font-semibold ${
               userLocation.isRealGps 
                 ? 'bg-blue-50/90 hover:bg-blue-100 border-blue-200 text-blue-900'
                 : 'bg-slate-100/90 hover:bg-slate-200/80 border-slate-200 text-slate-700'
@@ -102,7 +105,7 @@ export const TopBar: React.FC<TopBarProps> = ({
             <span className="font-bold text-slate-800 truncate max-w-[150px] sm:max-w-[240px]">
               {userLocation.nama}
             </span>
-            <span className={`text-[10px] font-bold px-1.5 py-0.2 rounded-full ${
+            <span className={`hidden sm:inline shrink-0 whitespace-nowrap text-[10px] font-bold px-1.5 py-0.2 rounded-full ${
               userLocation.elevasi < 40 ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-700'
             }`}>
               {userLocation.elevasi} mdpl
@@ -117,18 +120,18 @@ export const TopBar: React.FC<TopBarProps> = ({
         </div>
 
         {/* Center: Mode Siaga & Auto-Alarm Banner */}
-        <div className="hidden xl:flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-red-50 border border-red-200 text-red-700 text-xs font-medium">
-          <span className="relative flex h-2.5 w-2.5">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
-            <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-red-600"></span>
-          </span>
-          <span className="font-extrabold tracking-wide">Alarm Otomatis Aktif</span>
-          <span className="text-red-300">|</span>
-          <span className="text-slate-600">Siaga jejaring BMKG, USGS, EMSC</span>
-        </div>
+        {isMonitoring && (
+          <div className="hidden xl:flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-red-50 border border-red-200 text-red-700 text-xs font-medium">
+            <span className="relative flex h-2.5 w-2.5">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
+              <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-red-600"></span>
+            </span>
+            <span className="font-extrabold tracking-wide">Alarm Otomatis Aktif</span>
+          </div>
+        )}
 
         {/* Right Side: Quick Siren + Time + Bell + Avatar */}
-        <div className="flex items-center gap-2.5 sm:gap-3">
+        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
           {/* Quick Siren button */}
           <button
             id="btn-quick-alarm"

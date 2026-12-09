@@ -1,12 +1,12 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { NavTab, UserLocation, Earthquake, SafePoint } from './types';
-import { initialUserLocation, activeEarthquakeAlert, safePointsList, earthquakeHistory } from './data/mockData';
+import { initialUserLocation, safePointsList } from './data/mockData';
 import { sirenPlayer } from './utils/audio';
 import { seismicNetworkMonitor } from './utils/seismicMonitor';
-import { getCachedSeismicFeed } from './utils/realSeismicFeed';
+import { getCachedSeismicFeed, relativeToNow, LiveSeismicFeedResult } from './utils/realSeismicFeed';
 import { useAccountSettings } from './hooks/useAccountSettings';
 import { useSosTimer } from './hooks/useSosTimer';
-import { findTriggerQuakes, isSameEvent, QuakeMatch } from '../shared/quake';
+import { findTriggerQuakes, isSameEvent, pickHeadline, tsunamiStatement, QuakeMatch } from '../shared/quake';
 import { getRealDeviceLocation } from './utils/geolocation';
 import { getSafePointsForLocation } from './utils/routeService';
 import { useSession, signOut } from './utils/authClient';
@@ -38,6 +38,9 @@ const notSynced = (source: SeismicNetworkStatus['source']): SeismicNetworkStatus
   eventCount: 0,
 });
 
+const withCurrentAge = (quake: Earthquake): Earthquake =>
+  quake.isoDate ? { ...quake, waktuRelatif: relativeToNow(quake.isoDate) } : quake;
+
 type SessionUser = { id: string; name: string; email: string };
 
 function AuthenticatedApp({ user, onLogout }: { user: SessionUser; onLogout: () => void }) {
@@ -52,8 +55,9 @@ function AuthenticatedApp({ user, onLogout }: { user: SessionUser; onLogout: () 
 
   // App core data state
   const [userLocation, setUserLocation] = useState<UserLocation>(initialUserLocation);
-  const [activeEarthquake, setActiveEarthquake] = useState<Earthquake>(activeEarthquakeAlert);
-  
+  // Set by the user or an alarm; otherwise the latest report from the feed is shown.
+  const [pickedEarthquake, setPickedEarthquake] = useState<Earthquake | null>(null);
+
   // Dynamically calculate safe points tailored to the user's map location
   const currentSafePoints = useMemo(() => {
     return getSafePointsForLocation(userLocation);
@@ -74,31 +78,38 @@ function AuthenticatedApp({ user, onLogout }: { user: SessionUser; onLogout: () 
   }, [currentSafePoints]);
 
   // Real-Time Active Seismic Network Feeds (BMKG, USGS, EMSC)
-  const cachedFeed = getCachedSeismicFeed();
-  const [earthquakes, setEarthquakes] = useState<Earthquake[]>(cachedFeed?.earthquakes || earthquakeHistory);
-  const [networkStatuses, setNetworkStatuses] = useState<Record<'BMKG' | 'USGS' | 'EMSC', SeismicNetworkStatus>>(
-    cachedFeed?.statuses || {
-      BMKG: notSynced('BMKG'),
-      USGS: notSynced('USGS'),
-      EMSC: notSynced('EMSC'),
-    }
-  );
+  const [feedQuakes, setFeedQuakes] = useState<Earthquake[]>(() => getCachedSeismicFeed()?.earthquakes ?? []);
+  // Cached statuses are not reused: a source is only "online" once this session reaches it.
+  const [networkStatuses, setNetworkStatuses] = useState<Record<'BMKG' | 'USGS' | 'EMSC', SeismicNetworkStatus>>({
+    BMKG: notSynced('BMKG'),
+    USGS: notSynced('USGS'),
+    EMSC: notSynced('EMSC'),
+  });
   const [isSyncingFeeds, setIsSyncingFeeds] = useState(false);
-  const [lastSyncedTime, setLastSyncedTime] = useState<string>('Baru saja');
+  const [lastSyncedTime, setLastSyncedTime] = useState('');
+
+  const [minute, setMinute] = useState(0);
+  useEffect(() => {
+    const tick = setInterval(() => setMinute((m) => m + 1), 60_000);
+    return () => clearInterval(tick);
+  }, []);
+  const earthquakes = useMemo(() => feedQuakes.map(withCurrentAge), [feedQuakes, minute]);
+  const activeEarthquake = useMemo(
+    () => (pickedEarthquake ? withCurrentAge(pickedEarthquake) : pickHeadline(earthquakes, Date.now())),
+    [pickedEarthquake, earthquakes]
+  );
+
+  const applyFeed = (feed: LiveSeismicFeedResult) => {
+    if (feed.earthquakes.length > 0) setFeedQuakes(feed.earthquakes);
+    setNetworkStatuses(feed.statuses);
+    if (Object.values(feed.statuses).some((s) => s.online)) setLastSyncedTime(feed.lastSyncedTimestamp);
+  };
 
   // Manual & automatic sync handler for real seismic feeds
   const handleSyncRealFeeds = async (sources?: { bmkg: boolean; usgs: boolean; emsc: boolean }) => {
     setIsSyncingFeeds(true);
     try {
-      const feed = await seismicNetworkMonitor.syncWithRealFeeds(sources, userLocation);
-      if (feed.earthquakes && feed.earthquakes.length > 0) {
-        setEarthquakes(feed.earthquakes);
-      }
-      if (feed.statuses) {
-        setNetworkStatuses(feed.statuses);
-      }
-      const now = new Date();
-      setLastSyncedTime(`${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}:${now.getSeconds().toString().padStart(2, '0')} WIB`);
+      applyFeed(await seismicNetworkMonitor.syncWithRealFeeds(sources, userLocation));
     } catch (err) {
       console.warn('Real seismic sync warning:', err);
     } finally {
@@ -124,16 +135,7 @@ function AuthenticatedApp({ user, onLogout }: { user: SessionUser; onLogout: () 
     seismicNetworkMonitor.startLivePolling(userLocation);
 
     // Subscribe to feed updates
-    const unsubscribeFeed = seismicNetworkMonitor.subscribeFeed((feed) => {
-      if (feed.earthquakes && feed.earthquakes.length > 0) {
-        setEarthquakes(feed.earthquakes);
-      }
-      if (feed.statuses) {
-        setNetworkStatuses(feed.statuses);
-      }
-      const now = new Date();
-      setLastSyncedTime(`${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}:${now.getSeconds().toString().padStart(2, '0')} WIB`);
-    });
+    const unsubscribeFeed = seismicNetworkMonitor.subscribeFeed(applyFeed);
 
     return () => {
       unsubscribeFeed();
@@ -152,7 +154,7 @@ function AuthenticatedApp({ user, onLogout }: { user: SessionUser; onLogout: () 
     );
     if (!match) return;
     alarmed.current.push(match);
-    setActiveEarthquake(match.quake);
+    setPickedEarthquake(match.quake);
     setIsAudioPlaying(true);
     setIsAlarmModalOpen(true);
     sirenPlayer.start();
@@ -162,7 +164,7 @@ function AuthenticatedApp({ user, onLogout }: { user: SessionUser; onLogout: () 
   // The simulate buttons are drills, so the countdown they start is labelled as a rehearsal.
   useEffect(() => {
     const unsubscribe = seismicNetworkMonitor.subscribe((alert) => {
-      setActiveEarthquake(alert);
+      setPickedEarthquake(alert);
       if (!autoAlarmEnabled) return;
       setIsAudioPlaying(true);
       setIsAlarmModalOpen(true);
@@ -273,17 +275,15 @@ function AuthenticatedApp({ user, onLogout }: { user: SessionUser; onLogout: () 
   };
 
   const handleShareAlert = () => {
+    if (!activeEarthquake) return;
+    const { magnitudo, lokasi, waktu, sumber } = activeEarthquake;
+    const { title, detail } = tsunamiStatement(activeEarthquake);
+    const text = `Gempa M ${magnitudo}, ${lokasi} (${waktu}, sumber ${sumber}). ${title}. ${detail}`;
     if (navigator.share) {
-      navigator.share({
-        title: `Peringatan Tsunami M ${activeEarthquake.magnitudo} - MegaTrust Alert`,
-        text: `PERINGATAN DINI TSUNAMI! Gempa M ${activeEarthquake.magnitudo} di ${activeEarthquake.lokasi}. Segera jauhi pantai dan menuju tempat > 40 mdpl.`,
-        url: window.location.href,
-      }).catch(() => {});
+      navigator.share({ title: `Gempa M ${magnitudo} - MegaTrust Alert`, text, url: window.location.href }).catch(() => {});
     } else {
-      navigator.clipboard.writeText(
-        `PERINGATAN DINI TSUNAMI! Gempa M ${activeEarthquake.magnitudo} di ${activeEarthquake.lokasi}. Segera evakuasi ke tempat tinggi.`
-      );
-      alert('Teks peringatan darurat telah disalin ke clipboard!');
+      navigator.clipboard.writeText(text);
+      alert('Info gempa disalin ke clipboard.');
     }
   };
 
@@ -311,6 +311,7 @@ function AuthenticatedApp({ user, onLogout }: { user: SessionUser; onLogout: () 
           user={user}
           onLogout={onLogout}
           isTimerRunning={sos.status === 'counting'}
+          isMonitoring={autoAlarmEnabled && Object.values(networkStatuses).some((s: SeismicNetworkStatus) => s.online)}
         />
 
         {/* View Content Body */}
@@ -334,6 +335,7 @@ function AuthenticatedApp({ user, onLogout }: { user: SessionUser; onLogout: () 
           {currentTab === 'beranda' && (
             <BerandaView
               earthquake={activeEarthquake}
+              onClearSelection={pickedEarthquake ? () => setPickedEarthquake(null) : undefined}
               userLocation={userLocation}
               safePoint={activeSafePoint}
               safePoints={currentSafePoints}
@@ -374,7 +376,7 @@ function AuthenticatedApp({ user, onLogout }: { user: SessionUser; onLogout: () 
               isSyncingFeeds={isSyncingFeeds}
               lastSyncedTime={lastSyncedTime}
               onSelectEarthquake={(eq) => {
-                setActiveEarthquake(eq);
+                setPickedEarthquake(eq);
                 setCurrentTab('peta');
               }}
             />
@@ -402,7 +404,7 @@ function AuthenticatedApp({ user, onLogout }: { user: SessionUser; onLogout: () 
               isSyncing={isSyncingFeeds}
               lastSyncedTime={lastSyncedTime}
               onSelectEarthquakeForAlarm={(eq) => {
-                setActiveEarthquake(eq);
+                setPickedEarthquake(eq);
                 setIsAlarmModalOpen(true);
                 setIsAudioPlaying(true);
               }}
@@ -475,7 +477,7 @@ function AuthenticatedApp({ user, onLogout }: { user: SessionUser; onLogout: () 
         onClose={() => setIsNotificationModalOpen(false)}
         earthquakes={earthquakes}
         onSelectEarthquake={(eq) => {
-          setActiveEarthquake(eq);
+          setPickedEarthquake(eq);
           setCurrentTab('riwayat');
         }}
       />

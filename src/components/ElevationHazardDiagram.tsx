@@ -4,10 +4,10 @@ import { UserLocation, SafePoint, Earthquake } from '../types';
 interface ElevationHazardDiagramProps {
   userLocation: UserLocation;
   destination: SafePoint;
-  earthquake: Earthquake;
+  earthquake: Earthquake | null;
 }
 
-type TsunamiCategory = 'AWAS' | 'SIAGA' | 'WASPADA' | 'TIDAK BERPOTENSI';
+type TsunamiCategory = 'AWAS' | 'SIAGA' | 'WASPADA' | 'TANPA PERINGATAN' | 'BELUM ADA DATA GEMPA';
 
 /**
  * Estimasi tinggi limpasan gelombang (indikatif, bukan angka resmi BMKG).
@@ -15,13 +15,14 @@ type TsunamiCategory = 'AWAS' | 'SIAGA' | 'WASPADA' | 'TIDAK BERPOTENSI';
  * SIAGA (0.5-3m), WASPADA (<= 0.5m). Magnitudo dipakai sebagai proksi
  * keparahan di atas ambang minimum M 7.0 yang memicu status AWAS.
  */
-function estimateRunupMeters(earthquake: Earthquake): number {
-  if (!earthquake.potensiTsunami) return 0;
+function estimateRunupMeters(earthquake: Earthquake | null): number {
+  if (!earthquake?.potensiTsunami) return 0;
   return Math.min(3 + Math.max(earthquake.magnitudo - 7, 0) * 6, 25);
 }
 
-function classifyTsunami(earthquake: Earthquake, runupMeters: number): TsunamiCategory {
-  if (!earthquake.potensiTsunami) return 'TIDAK BERPOTENSI';
+function classifyTsunami(earthquake: Earthquake | null, runupMeters: number): TsunamiCategory {
+  if (!earthquake) return 'BELUM ADA DATA GEMPA';
+  if (!earthquake.potensiTsunami) return 'TANPA PERINGATAN';
   if (runupMeters > 3) return 'AWAS';
   if (runupMeters >= 0.5) return 'SIAGA';
   return 'WASPADA';
@@ -31,7 +32,8 @@ const CATEGORY_STYLE: Record<TsunamiCategory, { text: string; dot: string }> = {
   AWAS: { text: 'text-red-700', dot: 'bg-red-600' },
   SIAGA: { text: 'text-amber-700', dot: 'bg-amber-500' },
   WASPADA: { text: 'text-amber-600', dot: 'bg-amber-400' },
-  'TIDAK BERPOTENSI': { text: 'text-emerald-700', dot: 'bg-emerald-600' },
+  'TANPA PERINGATAN': { text: 'text-slate-700', dot: 'bg-slate-500' },
+  'BELUM ADA DATA GEMPA': { text: 'text-slate-700', dot: 'bg-slate-400' },
 };
 
 function easeInOutQuad(t: number): number {

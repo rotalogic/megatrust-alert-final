@@ -25,7 +25,7 @@ import { getSafePointsForLocation, fetchEvacuationRoute, RouteResult } from '../
 interface PetaViewProps {
   initialSubTab?: MapSubTab;
   userLocation: UserLocation;
-  earthquake: Earthquake;
+  earthquake: Earthquake | null;
   safePoints?: SafePoint[];
   selectedSafePoint?: SafePoint;
   onSelectSafePoint?: (point: SafePoint) => void;
@@ -238,7 +238,7 @@ export const PetaView: React.FC<PetaViewProps> = ({
                 onUpdateUserLocation={onUpdateUserLocation}
                 onMapClickLocation={handleMapClick}
                 routeCoordinates={routeResult?.coordinates}
-                earthquake={earthquake}
+                earthquake={earthquake ?? undefined}
                 showEpicenter={true}
                 showRoute={true}
                 showSafePoints={true}
@@ -727,7 +727,7 @@ export const PetaView: React.FC<PetaViewProps> = ({
                   onUpdateUserLocation={onUpdateUserLocation}
                   onMapClickLocation={handleMapClick}
                   routeCoordinates={routeResult?.coordinates}
-                  earthquake={earthquake}
+                  earthquake={earthquake ?? undefined}
                   showEpicenter={false}
                   showRoute={true}
                   showSafePoints={true}

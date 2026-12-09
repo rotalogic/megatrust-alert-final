@@ -24,6 +24,17 @@ export function getIndonesianRelativeTime(date: Date): string {
   return `${Math.floor(diffSec / 86400)} hari yang lalu`;
 }
 
+// Recomputed on screen too: a cached "2 menit yang lalu" would otherwise stay forever.
+export function relativeToNow(isoDate: string | undefined): string {
+  return isoDate ? getIndonesianRelativeTime(new Date(isoDate)) : 'waktu tidak diketahui';
+}
+
+function bmkgTsunami(statement: string | undefined, magnitude: number, depthKm: number): boolean {
+  const said = statement?.toLowerCase() ?? '';
+  if (said.includes('tsunami')) return !said.includes('tidak berpotensi');
+  return magnitude >= 7.0 && depthKm <= 30;
+}
+
 // Format time string to WIB
 export function formatToWib(date: Date): string {
   const options: Intl.DateTimeFormatOptions = {
@@ -55,36 +66,37 @@ export async function fetchBmkgRealData(userLoc?: UserLocation): Promise<{
 
     latencyMs = Math.round(performance.now() - startTime);
 
+    // allSettled never throws, so a total outage has to be raised by hand.
+    if (![autoRes, terkiniRes].some((r) => r.status === 'fulfilled' && r.value.ok)) {
+      throw new Error('Server BMKG tidak merespons');
+    }
+
     // Parse autogempa (latest felt/monitored)
     if (autoRes.status === 'fulfilled' && autoRes.value.ok) {
       const data = await autoRes.value.json();
       const g = data?.Infogempa?.gempa;
-      if (g) {
-        const coords = (g.Coordinates || '').split(',');
-        const lat = parseFloat(coords[0]) || (g.Lintang?.includes('LS') ? -parseFloat(g.Lintang) : parseFloat(g.Lintang) || 0);
-        const lng = parseFloat(coords[1]) || parseFloat(g.Bujur) || 0;
-        const mag = parseFloat(g.Magnitude) || 5.0;
+      // A record without magnitude or position is skipped rather than filled in.
+      if (g && g.Coordinates && Number.isFinite(parseFloat(g.Magnitude))) {
+        const [lat, lng] = g.Coordinates.split(',').map(Number);
+        const mag = parseFloat(g.Magnitude);
         const dateObj = g.DateTime ? new Date(g.DateTime) : new Date();
 
         const jarakText = userLoc
           ? `${calculateHaversineDistanceKm(userLoc.lat, userLoc.lng, lat, lng)} km dari lokasi Anda`
           : g.Wilayah;
 
-        const isTsunami = 
-          (g.Potensi && g.Potensi.toLowerCase().includes('berpotensi tsunami') && !g.Potensi.toLowerCase().includes('tidak berpotensi')) ||
-          (mag >= 7.0 && parseInt(g.Kedalaman || '10') <= 30);
-
         earthquakes.push({
           id: `bmkg-auto-${dateObj.getTime()}`,
-          waktu: g.Jam || formatToWib(dateObj),
-          waktuRelatif: getIndonesianRelativeTime(dateObj),
+          waktu: g.Jam || 'Jam tidak diketahui',
+          waktuRelatif: relativeToNow(g.DateTime),
           magnitudo: mag,
-          lokasi: g.Wilayah || 'Wilayah Indonesia',
+          lokasi: g.Wilayah || 'Wilayah tidak disebutkan',
           koordinat: `${g.Lintang || lat} - ${g.Bujur || lng}`,
-          kedalaman: g.Kedalaman || '10 km',
+          kedalaman: g.Kedalaman || 'tidak diketahui',
           jarak: jarakText,
           sumber: 'BMKG',
-          potensiTsunami: isTsunami,
+          potensiTsunami: bmkgTsunami(g.Potensi, mag, parseInt(g.Kedalaman || '10')),
+          keterangan: g.Potensi,
           lat,
           lng,
           shakemapUrl: g.Shakemap ? `https://data.bmkg.go.id/DataMKG/TEWS/${g.Shakemap}` : undefined,
@@ -101,10 +113,9 @@ export async function fetchBmkgRealData(userLoc?: UserLocation): Promise<{
       const list = data?.Infogempa?.gempa;
       if (Array.isArray(list)) {
         list.forEach((item, idx) => {
-          const coords = (item.Coordinates || '').split(',');
-          const lat = parseFloat(coords[0]) || (item.Lintang?.includes('LS') ? -parseFloat(item.Lintang) : parseFloat(item.Lintang) || 0);
-          const lng = parseFloat(coords[1]) || parseFloat(item.Bujur) || 0;
-          const mag = parseFloat(item.Magnitude) || 5.0;
+          const mag = parseFloat(item.Magnitude);
+          if (!item.Coordinates || !Number.isFinite(mag)) return;
+          const [lat, lng] = item.Coordinates.split(',').map(Number);
           const dateObj = item.DateTime ? new Date(item.DateTime) : new Date();
 
           // Avoid duplicate with autogempa if same coordinates and magnitude
@@ -117,21 +128,18 @@ export async function fetchBmkgRealData(userLoc?: UserLocation): Promise<{
               ? `${calculateHaversineDistanceKm(userLoc.lat, userLoc.lng, lat, lng)} km dari lokasi Anda`
               : item.Wilayah;
 
-            const isTsunami = item.Potensi
-              ? item.Potensi.toLowerCase().includes('berpotensi tsunami') && !item.Potensi.toLowerCase().includes('tidak berpotensi')
-              : (mag >= 7.0 && parseInt(item.Kedalaman || '10') <= 30);
-
             earthquakes.push({
               id: `bmkg-list-${idx}-${dateObj.getTime()}`,
-              waktu: item.Jam || formatToWib(dateObj),
-              waktuRelatif: getIndonesianRelativeTime(dateObj),
+              waktu: item.Jam || 'Jam tidak diketahui',
+              waktuRelatif: relativeToNow(item.DateTime),
               magnitudo: mag,
               lokasi: item.Wilayah,
               koordinat: `${item.Lintang || lat} - ${item.Bujur || lng}`,
-              kedalaman: item.Kedalaman || '10 km',
+              kedalaman: item.Kedalaman || 'tidak diketahui',
               jarak: jarakText,
               sumber: 'BMKG',
-              potensiTsunami: isTsunami,
+              potensiTsunami: bmkgTsunami(item.Potensi, mag, parseInt(item.Kedalaman || '10')),
+              keterangan: item.Potensi,
               lat,
               lng,
               isoDate: item.DateTime ? dateObj.toISOString() : undefined,
@@ -184,23 +192,24 @@ export async function fetchUsgsRealData(userLoc?: UserLocation): Promise<{
 
     if (Array.isArray(geojson.features)) {
       geojson.features.slice(0, 15).forEach((f: any) => {
-        const coords = f.geometry?.coordinates || [0, 0, 0];
-        const lng = coords[0];
-        const lat = coords[1];
-        const depthKm = coords[2] || 10;
-        const mag = f.properties?.mag || 4.5;
+        const coords = f.geometry?.coordinates;
+        const mag = f.properties?.mag;
+        if (!coords || typeof mag !== 'number') return;
+        const [lng, lat] = coords;
+        const depthKm = coords[2] ?? 10;
         const dateObj = new Date(f.properties?.time || Date.now());
 
         const jarakText = userLoc
           ? `${calculateHaversineDistanceKm(userLoc.lat, userLoc.lng, lat, lng)} km dari lokasi Anda`
           : f.properties?.place || 'Samudra';
 
-        const isTsunami = f.properties?.tsunami === 1 || (mag >= 7.0 && depthKm <= 35);
+        // USGS's `tsunami` flag only marks large oceanic events, so it is not used here.
+        const isTsunami = mag >= 7.0 && depthKm <= 35;
 
         earthquakes.push({
           id: `usgs-${f.id || dateObj.getTime()}`,
-          waktu: formatToWib(dateObj),
-          waktuRelatif: getIndonesianRelativeTime(dateObj),
+          waktu: f.properties?.time ? formatToWib(dateObj) : 'Jam tidak diketahui',
+          waktuRelatif: relativeToNow(f.properties?.time ? dateObj.toISOString() : undefined),
           magnitudo: Number(mag.toFixed(1)),
           lokasi: f.properties?.place || 'Wilayah Pasifik',
           koordinat: `${Math.abs(lat).toFixed(2)} ${lat >= 0 ? 'LU' : 'LS'} - ${Math.abs(lng).toFixed(2)} ${lng >= 0 ? 'BT' : 'BB'}`,
@@ -259,11 +268,11 @@ export async function fetchEmscRealData(userLoc?: UserLocation): Promise<{
 
     if (Array.isArray(data.features)) {
       data.features.slice(0, 15).forEach((f: any) => {
-        const coords = f.geometry?.coordinates || [0, 0, 0];
-        const lng = coords[0];
-        const lat = coords[1];
-        const depthKm = Math.abs(coords[2] || 10);
-        const mag = f.properties?.mag || 4.0;
+        const coords = f.geometry?.coordinates;
+        const mag = f.properties?.mag;
+        if (!coords || typeof mag !== 'number') return;
+        const [lng, lat] = coords;
+        const depthKm = Math.abs(coords[2] ?? 10);
         const dateObj = new Date(f.properties?.time || Date.now());
 
         const jarakText = userLoc
@@ -274,10 +283,10 @@ export async function fetchEmscRealData(userLoc?: UserLocation): Promise<{
 
         earthquakes.push({
           id: `emsc-${f.id || f.properties?.unid || dateObj.getTime()}`,
-          waktu: formatToWib(dateObj),
-          waktuRelatif: getIndonesianRelativeTime(dateObj),
+          waktu: f.properties?.time ? formatToWib(dateObj) : 'Jam tidak diketahui',
+          waktuRelatif: relativeToNow(f.properties?.time),
           magnitudo: Number(mag.toFixed(1)),
-          lokasi: f.properties?.flynn_region || 'Kawasan Seismik EMSC',
+          lokasi: f.properties?.flynn_region || 'Wilayah tidak disebutkan',
           koordinat: `${Math.abs(lat).toFixed(2)} ${lat >= 0 ? 'LU' : 'LS'} - ${Math.abs(lng).toFixed(2)} ${lng >= 0 ? 'BT' : 'BB'}`,
           kedalaman: `${Math.round(depthKm)} km`,
           jarak: jarakText,
@@ -319,13 +328,12 @@ export async function fetchEmscRealData(userLoc?: UserLocation): Promise<{
 
 export interface LiveSeismicFeedResult {
   earthquakes: Earthquake[];
-  activeAlert: Earthquake;
   statuses: Record<'BMKG' | 'USGS' | 'EMSC', SeismicNetworkStatus>;
   lastSyncedTimestamp: string;
   isAllLive: boolean;
 }
 
-const CACHE_KEY = 'megatrust_seismic_cache_v2';
+const CACHE_KEY = 'megatrust_seismic_cache_v3';
 
 // Combined master fetch from all active sources
 export async function fetchAllActiveSeismicFeeds(
@@ -409,18 +417,10 @@ export async function fetchAllActiveSeismicFeeds(
     EMSC: emscResult.status,
   };
 
-  // Find most critical earthquake for active alert:
-  // Priority: 1. Potensi tsunami, 2. Highest magnitude >= 6.0, 3. Latest BMKG earthquake
-  let activeAlert = combined.find((e) => e.potensiTsunami) ||
-    combined.find((e) => e.magnitudo >= 6.5) ||
-    combined.find((e) => e.sumber === 'BMKG') ||
-    combined[0];
-
   const nowStr = formatToWib(new Date());
 
   const result: LiveSeismicFeedResult = {
     earthquakes: combined,
-    activeAlert: activeAlert || combined[0],
     statuses,
     lastSyncedTimestamp: nowStr,
     isAllLive: combined.length > 0,

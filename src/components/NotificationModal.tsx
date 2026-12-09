@@ -38,6 +38,9 @@ export const NotificationModal: React.FC<NotificationModalProps> = ({
         </div>
 
         <div className="p-3 max-h-[70vh] overflow-y-auto space-y-2.5 divide-y divide-slate-100">
+          {earthquakes.length === 0 && (
+            <p className="p-3 text-xs text-slate-600">Belum ada laporan gempa yang diterima.</p>
+          )}
           {earthquakes.map((eq) => (
             <div
               key={eq.id}
@@ -78,7 +81,7 @@ export const NotificationModal: React.FC<NotificationModalProps> = ({
 
         <div className="p-3 bg-slate-50 border-t border-slate-100 text-center">
           <p className="text-[11px] text-slate-500">
-            Terhubung langsung ke feed resmi BMKG InaTEWS, USGS, dan EMSC
+            Sumber data: BMKG, USGS, dan EMSC
           </p>
         </div>
       </div>

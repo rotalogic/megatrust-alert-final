@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Waves, Mail, Lock, User, Loader2, AlertTriangle, ShieldCheck } from 'lucide-react';
+import { Mail, Lock, User, Loader2, AlertTriangle, ShieldCheck } from 'lucide-react';
 import { signIn, signUp } from '../utils/authClient';
 
 type Mode = 'masuk' | 'daftar';
@@ -58,21 +58,11 @@ export const AuthView: React.FC = () => {
   return (
     <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4 sm:p-6">
       <div className="w-full max-w-md">
-        <div className="flex items-center gap-3 justify-center mb-6">
-          <div className="w-10 h-10 rounded-xl bg-red-600 flex items-center justify-center text-white shadow-xs shrink-0">
-            <Waves className="w-6 h-6" />
-          </div>
-          <div>
-            <div className="flex items-center gap-1.5">
-              <span className="font-extrabold text-lg text-slate-900 tracking-tight">MegaTrust</span>
-              <span className="font-bold text-xs uppercase tracking-wider px-1.5 py-0.5 rounded bg-red-100 text-red-700">
-                Alert
-              </span>
-            </div>
-            <p className="text-[11px] text-slate-400 font-medium leading-tight mt-0.5 text-center">
-              Lebih Cepat. Lebih Siap. Lebih Aman.
-            </p>
-          </div>
+        <div className="flex flex-col items-center mb-4">
+          <img src="/logo.png" alt="MegaTrust Alert" width={176} height={176} className="w-44 h-44" />
+          <p className="text-xs text-slate-600 font-medium text-center">
+            Lebih Cepat. Lebih Siap. Lebih Aman.
+          </p>
         </div>
 
         <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-6 sm:p-8">

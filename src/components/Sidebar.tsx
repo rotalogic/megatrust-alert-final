@@ -7,8 +7,7 @@ import {
   BellRing, 
   Settings, 
   Activity, 
-  ShieldAlert, 
-  Waves, 
+  ShieldAlert,
   Radio
 } from 'lucide-react';
 import { NavTab } from '../types';
@@ -51,21 +50,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
         ${isOpenMobile ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}
       `}>
         {/* Header */}
-        <div className="p-5 border-b border-slate-100">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-red-600 flex items-center justify-center text-white shadow-xs shrink-0">
-              <Waves className="w-6 h-6" />
-            </div>
-            <div>
-              <div className="flex items-center gap-1.5">
-                <span className="font-extrabold text-lg text-slate-900 tracking-tight">MegaTrust</span>
-                <span className="font-bold text-xs uppercase tracking-wider px-1.5 py-0.5 rounded bg-red-100 text-red-700">Alert</span>
-              </div>
-              <p className="text-[11px] text-slate-400 font-medium leading-tight mt-0.5">
-                Lebih Cepat. Lebih Siap. Lebih Aman.
-              </p>
-            </div>
-          </div>
+        <div className="px-5 pt-3 pb-4 border-b border-slate-100 flex flex-col items-center">
+          <img src="/logo.png" alt="MegaTrust Alert" width={144} height={144} className="w-36 h-36" />
+          <p className="text-[11px] text-slate-500 font-medium leading-tight text-center">
+            Lebih Cepat. Lebih Siap. Lebih Aman.
+          </p>
         </div>
 
         {/* Navigation Items */}

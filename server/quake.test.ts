@@ -6,7 +6,7 @@ import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { createStore } from './store';
 import { createSosService } from './sosService';
-import { DEFAULT_CRITERIA, findTriggerQuakes, isSameEvent, Quake } from '../shared/quake';
+import { DEFAULT_CRITERIA, findTriggerQuakes, isSameEvent, pickHeadline, tsunamiStatement, Quake } from '../shared/quake';
 
 const NOW = Date.parse('2026-12-08T12:00:00Z');
 const home = { lat: -8.5, lng: 116.1 };
@@ -21,6 +21,37 @@ const quake = (over: Partial<Quake> = {}): Quake => ({
 });
 const find = (q: Quake, covered = 0, location: typeof home & { isPlaceholder?: boolean } = home) =>
   findTriggerQuakes([q], location, DEFAULT_CRITERIA, covered, NOW);
+
+test('tanpa data tidak ada gempa utama, dengan data BMKG didahulukan', () => {
+  const report = (sumber: string, potensiTsunami: boolean, minutes: number) => ({
+    sumber,
+    potensiTsunami,
+    isoDate: minutesAgo(minutes),
+  });
+  const usgs = report('USGS', true, 1);
+  const calm = report('BMKG', false, 10);
+  const warning = report('BMKG', true, 60);
+
+  assert.equal(pickHeadline([], NOW), null);
+  assert.equal(pickHeadline([usgs, calm], NOW), calm);
+  assert.equal(pickHeadline([calm, warning], NOW), warning);
+  assert.equal(pickHeadline([calm, report('BMKG', true, 25 * 60)], NOW), calm);
+  assert.equal(pickHeadline([usgs], NOW), usgs);
+});
+
+test('perkiraan aplikasi dan simulasi tidak disebut peringatan resmi', () => {
+  const official = tsunamiStatement({ sumber: 'BMKG', potensiTsunami: false, keterangan: 'Tidak berpotensi tsunami' });
+  assert.match(official.detail, /Keterangan BMKG/);
+
+  const estimate = tsunamiStatement({ sumber: 'USGS', potensiTsunami: true });
+  assert.match(estimate.detail, /bukan peringatan resmi/);
+
+  const silent = tsunamiStatement({ sumber: 'EMSC', potensiTsunami: false });
+  assert.equal(silent.title, 'Belum ada keterangan tsunami');
+
+  const drill = tsunamiStatement({ sumber: 'BMKG', potensiTsunami: true, isDrill: true });
+  assert.equal(drill.title, 'Skenario latihan');
+});
 
 test('hanya gempa baru, cukup kuat, dan dekat yang memicu', () => {
   assert.equal(find(quake()).length, 1);
