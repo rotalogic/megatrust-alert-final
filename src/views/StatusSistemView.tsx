@@ -86,15 +86,15 @@ export const StatusSistemView: React.FC<StatusSistemViewProps> = ({
   return (
     <div className="space-y-6">
       {/* Header Banner */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 rounded-2xl border border-slate-200 shadow-xs">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-panel p-6 rounded-2xl border border-line shadow-xs">
         <div>
           <div className="flex items-center gap-2 mb-1">
-            <span className="p-1.5 rounded-lg bg-emerald-100 text-emerald-600">
+            <span className="p-1.5 rounded-lg bg-emerald-500/20 text-emerald-300">
               <Activity className="w-4 h-4" />
             </span>
-            <h2 className="text-xl font-black text-slate-900 tracking-tight">Status Sistem & Jejaring Seismik</h2>
+            <h2 className="text-xl font-black text-white tracking-tight">Status Sistem & Jejaring Seismik</h2>
           </div>
-          <p className="text-xs text-slate-500 font-medium">
+          <p className="text-xs text-slate-300 font-medium">
             Pemantauan langsung ketersediaan feed seismik, latensi gateway BMKG InaTEWS, USGS, dan EMSC.
           </p>
         </div>
@@ -103,7 +103,7 @@ export const StatusSistemView: React.FC<StatusSistemViewProps> = ({
           id="btn-refresh-system-status"
           onClick={handleRefresh}
           disabled={isRefreshing || isSyncing}
-          className="flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl font-bold text-xs bg-slate-900 hover:bg-slate-800 text-white transition-all shadow-xs shrink-0 cursor-pointer disabled:opacity-50"
+          className="flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl font-bold text-xs bg-ink hover:bg-slate-800 text-white transition-all shadow-xs shrink-0 cursor-pointer disabled:opacity-50"
         >
           <RotateCw className={`w-3.5 h-3.5 ${isRefreshing || isSyncing ? 'animate-spin' : ''}`} />
           <span>{isRefreshing || isSyncing ? 'Menguji Jaringan...' : 'Uji Koneksi Jejaring'}</span>
@@ -128,48 +128,48 @@ export const StatusSistemView: React.FC<StatusSistemViewProps> = ({
         {sources.map((source) => {
           const status = networkStatuses?.[source.key];
           return (
-            <div key={source.key} className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
+            <div key={source.key} className="bg-panel rounded-2xl border border-line p-5 shadow-xs">
               <div className="flex items-center justify-between mb-2">
-                <span className="text-xs font-bold text-slate-800">{source.nama}</span>
+                <span className="text-xs font-bold text-white">{source.nama}</span>
                 <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                  status?.online ? 'text-emerald-800 bg-emerald-50' : 'text-slate-700 bg-slate-100'
+                  status?.online ? 'text-emerald-100 bg-emerald-500/10' : 'text-slate-200 bg-panel-raised'
                 }`}>
                   {status?.online ? 'Tersambung' : status?.lastSynced ? 'Terputus' : 'Memeriksa'}
                 </span>
               </div>
               <div className="flex items-baseline justify-between mt-2">
-                <span className="text-2xl font-black text-slate-900">
+                <span className="text-2xl font-black text-white">
                   {status?.online ? `${(status.latencyMs / 1000).toFixed(1)}s` : '-'}
                 </span>
-                <span className="text-xs text-slate-600 font-medium">{status?.online ? `${status.eventCount} gempa` : ''}</span>
+                <span className="text-xs text-slate-300 font-medium">{status?.online ? `${status.eventCount} gempa` : ''}</span>
               </div>
-              <p className="text-[11px] text-slate-500 mt-2">{source.desc}</p>
+              <p className="text-[11px] text-slate-300 mt-2">{source.desc}</p>
             </div>
           );
         })}
       </div>
 
       {/* Logs Table */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-3">
+      <div className="bg-panel rounded-2xl border border-line p-6 shadow-xs space-y-3">
         <div className="flex items-center justify-between">
-          <h4 className="font-extrabold text-sm text-slate-900">Log Aktivitas Sistem</h4>
+          <h4 className="font-extrabold text-sm text-white">Log Aktivitas Sistem</h4>
           <span className="text-xs text-slate-400 font-medium">10 log terbaru</span>
         </div>
         {logs.length === 0 && (
-          <p className="text-xs text-slate-600">Belum ada log. Tekan "Uji Koneksi Jejaring" untuk memeriksa sumber.</p>
+          <p className="text-xs text-slate-300">Belum ada log. Tekan "Uji Koneksi Jejaring" untuk memeriksa sumber.</p>
         )}
-        <div className="divide-y divide-slate-100 max-h-60 overflow-y-auto">
+        <div className="divide-y divide-line max-h-60 overflow-y-auto">
           {logs.slice(0, 10).map((log) => (
             <div key={log.id} className="py-2.5 flex items-center justify-between text-xs gap-3">
               <div className="flex items-center gap-3">
                 <span className="text-slate-400 font-mono text-[11px] shrink-0">{log.waktu}</span>
-                <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 font-bold text-[10px] shrink-0">
+                <span className="px-2 py-0.5 rounded-md bg-panel-raised text-slate-300 font-bold text-[10px] shrink-0">
                   {log.kategori}
                 </span>
-                <span className="text-slate-700 font-medium truncate max-w-sm sm:max-w-md">{log.pesan}</span>
+                <span className="text-slate-200 font-medium truncate max-w-sm sm:max-w-md">{log.pesan}</span>
               </div>
               <span className={`font-bold text-[10px] px-2 py-0.5 rounded-full shrink-0 ${
-                log.status === 'Berhasil' ? 'bg-emerald-50 text-emerald-600' : 'bg-amber-50 text-amber-600'
+                log.status === 'Berhasil' ? 'bg-emerald-500/10 text-emerald-300' : 'bg-amber-500/10 text-amber-300'
               }`}>
                 {log.status}
               </span>

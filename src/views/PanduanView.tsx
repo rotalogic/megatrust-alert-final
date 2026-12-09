@@ -24,7 +24,7 @@ export const PanduanView: React.FC = () => {
       metode: 'Drop, Cover, and Hold On',
       deskripsi: 'Merunduk ke lantai, berlindung di bawah meja kokoh, dan pegang kaki meja erat-erat hingga guncangan mereda. Jauhi jendela kaca, cermin, dan benda gantung.',
       tag: 'Detik 0 - 60',
-      color: 'bg-red-500'
+      color: 'bg-red-700'
     },
     {
       no: 2,
@@ -32,7 +32,7 @@ export const PanduanView: React.FC = () => {
       metode: 'Prinsip 20-20-20',
       deskripsi: 'Jika gempa dirasakan kuat lebih dari 20 detik, jangan menunggu sirine atau air laut surut. Segera lari menjauhi pantai dalam waktu kurang dari 20 menit menuju ketinggian minimal 20-40 meter.',
       tag: 'Menit 1 - 5',
-      color: 'bg-orange-500'
+      color: 'bg-orange-700'
     },
     {
       no: 3,
@@ -40,7 +40,7 @@ export const PanduanView: React.FC = () => {
       metode: 'Ikuti Rambu Hijau Evakuasi',
       deskripsi: 'Targetkan bukit terdekat atau Tempat Evakuasi Sementara (TES) bertingkat yang ditunjuk pemerintah setempat. Ikuti rambu evakuasi di sekitar Anda.',
       tag: 'Menit 5 - 20',
-      color: 'bg-emerald-500'
+      color: 'bg-emerald-700'
     },
     {
       no: 4,
@@ -48,7 +48,7 @@ export const PanduanView: React.FC = () => {
       metode: 'Cegah Kemacetan Total',
       deskripsi: 'Kendaraan roda empat memicu macet massal yang menjebak korban. Gunakan jalan kaki atau lari. Roda dua hanya bila jalan dipastikan steril dan jarak evakuasi cukup jauh.',
       tag: 'Mobilitas Cepat',
-      color: 'bg-blue-500'
+      color: 'bg-blue-700'
     },
     {
       no: 5,
@@ -56,7 +56,7 @@ export const PanduanView: React.FC = () => {
       metode: 'Evakuasi Berkelompok',
       deskripsi: 'Dahulukan anak-anak, lansia, disabilitas, dan ibu hamil. Pastikan seluruh anggota keluarga membawa tanda pengenal dan kontak darurat.',
       tag: 'Kemanusiaan',
-      color: 'bg-purple-500'
+      color: 'bg-purple-700'
     },
     {
       no: 6,
@@ -107,7 +107,7 @@ export const PanduanView: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Top Banner Card matching screenshot */}
-      <div className="bg-slate-900 rounded-2xl p-6 sm:p-8 text-white relative overflow-hidden border border-slate-800 shadow-sm">
+      <div className="bg-ink rounded-2xl p-6 sm:p-8 text-white relative overflow-hidden border border-slate-800 shadow-sm">
         <div className="relative z-10 max-w-2xl space-y-3">
           <h2 className="text-2xl sm:text-3xl font-black tracking-tight leading-tight">
             Panduan Kesiapsiagaan & Evakuasi Tsunami
@@ -119,11 +119,11 @@ export const PanduanView: React.FC = () => {
       </div>
 
       {/* Navigation Subtabs */}
-      <div className="flex flex-wrap items-center gap-2 bg-white p-2 rounded-2xl border border-slate-200 shadow-xs">
+      <div className="flex flex-wrap items-center gap-2 bg-panel p-2 rounded-2xl border border-line shadow-xs">
         <button
           onClick={() => setActiveTab('langkah')}
           className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${
-            activeTab === 'langkah' ? 'bg-red-600 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-50'
+            activeTab === 'langkah' ? 'bg-red-600 text-white shadow-xs' : 'text-slate-300 hover:bg-panel-raised'
           }`}
         >
           6 Langkah Evakuasi
@@ -131,7 +131,7 @@ export const PanduanView: React.FC = () => {
         <button
           onClick={() => setActiveTab('tanda')}
           className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${
-            activeTab === 'tanda' ? 'bg-red-600 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-50'
+            activeTab === 'tanda' ? 'bg-red-600 text-white shadow-xs' : 'text-slate-300 hover:bg-panel-raised'
           }`}
         >
           Tanda Alami Tsunami
@@ -139,7 +139,7 @@ export const PanduanView: React.FC = () => {
         <button
           onClick={() => setActiveTab('tas')}
           className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${
-            activeTab === 'tas' ? 'bg-red-600 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-50'
+            activeTab === 'tas' ? 'bg-red-600 text-white shadow-xs' : 'text-slate-300 hover:bg-panel-raised'
           }`}
         >
           Tas Siaga Bencana (B3)
@@ -147,7 +147,7 @@ export const PanduanView: React.FC = () => {
         <button
           onClick={() => setActiveTab('faq')}
           className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${
-            activeTab === 'faq' ? 'bg-red-600 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-50'
+            activeTab === 'faq' ? 'bg-red-600 text-white shadow-xs' : 'text-slate-300 hover:bg-panel-raised'
           }`}
         >
           Mitos vs Fakta
@@ -160,8 +160,8 @@ export const PanduanView: React.FC = () => {
         <div className="lg:col-span-8 space-y-4">
           {activeTab === 'langkah' && (
             <div className="space-y-4">
-              <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-center gap-3">
-                <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0" />
+              <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-400/40 text-amber-100 text-xs flex items-center gap-3">
+                <AlertTriangle className="w-5 h-5 text-amber-300 shrink-0" />
                 <span>
                   <strong>Ingat rumus 20-20-20:</strong> Gempa 20 detik, punya waktu 20 menit, lari ke ketinggian 20-40 meter!
                 </span>
@@ -169,7 +169,7 @@ export const PanduanView: React.FC = () => {
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {steps.map((s) => (
-                  <div key={s.no} className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs flex flex-col justify-between">
+                  <div key={s.no} className="bg-panel rounded-2xl border border-line p-5 shadow-xs flex flex-col justify-between">
                     <div>
                       <div className="flex items-center justify-between mb-3">
                         <div className="flex items-center gap-2">
@@ -181,9 +181,9 @@ export const PanduanView: React.FC = () => {
                           </span>
                         </div>
                       </div>
-                      <h4 className="font-extrabold text-sm text-slate-900 leading-snug">{s.judul}</h4>
-                      <p className="text-xs font-bold text-red-600 mt-0.5">{s.metode}</p>
-                      <p className="text-xs text-slate-600 mt-2 leading-relaxed">{s.deskripsi}</p>
+                      <h4 className="font-extrabold text-sm text-white leading-snug">{s.judul}</h4>
+                      <p className="text-xs font-bold text-red-300 mt-0.5">{s.metode}</p>
+                      <p className="text-xs text-slate-300 mt-2 leading-relaxed">{s.deskripsi}</p>
                     </div>
                   </div>
                 ))}
@@ -192,21 +192,21 @@ export const PanduanView: React.FC = () => {
           )}
 
           {activeTab === 'tanda' && (
-            <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-5">
-              <h3 className="font-black text-base text-slate-900">4 Tanda Alami Peringatan Tsunami di Pantai</h3>
-              <p className="text-xs text-slate-500">
+            <div className="bg-panel rounded-2xl border border-line p-6 shadow-xs space-y-5">
+              <h3 className="font-black text-base text-white">4 Tanda Alami Peringatan Tsunami di Pantai</h3>
+              <p className="text-xs text-slate-300">
                 Alat teknologi peringatan dini (EWS) bisa rusak terkena gempa. Percayalah pada tanda-tanda alam ini tanpa menunggu sirene:
               </p>
 
               <div className="space-y-3">
                 {signs.map((sign, idx) => (
-                  <div key={idx} className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-start gap-3.5">
-                    <div className="w-8 h-8 rounded-xl bg-blue-100 text-blue-700 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">
+                  <div key={idx} className="p-4 rounded-2xl bg-panel-raised border border-line flex items-start gap-3.5">
+                    <div className="w-8 h-8 rounded-xl bg-blue-500/20 text-blue-200 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">
                       {idx + 1}
                     </div>
                     <div>
-                      <h5 className="font-extrabold text-xs text-slate-900">{sign.judul}</h5>
-                      <p className="text-xs text-slate-600 mt-1 leading-relaxed">{sign.detail}</p>
+                      <h5 className="font-extrabold text-xs text-white">{sign.judul}</h5>
+                      <p className="text-xs text-slate-300 mt-1 leading-relaxed">{sign.detail}</p>
                     </div>
                   </div>
                 ))}
@@ -215,12 +215,12 @@ export const PanduanView: React.FC = () => {
           )}
 
           {activeTab === 'tas' && (
-            <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-5">
+            <div className="bg-panel rounded-2xl border border-line p-6 shadow-xs space-y-5">
               <div className="flex items-center gap-2">
-                <Backpack className="w-5 h-5 text-red-600" />
-                <h3 className="font-black text-base text-slate-900">Checklist Tas Siaga Bencana (B3)</h3>
+                <Backpack className="w-5 h-5 text-red-300" />
+                <h3 className="font-black text-base text-white">Checklist Tas Siaga Bencana (B3)</h3>
               </div>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-slate-300">
                 Siapkan ransel kedap air di dekat pintu keluar rumah agar bisa langsung dibawa saat sirine berbunyi:
               </p>
 
@@ -228,7 +228,7 @@ export const PanduanView: React.FC = () => {
                 href="/tas-siaga.webp"
                 target="_blank"
                 rel="noreferrer"
-                className="block max-w-xl mx-auto rounded-2xl overflow-hidden border border-slate-200"
+                className="block max-w-xl mx-auto rounded-2xl overflow-hidden border border-line"
               >
                 <img
                   src="/tas-siaga.webp"
@@ -239,60 +239,60 @@ export const PanduanView: React.FC = () => {
                   className="w-full h-auto"
                 />
               </a>
-              <p className="text-[11px] text-slate-500 text-center">Ketuk gambar untuk membukanya dalam ukuran penuh.</p>
+              <p className="text-[11px] text-slate-300 text-center">Ketuk gambar untuk membukanya dalam ukuran penuh.</p>
 
               <ul className="grid grid-cols-1 md:grid-cols-2 gap-x-6">
                 {disasterBag.map((entry) => (
-                  <li key={entry.item} className="py-3 border-t border-slate-100 flex items-start gap-2.5 text-xs">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                  <li key={entry.item} className="py-3 border-t border-line flex items-start gap-2.5 text-xs">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-300 shrink-0" />
                     <div>
-                      <div className="font-bold text-slate-800">{entry.item}</div>
-                      <p className="text-slate-600 mt-0.5 leading-relaxed">{entry.use}</p>
+                      <div className="font-bold text-white">{entry.item}</div>
+                      <p className="text-slate-300 mt-0.5 leading-relaxed">{entry.use}</p>
                     </div>
                   </li>
                 ))}
               </ul>
 
-              <p className="text-xs text-slate-600 leading-relaxed">
+              <p className="text-xs text-slate-300 leading-relaxed">
                 Tambahkan juga uang tunai pecahan kecil (ATM mungkin tidak berfungsi) dan pakaian ganti.
               </p>
             </div>
           )}
 
           {activeTab === 'faq' && (
-            <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-4">
-              <h3 className="font-black text-base text-slate-900">Mitos vs Fakta Tsunami</h3>
+            <div className="bg-panel rounded-2xl border border-line p-6 shadow-xs space-y-4">
+              <h3 className="font-black text-base text-white">Mitos vs Fakta Tsunami</h3>
 
               <div className="space-y-3">
-                <div className="p-4 rounded-2xl bg-red-50/70 border border-red-200 space-y-1.5">
-                  <div className="flex items-center gap-2 text-xs font-bold text-red-700">
-                    <XCircle className="w-4 h-4 text-red-600" />
+                <div className="p-4 rounded-2xl bg-red-500/10 border border-red-400/40 space-y-1.5">
+                  <div className="flex items-center gap-2 text-xs font-bold text-red-200">
+                    <XCircle className="w-4 h-4 text-red-300" />
                     <span>MITOS: Tsunami hanya berupa satu gelombang ombak raksasa.</span>
                   </div>
-                  <div className="flex items-center gap-2 text-xs text-slate-700 pl-6">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                  <div className="flex items-center gap-2 text-xs text-slate-200 pl-6">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-300" />
                     <span><strong>FAKTA:</strong> Tsunami adalah serangkaian gelombang (gelombang kereta api) yang bisa berlangsung selama berjam-jam. Gelombang kedua atau ketiga sering kali jauh lebih dahsyat.</span>
                   </div>
                 </div>
 
-                <div className="p-4 rounded-2xl bg-red-50/70 border border-red-200 space-y-1.5">
-                  <div className="flex items-center gap-2 text-xs font-bold text-red-700">
-                    <XCircle className="w-4 h-4 text-red-600" />
+                <div className="p-4 rounded-2xl bg-red-500/10 border border-red-400/40 space-y-1.5">
+                  <div className="flex items-center gap-2 text-xs font-bold text-red-200">
+                    <XCircle className="w-4 h-4 text-red-300" />
                     <span>MITOS: Kalau air surut, kita boleh memungut ikan di pantai.</span>
                   </div>
-                  <div className="flex items-center gap-2 text-xs text-slate-700 pl-6">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                  <div className="flex items-center gap-2 text-xs text-slate-200 pl-6">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-300" />
                     <span><strong>FAKTA:</strong> Air laut yang surut adalah perangkap mematikan. Gelombang berikutnya akan menyapu pantai dalam hitungan menit dengan kecepatan ratusan km/jam.</span>
                   </div>
                 </div>
 
-                <div className="p-4 rounded-2xl bg-red-50/70 border border-red-200 space-y-1.5">
-                  <div className="flex items-center gap-2 text-xs font-bold text-red-700">
-                    <XCircle className="w-4 h-4 text-red-600" />
+                <div className="p-4 rounded-2xl bg-red-500/10 border border-red-400/40 space-y-1.5">
+                  <div className="flex items-center gap-2 text-xs font-bold text-red-200">
+                    <XCircle className="w-4 h-4 text-red-300" />
                     <span>MITOS: Naik mobil lebih cepat daripada lari saat tsunami.</span>
                   </div>
-                  <div className="flex items-center gap-2 text-xs text-slate-700 pl-6">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                  <div className="flex items-center gap-2 text-xs text-slate-200 pl-6">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-300" />
                     <span><strong>FAKTA:</strong> Mobil adalah penyebab utama kemacetan total jalur evakuasi saat bencana di Palu, Aceh, dan Pangandaran. Selalu prioritaskan berjalan kaki ke bukit!</span>
                   </div>
                 </div>
@@ -304,26 +304,26 @@ export const PanduanView: React.FC = () => {
         {/* Right Sidebar: Official Sources & Dos / Don'ts (4 cols) matching screenshot */}
         <div className="lg:col-span-4 space-y-4">
           {/* Official Contact Box */}
-          <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-3">
-            <h4 className="font-extrabold text-sm text-slate-900">Saluran Resmi Darurat</h4>
+          <div className="bg-panel rounded-2xl border border-line p-5 shadow-xs space-y-3">
+            <h4 className="font-extrabold text-sm text-white">Saluran Resmi Darurat</h4>
             <div className="space-y-2 text-xs">
               <a 
                 href="tel:112"
-                className="p-2.5 rounded-xl bg-red-50 border border-red-200 text-red-700 font-bold flex items-center justify-between hover:bg-red-100"
+                className="p-2.5 rounded-xl bg-red-500/10 border border-red-400/40 text-red-200 font-bold flex items-center justify-between hover:bg-red-500/20"
               >
                 <span>Panggilan Darurat Nasional</span>
                 <span className="font-black text-sm">112</span>
               </a>
               <a 
                 href="tel:115"
-                className="p-2.5 rounded-xl bg-blue-50 border border-blue-200 text-blue-700 font-bold flex items-center justify-between hover:bg-blue-100"
+                className="p-2.5 rounded-xl bg-blue-500/10 border border-blue-400/40 text-blue-200 font-bold flex items-center justify-between hover:bg-blue-500/20"
               >
                 <span>BASARNAS (Pencarian & Pertolongan)</span>
                 <span className="font-black text-sm">115</span>
               </a>
               <a 
                 href="tel:196"
-                className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-700 font-bold flex items-center justify-between hover:bg-slate-100"
+                className="p-2.5 rounded-xl bg-panel-raised border border-line text-slate-200 font-bold flex items-center justify-between hover:bg-panel-raised"
               >
                 <span>Call Center BMKG Pusat</span>
                 <span className="font-black text-sm">196</span>
@@ -332,26 +332,26 @@ export const PanduanView: React.FC = () => {
           </div>
 
           {/* Yang Tidak Boleh Dilakukan */}
-          <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-3">
-            <h4 className="font-extrabold text-sm text-red-600 flex items-center gap-1.5">
+          <div className="bg-panel rounded-2xl border border-line p-5 shadow-xs space-y-3">
+            <h4 className="font-extrabold text-sm text-red-300 flex items-center gap-1.5">
               <XCircle className="w-4 h-4" />
               <span>Yang Tidak Boleh Dilakukan</span>
             </h4>
-            <ul className="space-y-2 text-xs text-slate-600">
+            <ul className="space-y-2 text-xs text-slate-300">
               <li className="flex items-start gap-2">
-                <span className="text-red-500 font-bold">•</span>
+                <span className="text-red-400 font-bold">•</span>
                 <span>Jangan pergi ke pantai untuk melihat tsunami datang.</span>
               </li>
               <li className="flex items-start gap-2">
-                <span className="text-red-500 font-bold">•</span>
+                <span className="text-red-400 font-bold">•</span>
                 <span>Jangan menyebarkan hoaks atau info yang tidak bersumber dari BMKG/BNPB.</span>
               </li>
               <li className="flex items-start gap-2">
-                <span className="text-red-500 font-bold">•</span>
+                <span className="text-red-400 font-bold">•</span>
                 <span>Jangan kembali ke rumah sebelum status resmi peringatan dicabut.</span>
               </li>
               <li className="flex items-start gap-2">
-                <span className="text-red-500 font-bold">•</span>
+                <span className="text-red-400 font-bold">•</span>
                 <span>Jangan menggunakan lift selama dan setelah gempa.</span>
               </li>
             </ul>

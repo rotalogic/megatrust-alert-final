@@ -71,9 +71,9 @@ export const AlarmSimulationModal: React.FC<AlarmSimulationModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-slate-950/80 backdrop-blur-md animate-in fade-in duration-200">
-      <div className="relative w-full max-w-xl max-h-full overflow-y-auto bg-white rounded-2xl shadow-2xl border-2 border-red-500">
+      <div className="relative w-full max-w-xl max-h-full overflow-y-auto bg-panel rounded-2xl shadow-2xl border-2 border-red-500">
         {/* Siren flash header bar */}
-        <div className="bg-red-600 border-b border-red-700 px-6 py-4 text-white flex items-center justify-between">
+        <div className="bg-red-700 border-b border-red-800 px-6 py-4 text-white flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center animate-bounce">
               <AlertTriangle className="w-5 h-5 text-white" />
@@ -116,26 +116,26 @@ export const AlarmSimulationModal: React.FC<AlarmSimulationModalProps> = ({
         {/* Modal Body */}
         <div className="p-6 space-y-5">
           {/* Big Alert Banner */}
-          <div className="p-4 rounded-2xl bg-red-50 border border-red-200 flex items-center justify-between">
+          <div className="p-4 rounded-2xl bg-red-500/10 border border-red-400/40 flex items-center justify-between">
             {earthquake ? (
               <div className="flex items-center gap-3.5">
                 <div className="w-14 h-14 rounded-2xl bg-red-600 text-white font-black text-lg whitespace-nowrap flex items-center justify-center shadow-md shadow-red-500/30 shrink-0">
                   M {earthquake.magnitudo}
                 </div>
                 <div>
-                  <span className="text-[11px] font-extrabold text-red-700 uppercase tracking-wider">
+                  <span className="text-[11px] font-extrabold text-red-200 uppercase tracking-wider">
                     {tsunamiStatement(earthquake).title}
                   </span>
-                  <h3 className="font-extrabold text-slate-900 text-base leading-snug">
+                  <h3 className="font-extrabold text-white text-base leading-snug">
                     {earthquake.lokasi}
                   </h3>
-                  <p className="text-xs text-slate-600 mt-0.5">
+                  <p className="text-xs text-slate-300 mt-0.5">
                     {earthquake.waktu} ({earthquake.waktuRelatif}) • Kedalaman {earthquake.kedalaman} • Sumber {earthquake.sumber}
                   </p>
                 </div>
               </div>
             ) : (
-              <p className="text-sm font-bold text-slate-900">
+              <p className="text-sm font-bold text-white">
                 Belum ada data gempa. Alarm ini Anda nyalakan sendiri.
               </p>
             )}
@@ -148,13 +148,13 @@ export const AlarmSimulationModal: React.FC<AlarmSimulationModalProps> = ({
             </div>
             <ol className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
               {steps.map(([title, detail], index) => (
-                <li key={title} className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-start gap-2.5">
-                  <span className="w-5 h-5 rounded-full bg-red-100 text-red-700 flex items-center justify-center font-bold text-[11px] shrink-0 mt-0.5">
+                <li key={title} className="p-3 rounded-xl bg-panel-raised border border-line flex items-start gap-2.5">
+                  <span className="w-5 h-5 rounded-full bg-red-500/20 text-red-200 flex items-center justify-center font-bold text-[11px] shrink-0 mt-0.5">
                     {index + 1}
                   </span>
                   <div>
-                    <span className="font-bold text-slate-800">{title}</span>
-                    <p className="text-slate-600 text-[11px] mt-0.5">{detail}</p>
+                    <span className="font-bold text-white">{title}</span>
+                    <p className="text-slate-300 text-[11px] mt-0.5">{detail}</p>
                   </div>
                 </li>
               ))}
@@ -162,6 +162,7 @@ export const AlarmSimulationModal: React.FC<AlarmSimulationModalProps> = ({
           </div>
 
           <GoogleMapsLink
+            onDark
             destination={safePoint}
             onClick={() => {
               // Whoever opens directions has heard the alarm; the steps stay on screen.
@@ -177,8 +178,8 @@ export const AlarmSimulationModal: React.FC<AlarmSimulationModalProps> = ({
               onClick={toggleSound}
               className={`flex-1 flex items-center justify-center gap-2 py-3 px-4 rounded-xl font-bold text-sm border transition-all ${
                 isPlaying
-                  ? 'bg-amber-50 text-amber-800 border-amber-300 hover:bg-amber-100'
-                  : 'bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200'
+                  ? 'bg-amber-500/10 text-amber-100 border-amber-400/50 hover:bg-amber-500/20'
+                  : 'bg-panel-raised text-slate-200 border-line hover:bg-ink'
               }`}
             >
               {isPlaying ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}

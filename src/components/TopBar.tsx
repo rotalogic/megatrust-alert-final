@@ -160,7 +160,7 @@ export const TopBar: React.FC<TopBarProps> = ({
           </div>
 
           {/* Time indicator */}
-          <div className="hidden md:flex items-center gap-1.5 text-xs text-slate-300 font-medium px-2.5 py-2 bg-panel rounded-lg border border-line">
+          <div className="hidden xl:flex items-center gap-1.5 text-xs text-slate-300 font-medium px-2.5 py-2 bg-panel rounded-lg border border-line">
             <Clock className="w-3.5 h-3.5 text-slate-400" />
             <span>{timeString || 'Sen, 6 Jan 2025 | 14:28 WIB'}</span>
           </div>
@@ -192,7 +192,7 @@ export const TopBar: React.FC<TopBarProps> = ({
               <div className="w-7 h-7 rounded-full bg-red-600 text-white font-bold text-xs flex items-center justify-center">
                 {initials}
               </div>
-              <span className="text-xs font-bold text-slate-100 hidden sm:inline max-w-[120px] truncate">
+              <span className="text-xs font-bold text-slate-100 hidden lg:inline max-w-[120px] truncate">
                 {user.name}
               </span>
             </button>

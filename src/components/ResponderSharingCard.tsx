@@ -32,18 +32,18 @@ export const ResponderSharingCard: React.FC = () => {
   };
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-3">
+    <div className="bg-panel rounded-2xl border border-line p-6 shadow-xs space-y-3">
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <HeartHandshake className="w-4 h-4 text-red-600" />
-          <h4 className="font-extrabold text-sm text-slate-900">Bagikan Status ke Responder</h4>
+          <HeartHandshake className="w-4 h-4 text-red-300" />
+          <h4 className="font-extrabold text-sm text-white">Bagikan Status ke Responder</h4>
         </div>
-        <span className={`px-2 py-0.5 rounded-full text-[11px] font-extrabold ${enabled ? 'bg-emerald-100 text-emerald-900' : 'bg-slate-200 text-slate-900'}`}>
+        <span className={`px-2 py-0.5 rounded-full text-[11px] font-extrabold ${enabled ? 'bg-emerald-500/20 text-emerald-100' : 'bg-ink text-white'}`}>
           {enabled === null ? 'Memeriksa' : enabled ? 'Aktif' : 'Mati'}
         </span>
       </div>
 
-      <p className="text-xs text-slate-600 leading-relaxed">
+      <p className="text-xs text-slate-300 leading-relaxed">
         Bawaannya mati. Bila dinyalakan, responder yang ditunjuk pengelola server hanya melihat <strong>jumlah</strong> akun menurut status
         (Saya Aman, belum merespons, SOS terkirim) per wilayah sekitar 28 km. Nama, kontak, dan koordinat pasti Anda tidak dikirim, dan wilayah
         yang berisi kurang dari 3 akun tidak dirinci. Matikan kapan saja; Anda langsung hilang dari hitungan.
@@ -54,13 +54,13 @@ export const ResponderSharingCard: React.FC = () => {
         onClick={toggle}
         disabled={busy || enabled === null}
         aria-pressed={!!enabled}
-        className="min-h-11 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:opacity-60 disabled:cursor-not-allowed text-white text-xs font-bold cursor-pointer"
+        className="min-h-11 px-4 rounded-xl bg-ink hover:bg-slate-800 disabled:opacity-60 disabled:cursor-not-allowed text-white text-xs font-bold cursor-pointer"
       >
         {enabled ? 'Berhenti Berbagi' : 'Bagikan Status'}
       </button>
 
       {error && (
-        <p role="alert" className="text-xs font-semibold text-red-900">
+        <p role="alert" className="text-xs font-semibold text-red-100">
           {error}
         </p>
       )}

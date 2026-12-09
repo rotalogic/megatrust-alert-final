@@ -88,9 +88,9 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
 
   if (!selectedEq) {
     return (
-      <div role="status" className="bg-white rounded-2xl border border-slate-200 p-6 space-y-3">
-        <h2 className="text-xl font-black text-slate-900">Belum ada riwayat gempa</h2>
-        <p className="text-sm text-slate-600">
+      <div role="status" className="bg-panel rounded-2xl border border-line p-6 space-y-3">
+        <h2 className="text-xl font-black text-white">Belum ada riwayat gempa</h2>
+        <p className="text-sm text-slate-300">
           {isSyncing
             ? 'Mengambil data dari BMKG, USGS, dan EMSC.'
             : 'Belum ada laporan yang diterima. Periksa koneksi internet lalu coba lagi.'}
@@ -99,7 +99,7 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
           <button
             onClick={() => onSyncRealFeeds()}
             disabled={isSyncing}
-            className="min-h-11 px-5 rounded-xl bg-slate-900 text-white text-sm font-bold cursor-pointer disabled:opacity-50"
+            className="min-h-11 px-5 rounded-xl bg-ink text-white text-sm font-bold cursor-pointer disabled:opacity-50"
           >
             Coba Lagi
           </button>
@@ -111,15 +111,15 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
   return (
     <div className="space-y-6">
       {/* Top Header matching screenshot */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 rounded-2xl border border-slate-200 shadow-xs">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-panel p-6 rounded-2xl border border-line shadow-xs">
         <div>
           <div className="flex items-center gap-2 mb-1">
-            <span className="p-1.5 rounded-lg bg-red-100 text-red-600">
+            <span className="p-1.5 rounded-lg bg-red-500/20 text-red-300">
               <History className="w-4 h-4" />
             </span>
-            <h2 className="text-xl font-black text-slate-900 tracking-tight">Riwayat Jejaring Seismik Aktif</h2>
+            <h2 className="text-xl font-black text-white tracking-tight">Riwayat Jejaring Seismik Aktif</h2>
           </div>
-          <p className="text-xs text-slate-500 font-medium">
+          <p className="text-xs text-slate-300 font-medium">
             Laporan gempa dari BMKG, USGS, dan EMSC.
             {lastSyncedTime && <span className="ml-1 text-slate-400">• Sinkronisasi: {lastSyncedTime}</span>}
           </p>
@@ -142,7 +142,7 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
           <button
             id="btn-export-data"
             onClick={handleExport}
-            className="flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl font-bold text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition-colors shadow-xs"
+            className="flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl font-bold text-xs bg-panel-raised hover:bg-ink text-slate-200 border border-line transition-colors shadow-xs"
           >
             <Download className="w-4 h-4" />
             <span>Ekspor Data</span>
@@ -155,7 +155,7 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
         <button
           onClick={() => { setActiveFilter('semua'); setCurrentPage(1); }}
           className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
-            activeFilter === 'semua' ? 'bg-slate-900 text-white shadow-xs' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
+            activeFilter === 'semua' ? 'bg-ink text-white shadow-xs' : 'bg-panel border border-line text-slate-300 hover:bg-panel-raised'
           }`}
         >
           Semua ({earthquakes.length})
@@ -164,7 +164,7 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
         <button
           onClick={() => { setActiveFilter('bmkg'); setCurrentPage(1); }}
           className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all ${
-            activeFilter === 'bmkg' ? 'bg-blue-600 text-white shadow-xs' : 'bg-white border border-slate-200 text-blue-700 hover:bg-blue-50'
+            activeFilter === 'bmkg' ? 'bg-blue-600 text-white shadow-xs' : 'bg-panel border border-line text-blue-200 hover:bg-blue-500/10'
           }`}
         >
           <span className="w-2 h-2 rounded-full bg-blue-400"></span>
@@ -174,7 +174,7 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
         <button
           onClick={() => { setActiveFilter('usgs'); setCurrentPage(1); }}
           className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all ${
-            activeFilter === 'usgs' ? 'bg-emerald-600 text-white shadow-xs' : 'bg-white border border-slate-200 text-emerald-700 hover:bg-emerald-50'
+            activeFilter === 'usgs' ? 'bg-emerald-600 text-white shadow-xs' : 'bg-panel border border-line text-emerald-200 hover:bg-emerald-500/10'
           }`}
         >
           <span className="w-2 h-2 rounded-full bg-emerald-400"></span>
@@ -184,7 +184,7 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
         <button
           onClick={() => { setActiveFilter('emsc'); setCurrentPage(1); }}
           className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all ${
-            activeFilter === 'emsc' ? 'bg-purple-600 text-white shadow-xs' : 'bg-white border border-slate-200 text-purple-700 hover:bg-purple-50'
+            activeFilter === 'emsc' ? 'bg-purple-600 text-white shadow-xs' : 'bg-panel border border-line text-purple-200 hover:bg-purple-500/10'
           }`}
         >
           <span className="w-2 h-2 rounded-full bg-purple-400"></span>
@@ -194,7 +194,7 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
         <button
           onClick={() => { setActiveFilter('tsunami'); setCurrentPage(1); }}
           className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
-            activeFilter === 'tsunami' ? 'bg-red-600 text-white shadow-xs' : 'bg-white border border-slate-200 text-red-600 hover:bg-red-50'
+            activeFilter === 'tsunami' ? 'bg-red-600 text-white shadow-xs' : 'bg-panel border border-line text-red-300 hover:bg-red-500/10'
           }`}
         >
           Potensi Tsunami ({earthquakes.filter(e => e.potensiTsunami).length})
@@ -203,7 +203,7 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
         <button
           onClick={() => { setActiveFilter('m60'); setCurrentPage(1); }}
           className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
-            activeFilter === 'm60' ? 'bg-slate-900 text-white shadow-xs' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
+            activeFilter === 'm60' ? 'bg-ink text-white shadow-xs' : 'bg-panel border border-line text-slate-300 hover:bg-panel-raised'
           }`}
         >
           M &ge; 6.0
@@ -212,7 +212,7 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
         <button
           onClick={() => { setActiveFilter('m70'); setCurrentPage(1); }}
           className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
-            activeFilter === 'm70' ? 'bg-slate-900 text-white shadow-xs' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
+            activeFilter === 'm70' ? 'bg-ink text-white shadow-xs' : 'bg-panel border border-line text-slate-300 hover:bg-panel-raised'
           }`}
         >
           M &ge; 7.0 (Megathrust)
@@ -223,9 +223,9 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Left: Earthquake Table (7 cols) */}
         <div className="lg:col-span-7 space-y-4">
-          <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
-            <div className="p-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
-              <span className="font-extrabold text-xs text-slate-700 uppercase tracking-wider">
+          <div className="bg-panel rounded-2xl border border-line overflow-hidden shadow-xs">
+            <div className="p-4 border-b border-line flex items-center justify-between bg-panel-raised">
+              <span className="font-extrabold text-xs text-slate-200 uppercase tracking-wider">
                 Menampilkan {filtered.length} Gempa Asli dari Jejaring Seismik
               </span>
               <span className="text-[11px] text-slate-400 font-medium">Klik baris untuk analisis</span>
@@ -233,7 +233,7 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
 
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="bg-slate-50/80 text-slate-400 font-bold border-b border-slate-100 uppercase tracking-wider text-[10px]">
+                <thead className="bg-panel-raised text-slate-400 font-bold border-b border-line uppercase tracking-wider text-[10px]">
                   <tr>
                     <th className="p-3.5">Waktu</th>
                     <th className="p-3.5">Mag</th>
@@ -242,15 +242,15 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
                     <th className="p-3.5">Tsunami</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-line">
                   {paginatedList.map((eq) => {
                     const isSelected = selectedEq.id === eq.id;
                     const badgeColor =
                       eq.sumber === 'BMKG'
-                        ? 'bg-blue-100 text-blue-800'
+                        ? 'bg-blue-500/20 text-blue-100'
                         : eq.sumber === 'USGS'
-                        ? 'bg-emerald-100 text-emerald-800'
-                        : 'bg-purple-100 text-purple-800';
+                        ? 'bg-emerald-500/20 text-emerald-100'
+                        : 'bg-purple-500/20 text-purple-100';
 
                     return (
                       <tr
@@ -258,12 +258,12 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
                         onClick={() => setSelectedEq(eq)}
                         className={`cursor-pointer transition-colors ${
                           isSelected
-                            ? 'bg-red-50/80 font-semibold'
-                            : 'hover:bg-slate-50'
+                            ? 'bg-red-500/10 font-semibold'
+                            : 'hover:bg-panel-raised'
                         }`}
                       >
-                        <td className="p-3.5 text-slate-600 whitespace-nowrap">
-                          <div className="font-medium text-slate-900">{eq.waktu}</div>
+                        <td className="p-3.5 text-slate-300 whitespace-nowrap">
+                          <div className="font-medium text-white">{eq.waktu}</div>
                           <div className="text-[10px] text-slate-400">{eq.waktuRelatif}</div>
                         </td>
                         <td className="p-3.5">
@@ -278,7 +278,7 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
                           </span>
                         </td>
                         <td className="p-3.5 max-w-[200px]">
-                          <div className="font-bold text-slate-800 truncate">{eq.lokasi}</div>
+                          <div className="font-bold text-white truncate">{eq.lokasi}</div>
                           <div className="flex items-center gap-1.5 mt-0.5">
                             <span className={`px-1.5 py-0.2 rounded text-[9px] font-bold ${badgeColor}`}>
                               {eq.sumber}
@@ -286,16 +286,16 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
                             <span className="text-[10px] text-slate-400 truncate">{eq.koordinat}</span>
                           </div>
                         </td>
-                        <td className="p-3.5 text-slate-600 whitespace-nowrap font-medium">
+                        <td className="p-3.5 text-slate-300 whitespace-nowrap font-medium">
                           {eq.kedalaman}
                         </td>
                         <td className="p-3.5 whitespace-nowrap">
                           {eq.potensiTsunami ? (
-                            <span className="px-2 py-0.5 rounded-md bg-red-100 text-red-700 font-extrabold text-[10px] border border-red-200">
+                            <span className="px-2 py-0.5 rounded-md bg-red-500/20 text-red-200 font-extrabold text-[10px] border border-red-400/40">
                               YA
                             </span>
                           ) : (
-                            <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-500 font-semibold text-[10px]">
+                            <span className="px-2 py-0.5 rounded-md bg-panel-raised text-slate-300 font-semibold text-[10px]">
                               Tanpa peringatan
                             </span>
                           )}
@@ -309,24 +309,24 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
 
             {/* Pagination Controls */}
             {totalPages > 1 && (
-              <div className="p-3.5 border-t border-slate-100 flex items-center justify-between text-xs">
-                <span className="text-slate-500 font-medium">
+              <div className="p-3.5 border-t border-line flex items-center justify-between text-xs">
+                <span className="text-slate-300 font-medium">
                   Halaman {currentPage} dari {totalPages}
                 </span>
                 <div className="flex items-center gap-1.5">
                   <button
                     disabled={currentPage <= 1}
                     onClick={() => setCurrentPage(p => p - 1)}
-                    className="p-1.5 rounded-lg border border-slate-200 disabled:opacity-40 hover:bg-slate-50 cursor-pointer"
+                    className="p-1.5 rounded-lg border border-line disabled:opacity-40 hover:bg-panel-raised cursor-pointer"
                   >
-                    <ChevronLeft className="w-4 h-4 text-slate-600" />
+                    <ChevronLeft className="w-4 h-4 text-slate-300" />
                   </button>
                   <button
                     disabled={currentPage >= totalPages}
                     onClick={() => setCurrentPage(p => p + 1)}
-                    className="p-1.5 rounded-lg border border-slate-200 disabled:opacity-40 hover:bg-slate-50 cursor-pointer"
+                    className="p-1.5 rounded-lg border border-line disabled:opacity-40 hover:bg-panel-raised cursor-pointer"
                   >
-                    <ChevronRight className="w-4 h-4 text-slate-600" />
+                    <ChevronRight className="w-4 h-4 text-slate-300" />
                   </button>
                 </div>
               </div>
@@ -336,12 +336,12 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
 
         {/* Right: Selected Earthquake Detailed View (5 cols) matching screenshot */}
         <div className="lg:col-span-5 space-y-4">
-          <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-5">
+          <div className="bg-panel rounded-2xl border border-line p-6 shadow-xs space-y-5">
             {/* Header Selected Gempa */}
             <div className="flex items-start justify-between gap-3">
               <div>
                 <div className="flex items-center gap-2 mb-1">
-                  <span className="text-[11px] font-extrabold text-red-600 uppercase tracking-wider">
+                  <span className="text-[11px] font-extrabold text-red-300 uppercase tracking-wider">
                     GEMPA TERKINI (TERPILIH)
                   </span>
                   {selectedEq.potensiTsunami && (
@@ -350,17 +350,17 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
                     </span>
                   )}
                 </div>
-                <h3 className="font-extrabold text-slate-900 text-lg leading-snug">
+                <h3 className="font-extrabold text-white text-lg leading-snug">
                   M {selectedEq.magnitudo} - {selectedEq.lokasi}
                 </h3>
-                <p className="text-xs text-slate-500 mt-1 font-medium">
+                <p className="text-xs text-slate-300 mt-1 font-medium">
                   {selectedEq.waktu} ({selectedEq.waktuRelatif})
                 </p>
               </div>
 
               <button
                 onClick={() => handleShare(selectedEq)}
-                className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors shrink-0 cursor-pointer"
+                className="p-2 rounded-xl bg-panel-raised hover:bg-ink text-slate-200 transition-colors shrink-0 cursor-pointer"
                 title="Bagikan data gempa ini"
               >
                 <Share2 className="w-4 h-4" />
@@ -369,18 +369,18 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
 
             {/* 3 Metric Cards */}
             <div className="grid grid-cols-3 gap-2.5">
-              <div className="p-3 rounded-2xl bg-slate-50 border border-slate-100 text-center">
+              <div className="p-3 rounded-2xl bg-panel-raised border border-line text-center">
                 <span className="text-[10px] font-bold text-slate-400 uppercase block">Jarak</span>
-                <span className="font-black text-slate-800 text-sm mt-0.5 block">{distanceText}</span>
+                <span className="font-black text-white text-sm mt-0.5 block">{distanceText}</span>
               </div>
-              <div className="p-3 rounded-2xl bg-slate-50 border border-slate-100 text-center">
+              <div className="p-3 rounded-2xl bg-panel-raised border border-line text-center">
                 <span className="text-[10px] font-bold text-slate-400 uppercase block">Kedalaman</span>
-                <span className="font-black text-slate-800 text-sm mt-0.5 block">{selectedEq.kedalaman}</span>
+                <span className="font-black text-white text-sm mt-0.5 block">{selectedEq.kedalaman}</span>
               </div>
-              <div className="p-3 rounded-2xl bg-slate-50 border border-slate-100 text-center">
+              <div className="p-3 rounded-2xl bg-panel-raised border border-line text-center">
                 <span className="text-[10px] font-bold text-slate-400 uppercase block">Sumber</span>
                 <span className={`font-black text-sm mt-0.5 block ${
-                  selectedEq.sumber === 'BMKG' ? 'text-blue-700' : selectedEq.sumber === 'USGS' ? 'text-emerald-700' : 'text-purple-700'
+                  selectedEq.sumber === 'BMKG' ? 'text-blue-200' : selectedEq.sumber === 'USGS' ? 'text-emerald-200' : 'text-purple-200'
                 }`}>
                   {selectedEq.sumber}
                 </span>
@@ -392,27 +392,28 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
               earthquake={selectedEq}
               userLocation={userLocation}
               heightClassName="h-52 w-full"
+              dark
             />
 
             {/* BMKG Shakemap Image Card if available */}
             {selectedEq.shakemapUrl && (
-              <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+              <div className="p-4 rounded-2xl bg-panel-raised border border-line space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-extrabold text-slate-800 flex items-center gap-1.5">
-                    <ImageIcon className="w-3.5 h-3.5 text-blue-600" />
+                  <span className="text-xs font-extrabold text-white flex items-center gap-1.5">
+                    <ImageIcon className="w-3.5 h-3.5 text-blue-300" />
                     <span>Peta Guncangan BMKG (Shakemap)</span>
                   </span>
                   <a
                     href={selectedEq.shakemapUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="text-[11px] font-bold text-blue-600 hover:underline flex items-center gap-1"
+                    className="text-[11px] font-bold text-blue-300 hover:underline flex items-center gap-1"
                   >
                     <span>Perbesar</span>
                     <ExternalLink className="w-3 h-3" />
                   </a>
                 </div>
-                <div className="rounded-xl overflow-hidden border border-slate-200 bg-white">
+                <div className="rounded-xl overflow-hidden border border-line bg-panel">
                   <img
                     src={selectedEq.shakemapUrl}
                     alt="BMKG Shakemap MMI"
@@ -422,7 +423,7 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
                   />
                 </div>
                 {selectedEq.dirasakan && (
-                  <p className="text-[11px] text-slate-600 font-medium italic">
+                  <p className="text-[11px] text-slate-300 font-medium italic">
                     Skala MMI Dirasakan: {selectedEq.dirasakan}
                   </p>
                 )}
@@ -430,9 +431,9 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
             )}
 
             {/* Official Source Bulletin Box */}
-            <div className="p-4 rounded-2xl bg-red-50 border border-red-200 space-y-2">
+            <div className="p-4 rounded-2xl bg-red-500/10 border border-red-400/40 space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-black text-red-700 uppercase tracking-wider">
+                <span className="text-xs font-black text-red-200 uppercase tracking-wider">
                   {tsunamiStatement(selectedEq).title}
                 </span>
                 {selectedEq.eventUrl ? (
@@ -440,7 +441,7 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
                     href={selectedEq.eventUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="flex items-center gap-1 text-[11px] font-bold text-red-700 hover:underline"
+                    className="flex items-center gap-1 text-[11px] font-bold text-red-200 hover:underline"
                   >
                     <span>Detail USGS</span>
                     <ExternalLink className="w-3 h-3" />
@@ -450,34 +451,34 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
                     href="https://inatews.bmkg.go.id"
                     target="_blank"
                     rel="noreferrer"
-                    className="flex items-center gap-1 text-[11px] font-bold text-red-700 hover:underline"
+                    className="flex items-center gap-1 text-[11px] font-bold text-red-200 hover:underline"
                   >
                     <span>InaTEWS BMKG</span>
                     <ExternalLink className="w-3 h-3" />
                   </a>
                 )}
               </div>
-              <p className="text-xs text-slate-700 leading-relaxed font-medium">
+              <p className="text-xs text-slate-200 leading-relaxed font-medium">
                 {tsunamiStatement(selectedEq).detail}
               </p>
             </div>
 
             {/* Langkah Tanggap Bencana */}
             <div className="space-y-2.5">
-              <span className="text-xs font-extrabold text-slate-800 uppercase tracking-wider">
+              <span className="text-xs font-extrabold text-white uppercase tracking-wider">
                 Langkah Tanggap Bencana:
               </span>
-              <div className="space-y-1.5 text-xs text-slate-600">
+              <div className="space-y-1.5 text-xs text-slate-300">
                 <div className="flex items-center gap-2">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-300 shrink-0" />
                   <span>Jarak episenter ke posisi Anda: {distanceText}.</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-300 shrink-0" />
                   <span>Cek posisi elevasi Anda saat ini di tab Peta Evakuasi.</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-300 shrink-0" />
                   <span>Bunyikan alarm evakuasi untuk memperingatkan warga sekitar.</span>
                 </div>
               </div>

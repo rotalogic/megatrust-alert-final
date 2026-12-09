@@ -31,11 +31,11 @@ function classifyTsunami(earthquake: Earthquake | null, runupMeters: number): Ts
 }
 
 const CATEGORY_STYLE: Record<TsunamiCategory, { text: string; dot: string }> = {
-  AWAS: { text: 'text-red-700', dot: 'bg-red-600' },
-  SIAGA: { text: 'text-amber-700', dot: 'bg-amber-500' },
-  WASPADA: { text: 'text-amber-600', dot: 'bg-amber-400' },
-  'TANPA PERINGATAN': { text: 'text-slate-700', dot: 'bg-slate-500' },
-  'BELUM ADA DATA GEMPA': { text: 'text-slate-700', dot: 'bg-slate-400' },
+  AWAS: { text: 'text-red-200', dot: 'bg-red-600' },
+  SIAGA: { text: 'text-amber-200', dot: 'bg-amber-500' },
+  WASPADA: { text: 'text-amber-300', dot: 'bg-amber-400' },
+  'TANPA PERINGATAN': { text: 'text-slate-200', dot: 'bg-slate-500' },
+  'BELUM ADA DATA GEMPA': { text: 'text-slate-200', dot: 'bg-slate-400' },
 };
 
 function easeInOutQuad(t: number): number {
@@ -91,8 +91,8 @@ export const ElevationHazardDiagram: React.FC<ElevationHazardDiagramProps> = ({
   const seaSurfaceY = yFor(0);
 
   return (
-    <div className="relative rounded-2xl bg-gradient-to-b from-sky-50 via-slate-50 to-slate-100 border border-slate-200 overflow-hidden">
-      <div className="absolute top-3 right-3 z-10 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/90 border border-slate-200 shadow-xs">
+    <div className="relative rounded-2xl bg-gradient-to-b from-sky-50 via-slate-50 to-slate-100 border border-line overflow-hidden">
+      <div className="absolute top-3 right-3 z-10 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-panel/90 border border-line shadow-xs">
         <span className={`w-2 h-2 rounded-full ${style.dot} ${category === 'AWAS' ? 'animate-pulse' : ''}`} />
         <span className={`text-[10px] font-black tracking-wide ${style.text}`}>{category}</span>
       </div>
@@ -181,7 +181,7 @@ export const ElevationHazardDiagram: React.FC<ElevationHazardDiagramProps> = ({
         )}
       </svg>
 
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 px-4 pb-3 -mt-1 text-[10px] font-semibold text-slate-600">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 px-4 pb-3 -mt-1 text-[10px] font-semibold text-slate-300">
         <span className="flex items-center gap-1.5">
           <span className="w-2.5 h-2.5 rounded-sm bg-red-500/60" /> Zona Bahaya Gelombang
         </span>
