@@ -56,11 +56,11 @@ export const AuthView: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4 sm:p-6">
+    <div className="app-backdrop min-h-screen flex items-center justify-center p-4 sm:p-6">
       <div className="w-full max-w-md">
         <div className="flex flex-col items-center mb-4">
           <img src="/logo.png" alt="MegaTrust Alert" width={176} height={176} className="w-44 h-44" />
-          <p className="text-xs text-slate-600 font-medium text-center">
+          <p className="text-xs text-white font-bold text-center [text-shadow:0_1px_4px_rgb(0_0_0/0.95)]">
             Lebih Cepat. Lebih Siap. Lebih Aman.
           </p>
         </div>

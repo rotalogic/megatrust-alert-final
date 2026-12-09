@@ -15,6 +15,32 @@
   }
 }
 
+/* A fixed layer rather than background-attachment: fixed, which iOS ignores. */
+.app-backdrop {
+  isolation: isolate;
+}
+
+.app-backdrop::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: #0a1022 url('/bg-desktop.webp') center / cover no-repeat;
+}
+
+/* The wide picture has a logo in its corner that the sidebar would cut in half. */
+@media (orientation: landscape) {
+  .app-backdrop::before {
+    top: -20vh;
+  }
+}
+
+@media (orientation: portrait) {
+  .app-backdrop::before {
+    background-image: url('/bg-mobile.webp');
+  }
+}
+
 @keyframes subtle-pulse {
   0%, 100% { opacity: 1; transform: scale(1); }
   50% { opacity: 0.4; transform: scale(1.18); }

@@ -28,34 +28,15 @@ export const AlarmSimulationModal: React.FC<AlarmSimulationModalProps> = ({
   onNavigateToMap,
 }) => {
   const [isPlaying, setIsPlaying] = useState(false);
-  const [secondsLeft, setSecondsLeft] = useState(30);
 
   useEffect(() => {
     if (isOpen) {
       setIsPlaying(true);
-      setSecondsLeft(30);
-      sirenPlayer.start(30, () => {
-        setIsPlaying(false);
-      });
-
-      const interval = setInterval(() => {
-        setSecondsLeft((prev) => {
-          if (prev <= 1) {
-            clearInterval(interval);
-            return 0;
-          }
-          return prev - 1;
-        });
-      }, 1000);
-
-      return () => {
-        clearInterval(interval);
-        sirenPlayer.stop();
-      };
-    } else {
-      sirenPlayer.stop();
-      setIsPlaying(false);
+      sirenPlayer.start();
+      return () => sirenPlayer.stop();
     }
+    sirenPlayer.stop();
+    setIsPlaying(false);
   }, [isOpen]);
 
   const toggleSound = () => {
@@ -63,7 +44,7 @@ export const AlarmSimulationModal: React.FC<AlarmSimulationModalProps> = ({
       sirenPlayer.stop();
       setIsPlaying(false);
     } else {
-      sirenPlayer.start(secondsLeft > 0 ? secondsLeft : 30, () => setIsPlaying(false));
+      sirenPlayer.start();
       setIsPlaying(true);
     }
   };
@@ -100,7 +81,7 @@ export const AlarmSimulationModal: React.FC<AlarmSimulationModalProps> = ({
                   {!earthquake ? 'Alarm manual' : earthquake.isDrill ? 'Simulasi latihan' : 'Peringatan darurat'}
                 </span>
                 <span className="bg-white/20 text-xs px-2 py-0.5 rounded-full font-bold">
-                  {secondsLeft}s
+                  {isPlaying ? 'Berulang' : 'Senyap'}
                 </span>
               </div>
               <div className="flex items-center gap-2 text-xs text-red-100 font-medium">
@@ -202,7 +183,7 @@ export const AlarmSimulationModal: React.FC<AlarmSimulationModalProps> = ({
               className="flex-1 flex items-center justify-center gap-2 py-3 px-4 rounded-xl font-bold text-sm bg-red-600 hover:bg-red-700 text-white shadow-lg shadow-red-500/25 transition-all"
             >
               <Compass className="w-4 h-4" />
-              <span>Buka Rute Evakuasi</span>
+              <span>Buka Peta</span>
               <ArrowRight className="w-4 h-4" />
             </button>
           </div>

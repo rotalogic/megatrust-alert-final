@@ -97,7 +97,19 @@ class SirenPlayer {
     }
   }
 
-  public start(durationSeconds = 30, onEnd?: () => void) {
+  private scheduleStop(durationSeconds: number, onEnd?: () => void) {
+    if (this.timerId) clearTimeout(this.timerId);
+    this.timerId = null;
+    // setTimeout would treat Infinity as zero.
+    if (!Number.isFinite(durationSeconds)) return;
+    this.timerId = window.setTimeout(() => {
+      this.stop();
+      if (onEnd) onEnd();
+    }, durationSeconds * 1000);
+  }
+
+  /** Repeats until stop() is called unless a duration is given. */
+  public start(durationSeconds = Infinity, onEnd?: () => void) {
     if (this.isRunning) return;
     this.isRunning = true;
 
@@ -126,22 +138,22 @@ class SirenPlayer {
 
   private playViaAudioElement(src: string, durationSeconds: number, onEnd?: () => void) {
     try {
-      this.audioElement = new Audio(src);
-      this.audioElement.loop = true;
-      this.audioElement.volume = this.volume;
+      const element = new Audio(src);
+      this.audioElement = element;
+      element.loop = true;
+      element.volume = this.volume;
 
-      const playPromise = this.audioElement.play();
+      const playPromise = element.play();
       if (playPromise !== undefined) {
         playPromise.catch((err) => {
+          // Stopping before playback began also rejects; a fallback then could never be stopped.
+          if (this.audioElement !== element) return;
           console.warn('HTMLAudioElement play prevented, falling back to WebAudio synthesis:', err);
           this.playSynthesizedWail(durationSeconds, onEnd);
         });
       }
 
-      this.timerId = window.setTimeout(() => {
-        this.stop();
-        if (onEnd) onEnd();
-      }, durationSeconds * 1000);
+      this.scheduleStop(durationSeconds, onEnd);
 
     } catch (e) {
       console.warn('Audio tag failed, fallback to WebAudio:', e);
@@ -166,7 +178,7 @@ class SirenPlayer {
 
       const now = this.audioCtx.currentTime;
       // Real mechanical tsunami siren cycle: rise to ~820 Hz then fall to ~420 Hz every 4 seconds
-      for (let i = 0; i < durationSeconds; i += 4) {
+      for (let i = 0; i < Math.min(durationSeconds, 3600); i += 4) {
         this.oscillator1.frequency.setValueAtTime(420, now + i);
         this.oscillator1.frequency.exponentialRampToValueAtTime(820, now + i + 2);
         this.oscillator1.frequency.exponentialRampToValueAtTime(420, now + i + 4);
@@ -182,10 +194,7 @@ class SirenPlayer {
       this.oscillator1.start();
       this.oscillator2.start();
 
-      this.timerId = window.setTimeout(() => {
-        this.stop();
-        if (onEnd) onEnd();
-      }, durationSeconds * 1000);
+      this.scheduleStop(durationSeconds, onEnd);
     } catch (e) {
       console.warn('WebAudio failed:', e);
     }
@@ -215,10 +224,7 @@ class SirenPlayer {
       this.oscillator1.start();
       this.oscillator2.start();
 
-      this.timerId = window.setTimeout(() => {
-        this.stop();
-        if (onEnd) onEnd();
-      }, durationSeconds * 1000);
+      this.scheduleStop(durationSeconds, onEnd);
     } catch (e) {
       console.warn('EAS synthesis failed:', e);
     }

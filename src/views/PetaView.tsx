@@ -244,7 +244,7 @@ export const PetaView: React.FC<PetaViewProps> = ({
               />
             </div>
 
-            <div className="text-[11px] text-slate-500 flex items-center justify-between px-2">
+            <div className="text-[11px] text-slate-600 flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-white">
               <span className="flex items-center gap-1.5">
                 <LocateFixed className="w-3.5 h-3.5 text-red-600" />
                 <span>Tip: Klik atau geser pin merah pada peta untuk menyesuaikan lokasi awal Anda.</span>

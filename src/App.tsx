@@ -171,7 +171,7 @@ function AuthenticatedApp({ user, onLogout }: { user: SessionUser; onLogout: () 
     if (sos.status !== 'dispatched') return;
     const ring = () => {
       setIsAudioPlaying(true);
-      sirenPlayer.start();
+      sirenPlayer.start(30);
     };
     ring();
     const repeat = setInterval(ring, 15 * 60 * 1000);
@@ -269,7 +269,7 @@ function AuthenticatedApp({ user, onLogout }: { user: SessionUser; onLogout: () 
   };
 
   return (
-    <div className="min-h-screen bg-[#edf2f8] text-slate-800 flex flex-col lg:flex-row font-sans">
+    <div className="app-backdrop min-h-screen text-slate-800 flex flex-col lg:flex-row font-sans">
       {/* Sidebar Navigation */}
       <Sidebar
         currentTab={currentTab}
@@ -485,7 +485,7 @@ export default function App() {
 
   if (isPending && !hasResolvedOnce.current) {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center">
+      <div className="app-backdrop min-h-screen flex items-center justify-center">
         <Loader2 className="w-6 h-6 text-red-600 animate-spin" />
       </div>
     );
