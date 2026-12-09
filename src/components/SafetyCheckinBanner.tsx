@@ -62,10 +62,10 @@ export const SafetyCheckinBanner: React.FC<SafetyCheckinBannerProps> = ({
       : t('Menyala otomatis saat ada gempa M {v} ke atas dalam {radiusKm} km, selama aplikasi terbuka.', { v: autoTrigger.minMagnitude.toFixed(1), radiusKm: autoTrigger.radiusKm });
 
   const warning = reachWarning && (
-    <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-amber-400/40 bg-amber-500/10 p-3 text-amber-100">
+    <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-amber-400/40 bg-amber-500/10 p-3 text-tone-amber-100">
       <AlertTriangle className="w-4 h-4 shrink-0" />
       <p className="flex-1 min-w-48 text-xs font-bold">{reachWarning}</p>
-      <button onClick={onOpenContacts} className="min-h-11 px-3 rounded-lg bg-panel border border-amber-400/50 text-amber-100 hover:bg-panel-raised text-xs font-bold cursor-pointer">
+      <button onClick={onOpenContacts} className="min-h-11 px-3 rounded-lg bg-panel border border-amber-400/50 text-tone-amber-100 hover:bg-panel-raised text-xs font-bold cursor-pointer">
         {t('Atur Kontak')}
       </button>
     </div>
@@ -76,15 +76,15 @@ export const SafetyCheckinBanner: React.FC<SafetyCheckinBannerProps> = ({
       <div className="bg-panel rounded-2xl border border-line p-5 h-full">
         <div className="flex flex-col justify-between gap-4">
           <div className="flex items-start gap-3">
-            <div className="w-10 h-10 rounded-xl bg-red-500/15 text-red-300 flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-red-500/15 text-tone-red-300 flex items-center justify-center shrink-0">
               <Clock className="w-5 h-5" />
             </div>
             <div>
-              <p className="font-extrabold text-sm text-white">{t('Timer SOS belum aktif ({duration})', { duration })}</p>
-              <p className="text-xs text-slate-300 mt-1 leading-relaxed">
+              <p className="font-extrabold text-sm text-fg">{t('Timer SOS belum aktif ({duration})', { duration })}</p>
+              <p className="text-xs text-fg-3 mt-1 leading-relaxed">
                 {t('Kalau "Saya Aman" tidak ditekan sampai waktu habis, lokasi Anda dikirim ke {otomatis} kontak otomatis.', { otomatis: reach.otomatis })}
               </p>
-              <p className={`text-xs mt-1 font-bold leading-relaxed ${autoTrigger === 'no-location' || autoTrigger === 'no-feed' ? 'text-amber-300' : 'text-slate-300'}`}>
+              <p className={`text-xs mt-1 font-bold leading-relaxed ${autoTrigger === 'no-location' || autoTrigger === 'no-feed' ? 'text-tone-amber-300' : 'text-fg-3'}`}>
                 {triggerNote}
               </p>
             </div>
@@ -100,7 +100,7 @@ export const SafetyCheckinBanner: React.FC<SafetyCheckinBannerProps> = ({
             <button
               id="btn-test-quick-countdown"
               onClick={() => onStartCountdown(30)}
-              className="min-h-11 px-3.5 rounded-xl bg-panel hover:bg-panel-raised text-slate-100 border border-line text-xs font-bold cursor-pointer"
+              className="min-h-11 px-3.5 rounded-xl bg-panel hover:bg-panel-raised text-fg border border-line text-xs font-bold cursor-pointer"
               title={t('Pesan yang terkirim diberi label uji coba')}
             >
               {t('Uji Coba 30 Detik')}
@@ -118,14 +118,14 @@ export const SafetyCheckinBanner: React.FC<SafetyCheckinBannerProps> = ({
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-[11px] font-black text-red-300">{sos.isTest ? t('UJI COBA') : t('PEMANTAUAN KESELAMATAN')}</span>
-              <span className="px-2 py-0.5 rounded-md bg-panel-raised border border-line text-white text-[11px] font-black font-mono">
+              <span className="text-[11px] font-black text-tone-red-300">{sos.isTest ? t('UJI COBA') : t('PEMANTAUAN KESELAMATAN')}</span>
+              <span className="px-2 py-0.5 rounded-md bg-panel-raised border border-line text-fg text-[11px] font-black font-mono">
                 {t('{formatTimeLeft} tersisa', { formatTimeLeft: formatTimeLeft(sos.secondsLeft) })}
               </span>
             </div>
-            <h4 className="text-sm font-black text-white mt-1">{t('Tekan "Saya Aman" sebelum waktu habis')}</h4>
-            {sos.reason && <p className="text-xs font-bold text-red-200 mt-0.5">{t('Dinyalakan otomatis: {reason}', { reason: sos.reason })}</p>}
-            <p role="status" className={`text-xs mt-0.5 font-medium ${sos.serverBacked ? 'text-slate-300' : 'text-red-300'}`}>
+            <h4 className="text-sm font-black text-fg mt-1">{t('Tekan "Saya Aman" sebelum waktu habis')}</h4>
+            {sos.reason && <p className="text-xs font-bold text-tone-red-200 mt-0.5">{t('Dinyalakan otomatis: {reason}', { reason: sos.reason })}</p>}
+            <p role="status" className={`text-xs mt-0.5 font-medium ${sos.serverBacked ? 'text-fg-3' : 'text-tone-red-300'}`}>
               {sos.serverBacked
                 ? t('Tercatat di server: SOS tetap terkirim ke kontak otomatis walau HP ini mati.')
                 : t('Belum tercatat di server. Biarkan halaman ini terbuka; kalau HP mati, SOS tidak terkirim.')}
@@ -143,7 +143,7 @@ export const SafetyCheckinBanner: React.FC<SafetyCheckinBannerProps> = ({
             <button
               id="btn-force-sos-now"
               onClick={onSendNow}
-              className="min-h-11 px-3.5 rounded-xl bg-panel text-red-200 border border-red-400/50 hover:bg-panel-raised text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+              className="min-h-11 px-3.5 rounded-xl bg-panel text-tone-red-200 border border-red-400/50 hover:bg-panel-raised text-xs font-bold flex items-center gap-1.5 cursor-pointer"
             >
               <Send className="w-4 h-4" />
               {t('Kirim SOS Sekarang')}
@@ -165,15 +165,15 @@ export const SafetyCheckinBanner: React.FC<SafetyCheckinBannerProps> = ({
       >
         <div className="flex items-center gap-3">
           {sos.safePending ? (
-            <Loader2 className="w-6 h-6 text-red-300 animate-spin shrink-0" />
+            <Loader2 className="w-6 h-6 text-tone-red-300 animate-spin shrink-0" />
           ) : (
-            <CheckCircle2 className="w-6 h-6 text-emerald-300 shrink-0" />
+            <CheckCircle2 className="w-6 h-6 text-tone-emerald-300 shrink-0" />
           )}
           <div>
-            <p className={`font-extrabold text-xs ${sos.safePending ? 'text-red-100' : 'text-emerald-100'}`}>
+            <p className={`font-extrabold text-xs ${sos.safePending ? 'text-tone-red-100' : 'text-tone-emerald-100'}`}>
               {sos.safePending ? t('"Saya Aman" belum sampai ke server') : t('Anda sudah menyatakan aman')}
             </p>
-            <p className={`text-[11px] mt-0.5 ${sos.safePending ? 'text-red-200' : 'text-emerald-200'}`}>
+            <p className={`text-[11px] mt-0.5 ${sos.safePending ? 'text-tone-red-200' : 'text-tone-emerald-200'}`}>
               {sos.safePending
                 ? t('Mencoba lagi otomatis. Jangan tutup halaman, atau server tetap mengirim SOS.')
                 : t('Timer berhenti dan tidak ada SOS yang akan dikirim.')}
@@ -182,7 +182,7 @@ export const SafetyCheckinBanner: React.FC<SafetyCheckinBannerProps> = ({
         </div>
         <button
           onClick={() => onStartCountdown(durationSeconds)}
-          className="min-h-11 px-3 rounded-xl bg-panel border border-line text-slate-100 hover:bg-panel-raised text-xs font-bold flex items-center gap-1.5 shrink-0 cursor-pointer"
+          className="min-h-11 px-3 rounded-xl bg-panel border border-line text-fg hover:bg-panel-raised text-xs font-bold flex items-center gap-1.5 shrink-0 cursor-pointer"
         >
           <RotateCcw className="w-3.5 h-3.5" />
           {t('Mulai Timer Baru')}

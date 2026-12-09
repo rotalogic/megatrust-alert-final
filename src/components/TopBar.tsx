@@ -65,14 +65,14 @@ export const TopBar: React.FC<TopBarProps> = ({
   }, []);
 
   return (
-    <header className="sticky top-0 z-30 bg-ink border-b border-line px-4 lg:px-6 py-3">
+    <header className="sticky top-0 z-30 bg-shell border-b border-line px-4 lg:px-6 py-3">
       <div className="flex items-center justify-between gap-3">
         {/* Left Side: Mobile toggle + Location Pill */}
         <div className="flex items-center gap-2 sm:gap-3 min-w-0">
           <button
             id="btn-mobile-menu"
             onClick={onToggleMobileMenu}
-            className="min-h-11 min-w-11 flex items-center justify-center rounded-xl text-slate-200 hover:bg-panel-raised lg:hidden cursor-pointer"
+            className="min-h-11 min-w-11 flex items-center justify-center rounded-xl text-fg-2 hover:bg-panel-raised lg:hidden cursor-pointer"
             aria-label={t('Buka navigasi')}
           >
             <Menu className="w-5 h-5" />
@@ -84,24 +84,24 @@ export const TopBar: React.FC<TopBarProps> = ({
             onClick={onChangeLocation}
             className={`flex items-center gap-2 min-w-0 min-h-11 px-3 py-1.5 rounded-full border transition-colors text-xs font-semibold cursor-pointer ${
               userLocation.isRealGps 
-                ? 'bg-emerald-500/10 hover:bg-emerald-500/20 border-emerald-400/40 text-emerald-100'
-                : 'bg-panel hover:bg-panel-raised border-line text-slate-200'
+                ? 'bg-emerald-500/10 hover:bg-emerald-500/20 border-emerald-400/40 text-tone-emerald-100'
+                : 'bg-panel hover:bg-panel-raised border-line text-fg-2'
             }`}
             title={t('Klik untuk ubah atau deteksi lokasi GPS riil')}
           >
-            <MapPin className={`w-3.5 h-3.5 shrink-0 ${userLocation.isRealGps ? 'text-emerald-300' : 'text-red-400'}`} />
-            <span className="hidden sm:inline text-slate-300">
+            <MapPin className={`w-3.5 h-3.5 shrink-0 ${userLocation.isRealGps ? 'text-tone-emerald-300' : 'text-red-400'}`} />
+            <span className="hidden sm:inline text-fg-3">
               {userLocation.isRealGps ? t('GPS Riil:') : t('Lokasi Anda:')}
             </span>
-            <span className="font-bold text-white truncate max-w-[150px] sm:max-w-[240px]">
+            <span className="font-bold text-fg truncate max-w-[150px] sm:max-w-[240px]">
               {t(userLocation.nama)}
             </span>
             <span className={`hidden sm:inline shrink-0 whitespace-nowrap text-[10px] font-bold px-1.5 py-0.2 rounded-full ${
               elevationZone(userLocation) === 'low'
-                ? 'bg-red-500/20 text-red-200'
+                ? 'bg-red-500/20 text-tone-red-200'
                 : elevationZone(userLocation) === 'high'
-                ? 'bg-emerald-500/20 text-emerald-200'
-                : 'bg-panel-raised text-slate-300'
+                ? 'bg-emerald-500/20 text-tone-emerald-200'
+                : 'bg-panel-raised text-fg-3'
             }`}>
               {knownElevation(userLocation) ?? '?'} {' '}{t('mdpl')}
             </span>
@@ -110,13 +110,13 @@ export const TopBar: React.FC<TopBarProps> = ({
                 {t('GPS Asli')}
               </span>
             )}
-            <ChevronDown className="w-3.5 h-3.5 text-slate-300" />
+            <ChevronDown className="w-3.5 h-3.5 text-fg-3" />
           </button>
         </div>
 
         {/* Center: Mode Siaga & Auto-Alarm Banner */}
         {isMonitoring && (
-          <div className="hidden 2xl:flex shrink-0 whitespace-nowrap items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-red-500/10 border border-red-500/40 text-red-200 text-xs font-medium">
+          <div className="hidden 2xl:flex shrink-0 whitespace-nowrap items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-red-500/10 border border-red-500/40 text-tone-red-200 text-xs font-medium">
             <span className="relative flex h-2.5 w-2.5">
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
               <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-red-600"></span>
@@ -149,8 +149,8 @@ export const TopBar: React.FC<TopBarProps> = ({
           </div>
 
           {/* Time indicator */}
-          <div className="hidden xl:flex items-center gap-1.5 text-xs text-slate-300 font-medium px-2.5 py-2 bg-panel rounded-lg border border-line">
-            <Clock className="w-3.5 h-3.5 text-slate-400" />
+          <div className="hidden xl:flex items-center gap-1.5 text-xs text-fg-3 font-medium px-2.5 py-2 bg-panel rounded-lg border border-line">
+            <Clock className="w-3.5 h-3.5 text-fg-4" />
             <span>{timeString}</span>
           </div>
 
@@ -158,7 +158,7 @@ export const TopBar: React.FC<TopBarProps> = ({
           <button
             id="btn-notifications-toggle"
             onClick={onOpenNotifications}
-            className="relative min-h-11 min-w-11 flex items-center justify-center rounded-xl text-slate-200 hover:bg-panel-raised transition-colors cursor-pointer"
+            className="relative min-h-11 min-w-11 flex items-center justify-center rounded-xl text-fg-2 hover:bg-panel-raised transition-colors cursor-pointer"
             aria-label={t('Pemberitahuan darurat')}
           >
             <Bell className="w-5 h-5" />
@@ -181,7 +181,7 @@ export const TopBar: React.FC<TopBarProps> = ({
               <div className="w-7 h-7 rounded-full bg-red-600 text-white font-bold text-xs flex items-center justify-center">
                 {initials}
               </div>
-              <span className="text-xs font-bold text-slate-100 hidden lg:inline max-w-[120px] truncate">
+              <span className="text-xs font-bold text-fg hidden lg:inline max-w-[120px] truncate">
                 {user.name}
               </span>
             </button>
@@ -191,11 +191,11 @@ export const TopBar: React.FC<TopBarProps> = ({
                 <div className="fixed inset-0 z-40" onClick={() => setIsProfileMenuOpen(false)} />
                 <div className="absolute right-0 top-full mt-2 w-56 bg-panel rounded-xl border border-line z-50 overflow-hidden">
                   <div className="px-3.5 py-3 border-b border-line">
-                    <p className="text-xs font-bold text-white truncate">{user.name}</p>
-                    <p className="text-[11px] text-slate-300 truncate">{user.email}</p>
+                    <p className="text-xs font-bold text-fg truncate">{user.name}</p>
+                    <p className="text-[11px] text-fg-3 truncate">{user.email}</p>
                   </div>
                   {isTimerRunning && (
-                    <p className="px-3.5 py-2.5 text-[11px] leading-relaxed text-amber-100 bg-amber-500/15">
+                    <p className="px-3.5 py-2.5 text-[11px] leading-relaxed text-tone-amber-100 bg-amber-500/15">
                       {t('Timer SOS tetap berjalan di server setelah Anda keluar.')}
                     </p>
                   )}
@@ -204,7 +204,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                       setIsProfileMenuOpen(false);
                       onLogout();
                     }}
-                    className="w-full min-h-11 flex items-center gap-2 px-3.5 py-2.5 text-xs font-bold text-red-300 hover:bg-panel-raised transition-colors cursor-pointer"
+                    className="w-full min-h-11 flex items-center gap-2 px-3.5 py-2.5 text-xs font-bold text-tone-red-300 hover:bg-panel-raised transition-colors cursor-pointer"
                   >
                     <LogOut className="w-3.5 h-3.5" />
                     <span>{t('Keluar')}</span>

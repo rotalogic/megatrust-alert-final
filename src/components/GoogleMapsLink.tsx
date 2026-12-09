@@ -33,7 +33,7 @@ export const GoogleMapsLink: React.FC<GoogleMapsLinkProps> = ({ destination, onC
       <span>{destination ? t('Arahkan lewat Google Maps') : t('Cari Tempat Evakuasi di Google Maps')}</span>
     </a>
     {!destination && (
-      <p className={`text-[11px] leading-relaxed ${onDark ? 'text-slate-300' : 'text-slate-600'}`}>
+      <p className={`text-[11px] leading-relaxed ${onDark ? 'text-fg-3' : 'text-slate-600'}`}>
         {t('Hasil pencarian Google belum dicek oleh aplikasi ini. Utamakan rambu evakuasi dan tanah tinggi.')}
       </p>
     )}

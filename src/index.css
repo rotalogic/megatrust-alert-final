@@ -1,18 +1,78 @@
 @import "tailwindcss";
 
+@custom-variant light (&:where(html[data-theme='light'] *));
+
 /*
- * Dark surfaces of the shell and the home screen (DESIGN.md: emergency navy #090d16).
- * Text on them stays at slate-300 or lighter; slate-400 is the dimmest allowed (about 6:1 on panel).
+ * Colour tokens. The dark values are the default; html[data-theme='light'] swaps them.
+ * Surfaces: shell (sidebar, header), ink (wells and inputs), panel (cards), panel-raised (nested cards), line (borders).
+ * Text: fg to fg-4, and tone-* for the pale tints that sit on tinted panels.
+ * Pairs checked at 4.5:1 or better: fg-4 on panel-raised in both themes.
  */
 @theme {
   --color-ink: #090d16;
+  --color-shell: #090d16;
   --color-panel: #0e1626;
   --color-panel-raised: #152036;
   --color-line: #26334d;
+
+  --color-fg: #ffffff;
+  --color-fg-2: #e2e8f0;
+  --color-fg-3: #cbd5e1;
+  --color-fg-4: #94a3b8;
+  --color-tone-red-100: #fee2e2;
+  --color-tone-red-200: #fecaca;
+  --color-tone-red-300: #fca5a5;
+  --color-tone-emerald-100: #d1fae5;
+  --color-tone-emerald-200: #a7f3d0;
+  --color-tone-emerald-300: #6ee7b7;
+  --color-tone-blue-100: #dbeafe;
+  --color-tone-blue-200: #bfdbfe;
+  --color-tone-blue-300: #93c5fd;
+  --color-tone-amber-100: #fef3c7;
+  --color-tone-amber-200: #fde68a;
+  --color-tone-amber-300: #fcd34d;
+  --color-tone-purple-100: #f3e8ff;
+  --color-tone-purple-200: #e9d5ff;
+  --color-tone-purple-300: #d8b4fe;
+}
+
+html[data-theme='dark'] {
+  color-scheme: dark;
+}
+
+html[data-theme='light'] {
+  color-scheme: light;
+
+  --color-ink: #e6ecf3;
+  --color-shell: #ffffff;
+  --color-panel: #ffffff;
+  --color-panel-raised: #f1f5f9;
+  --color-line: #cbd5e1;
+
+  --color-fg: #0f172a;
+  --color-fg-2: #1e293b;
+  --color-fg-3: #334155;
+  --color-fg-4: #475569;
+  --color-tone-red-100: #7f1d1d;
+  --color-tone-red-200: #991b1b;
+  --color-tone-red-300: #b91c1c;
+  --color-tone-emerald-100: #064e3b;
+  --color-tone-emerald-200: #065f46;
+  --color-tone-emerald-300: #047857;
+  --color-tone-blue-100: #1e3a8a;
+  --color-tone-blue-200: #1e40af;
+  --color-tone-blue-300: #1d4ed8;
+  --color-tone-amber-100: #78350f;
+  --color-tone-amber-200: #92400e;
+  --color-tone-amber-300: #92400e;
+  --color-tone-purple-100: #581c87;
+  --color-tone-purple-200: #6b21a8;
+  --color-tone-purple-300: #7e22ce;
 }
 
 @layer base {
   body {
+    background-color: #0a1022;
     font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
   }
 
@@ -49,6 +109,21 @@
 @media (orientation: portrait) {
   .app-backdrop::before {
     background-image: url('/bg-mobile.webp');
+  }
+}
+
+html[data-theme='light'] body {
+  background-color: #eef2f7;
+}
+
+/* The photo stays, washed out, so dark text on the cards and on the page itself keeps its contrast. */
+html[data-theme='light'] .app-backdrop::before {
+  background: linear-gradient(rgb(238 242 247 / 0.88), rgb(238 242 247 / 0.88)), url('/bg-desktop.webp') center / cover no-repeat, #eef2f7;
+}
+
+@media (orientation: portrait) {
+  html[data-theme='light'] .app-backdrop::before {
+    background-image: linear-gradient(rgb(238 242 247 / 0.88), rgb(238 242 247 / 0.88)), url('/bg-mobile.webp');
   }
 }
 
@@ -183,19 +258,31 @@ html.a11y .text-slate-400 {
   color: #475569;
 }
 
-html.a11y :is([class*='bg-slate-7'], [class*='bg-slate-8'], [class*='bg-slate-9'], [class*='bg-red-7'], [class*='bg-red-8'], [class*='bg-ink'], [class*='bg-panel']) :is(.text-slate-300, .text-slate-400),
-html.a11y :is([class*='bg-slate-7'], [class*='bg-slate-8'], [class*='bg-slate-9'], [class*='bg-ink'], [class*='bg-panel']):is(.text-slate-300, .text-slate-400) {
+html.a11y :is([class*='bg-slate-7'], [class*='bg-slate-8'], [class*='bg-slate-9'], [class*='bg-red-7'], [class*='bg-red-8']) :is(.text-slate-300, .text-slate-400),
+html.a11y :is([class*='bg-slate-7'], [class*='bg-slate-8'], [class*='bg-slate-9']):is(.text-slate-300, .text-slate-400) {
   color: #f1f5f9;
 }
 
+/* Dim text tokens move to their strongest end in each theme. */
+html.a11y[data-theme='dark'] {
+  --color-fg-2: #f1f5f9;
+  --color-fg-3: #f1f5f9;
+  --color-fg-4: #e2e8f0;
+}
+
+html.a11y[data-theme='light'] {
+  --color-fg-3: #1e293b;
+  --color-fg-4: #334155;
+}
+
 /* On the dark shell the large-text mode keeps dark surfaces and lifts the dim text and borders instead. */
-html.a11y :is([class*='bg-ink'], [class*='bg-panel']) :is(.text-slate-500, .text-slate-600) {
+html.a11y[data-theme='dark'] :is([class*='bg-ink'], [class*='bg-panel']) :is(.text-slate-500, .text-slate-600) {
   color: #cbd5e1;
 }
 
 /* A white card inside a dark panel (the map legend) is a light surface again. */
-html.a11y [class*='bg-white'] :is(.text-slate-500, .text-slate-600),
-html.a11y [class*='bg-white']:is(.text-slate-500, .text-slate-600) {
+html.a11y[data-theme] [class*='bg-white'] :is(.text-slate-500, .text-slate-600),
+html.a11y[data-theme] [class*='bg-white']:is(.text-slate-500, .text-slate-600) {
   color: #1e293b;
 }
 
@@ -217,6 +304,11 @@ html.a11y [class*='border-slate-300'] {
 html.a11y .app-backdrop::before {
   background-image: none;
   background-color: #0a1022;
+}
+
+html.a11y[data-theme='light'] .app-backdrop::before {
+  background-image: none;
+  background-color: #eef2f7;
 }
 
 html.a11y .backdrop-blur-md,

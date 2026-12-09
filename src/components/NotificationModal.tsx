@@ -2,6 +2,7 @@ import React from 'react';
 import { Bell, AlertTriangle, CheckCircle, Clock, X, ExternalLink } from 'lucide-react';
 import { Earthquake } from '../types';
 import { t } from '../i18n';
+import { placeText, coordinateText } from '../utils/quakeText';
 
 interface NotificationModalProps {
   isOpen: boolean;
@@ -23,16 +24,16 @@ export const NotificationModal: React.FC<NotificationModalProps> = ({
       <div className="w-full max-w-sm sm:max-w-md bg-panel rounded-2xl shadow-2xl border border-line overflow-hidden animate-in slide-in-from-top-4 duration-200">
         <div className="p-4 border-b border-line flex items-center justify-between bg-panel-raised">
           <div className="flex items-center gap-2">
-            <Bell className="w-4 h-4 text-red-300" />
-            <h3 className="font-extrabold text-sm text-white">{t('Notifikasi Peringatan')}</h3>
-            <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-red-500/20 text-red-200">
+            <Bell className="w-4 h-4 text-tone-red-300" />
+            <h3 className="font-extrabold text-sm text-fg">{t('Notifikasi Peringatan')}</h3>
+            <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-red-500/20 text-tone-red-200">
               {t('{length} Gempa', { length: earthquakes.length })}
             </span>
           </div>
           <button
             id="btn-close-notifications"
             onClick={onClose}
-            className="p-1 rounded-lg text-slate-400 hover:text-slate-300 hover:bg-ink"
+            className="p-1 rounded-lg text-fg-4 hover:text-fg-3 hover:bg-ink"
           >
             <X className="w-4 h-4" />
           </button>
@@ -40,7 +41,7 @@ export const NotificationModal: React.FC<NotificationModalProps> = ({
 
         <div className="p-3 max-h-[70vh] overflow-y-auto space-y-2.5 divide-y divide-line">
           {earthquakes.length === 0 && (
-            <p className="p-3 text-xs text-slate-300">{t('Belum ada laporan gempa yang diterima.')}</p>
+            <p className="p-3 text-xs text-fg-3">{t('Belum ada laporan gempa yang diterima.')}</p>
           )}
           {earthquakes.map((eq) => (
             <div
@@ -61,19 +62,19 @@ export const NotificationModal: React.FC<NotificationModalProps> = ({
                     M {eq.magnitudo}
                   </span>
                   {eq.potensiTsunami && (
-                    <span className="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-red-500/20 text-red-200">
+                    <span className="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-red-500/20 text-tone-red-200">
                       {t('POTENSI TSUNAMI')}
                     </span>
                   )}
                 </div>
-                <span className="text-[10px] text-slate-400 font-medium">
+                <span className="text-[10px] text-fg-4 font-medium">
                   {eq.waktuRelatif}
                 </span>
               </div>
-              <p className="text-xs font-bold text-white mt-1.5 leading-snug">
-                {eq.lokasi}
+              <p className="text-xs font-bold text-fg mt-1.5 leading-snug">
+                {placeText(eq.lokasi)}
               </p>
-              <p className="text-[11px] text-slate-300 mt-0.5">
+              <p className="text-[11px] text-fg-3 mt-0.5">
                 {t('Kedalaman {kedalaman} • Sumber {sumber}', { kedalaman: eq.kedalaman, sumber: eq.sumber })}
               </p>
             </div>
@@ -81,7 +82,7 @@ export const NotificationModal: React.FC<NotificationModalProps> = ({
         </div>
 
         <div className="p-3 bg-panel-raised border-t border-line text-center">
-          <p className="text-[11px] text-slate-300">
+          <p className="text-[11px] text-fg-3">
             {t('Sumber data: BMKG, USGS, dan EMSC')}
           </p>
         </div>

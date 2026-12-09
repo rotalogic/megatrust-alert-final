@@ -14,6 +14,7 @@ import { Earthquake, SafePoint } from '../types';
 import { GoogleMapsLink } from './GoogleMapsLink';
 import { tsunamiStatement } from '../../shared/quake';
 import { t } from '../i18n';
+import { placeText, coordinateText } from '../utils/quakeText';
 
 interface AlarmSimulationModalProps {
   isOpen: boolean;
@@ -124,19 +125,19 @@ export const AlarmSimulationModal: React.FC<AlarmSimulationModalProps> = ({
                   M {earthquake.magnitudo}
                 </div>
                 <div>
-                  <span className="text-[11px] font-extrabold text-red-200 uppercase tracking-wider">
-                    {tsunamiStatement(earthquake).title}
+                  <span className="text-[11px] font-extrabold text-tone-red-200 uppercase tracking-wider">
+                    {tsunamiStatement(earthquake, t).title}
                   </span>
-                  <h3 className="font-extrabold text-white text-base leading-snug">
-                    {earthquake.lokasi}
+                  <h3 className="font-extrabold text-fg text-base leading-snug">
+                    {placeText(earthquake.lokasi)}
                   </h3>
-                  <p className="text-xs text-slate-300 mt-0.5">
+                  <p className="text-xs text-fg-3 mt-0.5">
                     {t('{waktu} ({waktuRelatif}) • Kedalaman {kedalaman} • Sumber {sumber}', { waktu: earthquake.waktu, waktuRelatif: earthquake.waktuRelatif, kedalaman: earthquake.kedalaman, sumber: earthquake.sumber })}
                   </p>
                 </div>
               </div>
             ) : (
-              <p className="text-sm font-bold text-white">
+              <p className="text-sm font-bold text-fg">
                 {t('Belum ada data gempa. Alarm ini Anda nyalakan sendiri.')}
               </p>
             )}
@@ -144,18 +145,18 @@ export const AlarmSimulationModal: React.FC<AlarmSimulationModalProps> = ({
 
           {/* Action guidance */}
           <div className="space-y-2.5">
-            <div className="text-xs font-bold uppercase tracking-wider text-slate-400">
+            <div className="text-xs font-bold uppercase tracking-wider text-fg-4">
               {hasTsunamiRisk ? t('Instruksi Evakuasi Segera:') : t('Langkah Keselamatan:')}
             </div>
             <ol className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
               {steps.map(([title, detail], index) => (
                 <li key={title} className="p-3 rounded-xl bg-panel-raised border border-line flex items-start gap-2.5">
-                  <span className="w-5 h-5 rounded-full bg-red-500/20 text-red-200 flex items-center justify-center font-bold text-[11px] shrink-0 mt-0.5">
+                  <span className="w-5 h-5 rounded-full bg-red-500/20 text-tone-red-200 flex items-center justify-center font-bold text-[11px] shrink-0 mt-0.5">
                     {index + 1}
                   </span>
                   <div>
-                    <span className="font-bold text-white">{title}</span>
-                    <p className="text-slate-300 text-[11px] mt-0.5">{detail}</p>
+                    <span className="font-bold text-fg">{title}</span>
+                    <p className="text-fg-3 text-[11px] mt-0.5">{detail}</p>
                   </div>
                 </li>
               ))}
@@ -179,8 +180,8 @@ export const AlarmSimulationModal: React.FC<AlarmSimulationModalProps> = ({
               onClick={toggleSound}
               className={`flex-1 flex items-center justify-center gap-2 py-3 px-4 rounded-xl font-bold text-sm border transition-all ${
                 isPlaying
-                  ? 'bg-amber-500/10 text-amber-100 border-amber-400/50 hover:bg-amber-500/20'
-                  : 'bg-panel-raised text-slate-200 border-line hover:bg-ink'
+                  ? 'bg-amber-500/10 text-tone-amber-100 border-amber-400/50 hover:bg-amber-500/20'
+                  : 'bg-panel-raised text-fg-2 border-line hover:bg-ink'
               }`}
             >
               {isPlaying ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}

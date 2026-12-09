@@ -145,32 +145,32 @@ export const LocationModal: React.FC<LocationModalProps> = ({
         {/* Header */}
         <div className="p-5 border-b border-line flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-red-500/20 text-red-300 flex items-center justify-center">
+            <div className="w-9 h-9 rounded-xl bg-red-500/20 text-tone-red-300 flex items-center justify-center">
               <MapPin className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="font-extrabold text-white text-sm">{t('Lokasi Pemantauan Riil 100%')}</h3>
-              <p className="text-[11px] text-slate-300">{t('Koordinat GPS aktual, sensor perangkat, & data elevasi satelit')}</p>
+              <h3 className="font-extrabold text-fg text-sm">{t('Lokasi Pemantauan Riil 100%')}</h3>
+              <p className="text-[11px] text-fg-3">{t('Koordinat GPS aktual, sensor perangkat, & data elevasi satelit')}</p>
             </div>
           </div>
           <button
             id="btn-close-location-modal"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-300 hover:bg-panel-raised transition-colors cursor-pointer"
+            className="p-1.5 rounded-lg text-fg-4 hover:text-fg-3 hover:bg-panel-raised transition-colors cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Navigation Tabs */}
-        <div className="grid grid-cols-4 border-b border-line bg-panel-raised text-xs font-bold text-slate-300">
+        <div className="grid grid-cols-4 border-b border-line bg-panel-raised text-xs font-bold text-fg-3">
           <button
             type="button"
             onClick={() => setActiveTab('gps')}
             className={`py-3 px-1 text-center border-b-2 transition-colors cursor-pointer flex flex-col sm:flex-row items-center justify-center gap-1 ${
               activeTab === 'gps'
-                ? 'border-blue-600 text-blue-300 bg-panel'
-                : 'border-transparent hover:text-white'
+                ? 'border-blue-600 text-tone-blue-300 bg-panel'
+                : 'border-transparent hover:text-fg'
             }`}
           >
             <Crosshair className="w-3.5 h-3.5" />
@@ -182,8 +182,8 @@ export const LocationModal: React.FC<LocationModalProps> = ({
             onClick={() => setActiveTab('search')}
             className={`py-3 px-1 text-center border-b-2 transition-colors cursor-pointer flex flex-col sm:flex-row items-center justify-center gap-1 ${
               activeTab === 'search'
-                ? 'border-blue-600 text-blue-300 bg-panel'
-                : 'border-transparent hover:text-white'
+                ? 'border-blue-600 text-tone-blue-300 bg-panel'
+                : 'border-transparent hover:text-fg'
             }`}
           >
             <Search className="w-3.5 h-3.5" />
@@ -195,8 +195,8 @@ export const LocationModal: React.FC<LocationModalProps> = ({
             onClick={() => setActiveTab('coords')}
             className={`py-3 px-1 text-center border-b-2 transition-colors cursor-pointer flex flex-col sm:flex-row items-center justify-center gap-1 ${
               activeTab === 'coords'
-                ? 'border-blue-600 text-blue-300 bg-panel'
-                : 'border-transparent hover:text-white'
+                ? 'border-blue-600 text-tone-blue-300 bg-panel'
+                : 'border-transparent hover:text-fg'
             }`}
           >
             <Compass className="w-3.5 h-3.5" />
@@ -208,8 +208,8 @@ export const LocationModal: React.FC<LocationModalProps> = ({
             onClick={() => setActiveTab('coastal')}
             className={`py-3 px-1 text-center border-b-2 transition-colors cursor-pointer flex flex-col sm:flex-row items-center justify-center gap-1 ${
               activeTab === 'coastal'
-                ? 'border-blue-600 text-blue-300 bg-panel'
-                : 'border-transparent hover:text-white'
+                ? 'border-blue-600 text-tone-blue-300 bg-panel'
+                : 'border-transparent hover:text-fg'
             }`}
           >
             <Layers className="w-3.5 h-3.5" />
@@ -225,15 +225,15 @@ export const LocationModal: React.FC<LocationModalProps> = ({
               <div className="p-4 rounded-2xl bg-blue-500/10 border border-blue-400/40 shadow-xs space-y-3">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <Crosshair className="w-4 h-4 text-blue-300" />
-                    <span className="font-extrabold text-xs text-blue-100">{t('Sensor GPS Perangkat Anda')}</span>
+                    <Crosshair className="w-4 h-4 text-tone-blue-300" />
+                    <span className="font-extrabold text-xs text-tone-blue-100">{t('Sensor GPS Perangkat Anda')}</span>
                   </div>
                   <span className="text-[10px] font-black px-2 py-0.5 rounded-md bg-blue-600 text-white">
                     {t('100% Real')}
                   </span>
                 </div>
 
-                <p className="text-[11px] text-blue-100 leading-relaxed">
+                <p className="text-[11px] text-tone-blue-100 leading-relaxed">
                   {t('Menghubungkan langsung ke chip GPS ponsel atau browser komputer Anda. Sistem akan menghitung elevasi tanah asli (mdpl) via satelit topografi di titik berdiri Anda saat ini.')}
                 </p>
 
@@ -250,15 +250,15 @@ export const LocationModal: React.FC<LocationModalProps> = ({
               </div>
 
               {gpsSuccessMsg && (
-                <div className="text-xs text-emerald-100 bg-emerald-500/10 p-3 rounded-xl border border-emerald-400/40 font-bold flex items-center gap-2">
-                  <Check className="w-4 h-4 text-emerald-300 shrink-0" />
+                <div className="text-xs text-tone-emerald-100 bg-emerald-500/10 p-3 rounded-xl border border-emerald-400/40 font-bold flex items-center gap-2">
+                  <Check className="w-4 h-4 text-tone-emerald-300 shrink-0" />
                   <span>{gpsSuccessMsg}</span>
                 </div>
               )}
 
               {gpsError && (
-                <div className="text-[11px] text-red-100 bg-red-500/10 p-3 rounded-xl border border-red-400/40 leading-snug flex items-start gap-2">
-                  <AlertTriangle className="w-4 h-4 text-red-300 shrink-0 mt-0.5" />
+                <div className="text-[11px] text-tone-red-100 bg-red-500/10 p-3 rounded-xl border border-red-400/40 leading-snug flex items-start gap-2">
+                  <AlertTriangle className="w-4 h-4 text-tone-red-300 shrink-0 mt-0.5" />
                   <div>
                     <div className="font-bold">{t('Akses GPS Gagal:')}</div>
                     <div>{t('{gpsError} Anda dapat memilih tab "Cari Wilayah" atau "Koordinat" di atas untuk menentukan posisi riil Anda.', { gpsError })}</div>
@@ -268,22 +268,22 @@ export const LocationModal: React.FC<LocationModalProps> = ({
 
               {/* Current Active Location Overview */}
               <div className="p-3.5 rounded-xl border border-line bg-panel-raised space-y-1.5">
-                <div className="text-[10px] uppercase font-bold tracking-wider text-slate-400">
+                <div className="text-[10px] uppercase font-bold tracking-wider text-fg-4">
                   {t('Posisi Terpasang Saat Ini:')}
                 </div>
                 <div className="flex items-center justify-between">
                   <div>
-                    <div className="font-extrabold text-xs text-white">{t(currentLocation.nama)}</div>
-                    <div className="text-[11px] text-slate-300 font-mono">
+                    <div className="font-extrabold text-xs text-fg">{t(currentLocation.nama)}</div>
+                    <div className="text-[11px] text-fg-3 font-mono">
                       {t('{v}°, {v2}° • Elevasi:', { v: currentLocation.lat.toFixed(4), v2: currentLocation.lng.toFixed(4) })}{' '} {knownElevation(currentLocation) ?? '?'} {' '}{t('mdpl')}
                     </div>
                   </div>
                   <span className={`px-2 py-0.5 rounded-md text-[10px] font-black ${
                     elevationZone(currentLocation) === 'low'
-                      ? 'bg-red-500/20 text-red-200'
+                      ? 'bg-red-500/20 text-tone-red-200'
                       : elevationZone(currentLocation) === 'high'
-                      ? 'bg-emerald-500/20 text-emerald-100'
-                      : 'bg-ink text-slate-200'
+                      ? 'bg-emerald-500/20 text-tone-emerald-100'
+                      : 'bg-ink text-fg-2'
                   }`}>
                     {{ low: t('Di bawah 40 mdpl'), high: t('Di atas 40 mdpl'), unknown: t('Elevasi belum diketahui') }[elevationZone(currentLocation)]}
                   </span>
@@ -295,13 +295,13 @@ export const LocationModal: React.FC<LocationModalProps> = ({
           {/* Tab 2: Real Place Search (Geocoding) */}
           {activeTab === 'search' && (
             <div className="space-y-3">
-              <p className="text-xs text-slate-300">
+              <p className="text-xs text-fg-3">
                 {t('Ketik nama kota, kabupaten, kecamatan, pantai, atau jalan di Indonesia untuk mencari koordinat riil:')}
               </p>
 
               <form onSubmit={handleExecuteSearch} className="flex gap-2">
                 <div className="relative flex-1">
-                  <Search className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+                  <Search className="w-4 h-4 text-fg-4 absolute left-3 top-3" />
                   <input
                     type="text"
                     placeholder={t('Contoh: Pantai Kuta, Padang, Cilacap, Pelabuhan Ratu...')}
@@ -321,14 +321,14 @@ export const LocationModal: React.FC<LocationModalProps> = ({
               </form>
 
               {searchError && (
-                <div className="p-2.5 bg-amber-500/10 border border-amber-400/40 text-amber-100 text-xs rounded-xl">
+                <div className="p-2.5 bg-amber-500/10 border border-amber-400/40 text-tone-amber-100 text-xs rounded-xl">
                   {searchError}
                 </div>
               )}
 
               {searchResults.length > 0 && (
                 <div className="space-y-1.5 pt-1">
-                  <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+                  <div className="text-[11px] font-bold text-fg-4 uppercase tracking-wider">
                     {t('Hasil Pencarian Geografis Riil:')}
                   </div>
                   <div className="space-y-1.5 max-h-56 overflow-y-auto">
@@ -340,12 +340,12 @@ export const LocationModal: React.FC<LocationModalProps> = ({
                         className="w-full p-3 rounded-xl border border-line hover:border-blue-400 hover:bg-blue-500/10 text-left transition-all flex items-center justify-between cursor-pointer"
                       >
                         <div>
-                          <div className="text-xs font-extrabold text-white">{res.nama}</div>
-                          <div className="text-[10px] text-slate-300 font-mono">
+                          <div className="text-xs font-extrabold text-fg">{res.nama}</div>
+                          <div className="text-[10px] text-fg-3 font-mono">
                             {t('{v}°, {v2}° • Elevasi:', { v: res.lat.toFixed(4), v2: res.lng.toFixed(4) })}{' '} {knownElevation(res) ?? '?'} {' '}{t('mdpl')}
                           </div>
                         </div>
-                        <ArrowRight className="w-4 h-4 text-blue-300 shrink-0" />
+                        <ArrowRight className="w-4 h-4 text-tone-blue-300 shrink-0" />
                       </button>
                     ))}
                   </div>
@@ -357,13 +357,13 @@ export const LocationModal: React.FC<LocationModalProps> = ({
           {/* Tab 3: Precise Coordinate Input */}
           {activeTab === 'coords' && (
             <form onSubmit={handleApplyCoordinates} className="space-y-3.5">
-              <p className="text-xs text-slate-300">
+              <p className="text-xs text-fg-3">
                 {t('Masukkan titik koordinat Latitude dan Longitude presisi untuk menghitung topografi dan peta evakuasi:')}
               </p>
 
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <label className="text-xs font-bold text-slate-200">{t('Latitude (LS/LU)')}</label>
+                  <label className="text-xs font-bold text-fg-2">{t('Latitude (LS/LU)')}</label>
                   <input
                     type="number"
                     step="0.000001"
@@ -373,11 +373,11 @@ export const LocationModal: React.FC<LocationModalProps> = ({
                     className="w-full p-2.5 text-xs font-mono border border-line rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500"
                     required
                   />
-                  <span className="text-[10px] text-slate-400">{t('Contoh: -8.4971')}</span>
+                  <span className="text-[10px] text-fg-4">{t('Contoh: -8.4971')}</span>
                 </div>
 
                 <div className="space-y-1">
-                  <label className="text-xs font-bold text-slate-200">{t('Longitude (BT)')}</label>
+                  <label className="text-xs font-bold text-fg-2">{t('Longitude (BT)')}</label>
                   <input
                     type="number"
                     step="0.000001"
@@ -387,12 +387,12 @@ export const LocationModal: React.FC<LocationModalProps> = ({
                     className="w-full p-2.5 text-xs font-mono border border-line rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500"
                     required
                   />
-                  <span className="text-[10px] text-slate-400">{t('Contoh: 116.0375')}</span>
+                  <span className="text-[10px] text-fg-4">{t('Contoh: 116.0375')}</span>
                 </div>
               </div>
 
               {coordError && (
-                <div className="p-2.5 bg-red-500/10 border border-red-400/40 text-red-200 text-xs rounded-xl">
+                <div className="p-2.5 bg-red-500/10 border border-red-400/40 text-tone-red-200 text-xs rounded-xl">
                   {coordError}
                 </div>
               )}
@@ -400,7 +400,7 @@ export const LocationModal: React.FC<LocationModalProps> = ({
               <button
                 type="submit"
                 disabled={isLookingUpCoords}
-                className="w-full py-2.5 bg-ink hover:bg-slate-800 text-white font-bold text-xs rounded-xl transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                className="w-full py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs rounded-xl transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
               >
                 {isLookingUpCoords ? (
                   <>
@@ -421,7 +421,7 @@ export const LocationModal: React.FC<LocationModalProps> = ({
           {activeTab === 'coastal' && (
             <div className="space-y-2.5">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold tracking-wider text-slate-400 uppercase">
+                <span className="text-[11px] font-bold tracking-wider text-fg-4 uppercase">
                   {t('Zona Pesisir Megathrust Riil Indonesia:')}
                 </span>
               </div>
@@ -436,22 +436,22 @@ export const LocationModal: React.FC<LocationModalProps> = ({
                       disabled={loadingRegion !== ''}
                       className={`w-full flex items-center justify-between p-3 rounded-xl border text-left transition-all cursor-pointer ${
                         isSelected
-                          ? 'border-blue-500 bg-blue-500/10 text-blue-100 shadow-xs'
-                          : 'border-line hover:border-line hover:bg-panel-raised text-slate-200'
+                          ? 'border-blue-500 bg-blue-500/10 text-tone-blue-100 shadow-xs'
+                          : 'border-line hover:border-line hover:bg-panel-raised text-fg-2'
                       }`}
                     >
                       <div className="flex items-center gap-2.5">
-                        <MapPin className="w-4 h-4 text-slate-400 shrink-0" />
+                        <MapPin className="w-4 h-4 text-fg-4 shrink-0" />
                         <div>
-                          <div className="text-xs font-bold text-white">{t(loc.nama)}</div>
-                          <div className="text-[10px] text-slate-300 font-mono">
+                          <div className="text-xs font-bold text-fg">{t(loc.nama)}</div>
+                          <div className="text-[10px] text-fg-3 font-mono">
                             {loadingRegion === loc.nama
                               ? t('Mengambil elevasi...')
                               : `${loc.lat.toFixed(4)}°, ${loc.lng.toFixed(4)}°`}
                           </div>
                         </div>
                       </div>
-                      {isSelected && <Check className="w-4 h-4 text-blue-300 shrink-0" />}
+                      {isSelected && <Check className="w-4 h-4 text-tone-blue-300 shrink-0" />}
                     </button>
                   );
                 })}

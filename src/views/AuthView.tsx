@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Mail, Lock, User, Loader2, AlertTriangle, ShieldCheck, BookOpen, ArrowLeft } from 'lucide-react';
 import { signIn, signUp } from '../utils/authClient';
 import { AccessibilityToggle } from '../components/AccessibilityToggle';
+import { PreferenceControls } from '../components/PreferenceControls';
 import { PanduanView } from './PanduanView';
 import { t } from '../i18n';
 
@@ -73,7 +74,10 @@ export const AuthView: React.FC = () => {
               <ArrowLeft className="w-4 h-4" />
               <span>{t('Kembali ke halaman masuk')}</span>
             </button>
-            <AccessibilityToggle variant="chip" />
+            <div className="flex items-center gap-2 flex-wrap">
+              <PreferenceControls variant="chip" />
+              <AccessibilityToggle variant="chip" />
+            </div>
           </div>
           <PanduanView />
         </div>
@@ -84,12 +88,13 @@ export const AuthView: React.FC = () => {
   return (
     <div className="app-backdrop min-h-screen flex items-center justify-center p-4 sm:p-6">
       <div className="w-full max-w-md">
-        <div className="flex justify-end mb-2">
+        <div className="flex justify-end items-center gap-2 flex-wrap mb-2">
+          <PreferenceControls variant="chip" />
           <AccessibilityToggle variant="chip" />
         </div>
         <div className="flex flex-col items-center mb-4">
           <img src="/logo.png" alt={t('MegaTrust Alert')} width={176} height={176} className="w-44 h-44" />
-          <p className="text-xs text-white font-bold text-center [text-shadow:0_1px_4px_rgb(0_0_0/0.95)]">
+          <p className="text-xs text-fg font-bold text-center [text-shadow:0_1px_4px_rgb(0_0_0/0.95)] light:[text-shadow:none]">
             {t('Lebih Cepat. Lebih Siap. Lebih Aman.')}
           </p>
         </div>
@@ -150,7 +155,7 @@ export const AuthView: React.FC = () => {
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="nama@email.com"
+                  placeholder={t('nama@email.com')}
                   className="w-full py-2.5 pl-10 pr-3 bg-white rounded-xl border border-slate-200 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-red-500"
                 />
               </div>
@@ -227,7 +232,7 @@ export const AuthView: React.FC = () => {
         <p className="mt-3 text-center">
           <a
             href="/privacy-policy"
-            className="inline-flex items-center min-h-11 px-2 text-sm font-semibold text-white underline underline-offset-2 [text-shadow:0_1px_4px_rgb(0_0_0/0.95)]"
+            className="inline-flex items-center min-h-11 px-2 text-sm font-semibold text-fg underline underline-offset-2 [text-shadow:0_1px_4px_rgb(0_0_0/0.95)] light:[text-shadow:none]"
           >
             {t('Kebijakan Privasi')}
           </a>

@@ -92,14 +92,14 @@ export const LatihanView: React.FC<{ userId: string }> = ({ userId }) => {
   return (
     <div className="space-y-6">
       {/* Top Disclaimer Banner - Exact match */}
-      <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-400/40 text-amber-100 flex items-center justify-between gap-3 flex-wrap text-xs">
+      <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-400/40 text-tone-amber-100 flex items-center justify-between gap-3 flex-wrap text-xs">
         <div className="flex items-center gap-2.5 min-w-0">
-          <AlertTriangle className="w-5 h-5 text-amber-300 shrink-0" />
+          <AlertTriangle className="w-5 h-5 text-tone-amber-300 shrink-0" />
           <span>
             <strong>{t('Mode Latihan Simulasi:')}</strong> {' '}{t('Ini adalah simulasi pengujian alarm dan kesiapsiagaan mandiri. Tidak ada gempa bumi sungguhan.')}
           </span>
         </div>
-        <span className="px-2 py-0.5 rounded-full bg-amber-500/30 text-amber-100 font-extrabold text-[10px] shrink-0">
+        <span className="px-2 py-0.5 rounded-full bg-amber-500/30 text-tone-amber-100 font-extrabold text-[10px] shrink-0">
           {t('LATIHAN ≠ DARURAT')}
         </span>
       </div>
@@ -110,13 +110,13 @@ export const LatihanView: React.FC<{ userId: string }> = ({ userId }) => {
           {/* Central Siren Action Card */}
           <div className="bg-panel rounded-2xl border border-line p-8 shadow-xs text-center space-y-6 flex flex-col items-center">
             <div>
-              <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
+              <span className="text-xs font-bold uppercase tracking-wider text-fg-4">
                 {t('Pusat Kontrol Simulasi')}
               </span>
-              <h2 className="text-xl font-black text-white mt-1">
+              <h2 className="text-xl font-black text-fg mt-1">
                 {t('Uji Alarm Evakuasi Mandiri')}
               </h2>
-              <p className="text-xs text-slate-300 mt-1 max-w-md">
+              <p className="text-xs text-fg-3 mt-1 max-w-md">
                 {t('Tekan tombol di bawah untuk membunyikan sirine bahaya, getaran perangkat, dan timer evakuasi.')}
               </p>
             </div>
@@ -133,7 +133,7 @@ export const LatihanView: React.FC<{ userId: string }> = ({ userId }) => {
               <button
                 id="btn-giant-drill-siren"
                 onClick={isRunning ? () => handleStopDrill(false) : handleStartDrill}
-                className={`relative w-48 h-48 sm:w-56 sm:h-56 rounded-full flex flex-col items-center justify-center p-6 text-white font-black shadow-2xl transition-all transform active:scale-95 ${
+                className={`relative w-48 h-48 sm:w-56 sm:h-56 rounded-full flex flex-col items-center justify-center p-6 text-fg font-black shadow-2xl transition-all transform active:scale-95 ${
                   isRunning
                     ? 'bg-gradient-to-tr from-amber-600 to-red-600 ring-8 ring-red-400/50 animate-pulse'
                     : 'bg-gradient-to-tr from-red-600 via-rose-600 to-red-500 hover:from-red-500 hover:to-rose-500 shadow-red-600/30'
@@ -143,7 +143,7 @@ export const LatihanView: React.FC<{ userId: string }> = ({ userId }) => {
                   <>
                     <Square className="w-10 h-10 mb-2 fill-white" />
                     <span className="text-2xl font-black tracking-tight">{countdown}s</span>
-                    <span className="text-xs font-bold uppercase tracking-wider mt-1 text-red-100">
+                    <span className="text-xs font-bold uppercase tracking-wider mt-1 text-tone-red-100">
                       {t('Hentikan Latihan')}
                     </span>
                   </>
@@ -151,7 +151,7 @@ export const LatihanView: React.FC<{ userId: string }> = ({ userId }) => {
                   <>
                     <Volume2 className="w-12 h-12 mb-2" />
                     <span className="text-lg font-black tracking-wide uppercase">{t('MULAI LATIHAN')}</span>
-                    <span className="text-[11px] font-medium text-red-100 mt-1">
+                    <span className="text-[11px] font-medium text-tone-red-100 mt-1">
                       {t('Bunyikan Sirine')}
                     </span>
                   </>
@@ -160,8 +160,8 @@ export const LatihanView: React.FC<{ userId: string }> = ({ userId }) => {
             </div>
 
             {/* Duration Selector */}
-            <div className="flex items-center gap-2 text-xs font-bold text-slate-300">
-              <Clock className="w-4 h-4 text-slate-400" />
+            <div className="flex items-center gap-2 text-xs font-bold text-fg-3">
+              <Clock className="w-4 h-4 text-fg-4" />
               <span>{t('Durasi Latihan:')}</span>
               <div className="flex gap-1.5">
                 {[15, 30, 60, 120].map((d) => (
@@ -171,8 +171,8 @@ export const LatihanView: React.FC<{ userId: string }> = ({ userId }) => {
                     onClick={() => { setDrillDuration(d); setCountdown(d); }}
                     className={`px-3 py-1 rounded-lg transition-all ${
                       drillDuration === d
-                        ? 'bg-ink text-white font-black'
-                        : 'bg-panel-raised text-slate-300 hover:bg-ink'
+                        ? 'bg-red-600 text-white font-black'
+                        : 'bg-panel-raised text-fg-3 hover:bg-ink'
                     }`}
                   >
                     {d < 60 ? `${d}s` : `${d / 60}m`}
@@ -188,9 +188,9 @@ export const LatihanView: React.FC<{ userId: string }> = ({ userId }) => {
                   type="checkbox"
                   checked={soundEnabled}
                   onChange={(e) => setSoundEnabled(e.target.checked)}
-                  className="rounded text-red-300 focus:ring-red-500 w-4 h-4"
+                  className="rounded text-tone-red-300 focus:ring-red-500 w-4 h-4"
                 />
-                <span className="font-bold text-white">{t('Suara Alarm')}</span>
+                <span className="font-bold text-fg">{t('Suara Alarm')}</span>
               </label>
 
               <label className="flex items-center gap-2 p-2.5 rounded-xl border border-line bg-panel-raised cursor-pointer text-xs">
@@ -198,9 +198,9 @@ export const LatihanView: React.FC<{ userId: string }> = ({ userId }) => {
                   type="checkbox"
                   checked={vibrateEnabled}
                   onChange={(e) => setVibrateEnabled(e.target.checked)}
-                  className="rounded text-red-300 focus:ring-red-500 w-4 h-4"
+                  className="rounded text-tone-red-300 focus:ring-red-500 w-4 h-4"
                 />
-                <span className="font-bold text-white">{t('Getar Haptik')}</span>
+                <span className="font-bold text-fg">{t('Getar Haptik')}</span>
               </label>
 
               <label className="flex items-center gap-2 p-2.5 rounded-xl border border-line bg-panel-raised cursor-pointer text-xs">
@@ -208,16 +208,16 @@ export const LatihanView: React.FC<{ userId: string }> = ({ userId }) => {
                   type="checkbox"
                   checked={fullscreenAlert}
                   onChange={(e) => setFullscreenAlert(e.target.checked)}
-                  className="rounded text-red-300 focus:ring-red-500 w-4 h-4"
+                  className="rounded text-tone-red-300 focus:ring-red-500 w-4 h-4"
                 />
-                <span className="font-bold text-white">{t('Layar Darurat')}</span>
+                <span className="font-bold text-fg">{t('Layar Darurat')}</span>
               </label>
             </div>
           </div>
 
           {/* Skenario Latihan Cards */}
           <div className="bg-panel rounded-2xl border border-line p-6 shadow-xs space-y-3">
-            <h4 className="font-extrabold text-sm text-white">{t('Pilihan Skenario Latihan')}</h4>
+            <h4 className="font-extrabold text-sm text-fg">{t('Pilihan Skenario Latihan')}</h4>
             <div className="space-y-2">
               <button
                 onClick={() => setSelectedScenario('tsunami')}
@@ -229,10 +229,10 @@ export const LatihanView: React.FC<{ userId: string }> = ({ userId }) => {
                 }`}
               >
                 <div className="flex items-center justify-between">
-                  <span className="font-extrabold text-xs text-white">{t('Gempa Megathrust + Potensi Tsunami (M 7.4)')}</span>
-                  <span className="px-2 py-0.5 rounded-md bg-red-500/20 text-red-200 font-extrabold text-[10px]">{t('Tinggi')}</span>
+                  <span className="font-extrabold text-xs text-fg">{t('Gempa Megathrust + Potensi Tsunami (M 7.4)')}</span>
+                  <span className="px-2 py-0.5 rounded-md bg-red-500/20 text-tone-red-200 font-extrabold text-[10px]">{t('Tinggi')}</span>
                 </div>
-                <p className="text-xs text-slate-300 mt-1">
+                <p className="text-xs text-fg-3 mt-1">
                   {t('Simulasi gempa lepas pantai dengan peringatan tsunami 2 menit setelah guncangan.')}
                 </p>
               </button>
@@ -247,10 +247,10 @@ export const LatihanView: React.FC<{ userId: string }> = ({ userId }) => {
                 }`}
               >
                 <div className="flex items-center justify-between">
-                  <span className="font-extrabold text-xs text-white">{t('Gempa Daratan Dangkal (M 6.2)')}</span>
-                  <span className="px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-200 font-extrabold text-[10px]">{t('Sedang')}</span>
+                  <span className="font-extrabold text-xs text-fg">{t('Gempa Daratan Dangkal (M 6.2)')}</span>
+                  <span className="px-2 py-0.5 rounded-md bg-amber-500/20 text-tone-amber-200 font-extrabold text-[10px]">{t('Sedang')}</span>
                 </div>
-                <p className="text-xs text-slate-300 mt-1">
+                <p className="text-xs text-fg-3 mt-1">
                   {t('Simulasi gempa darat fokus pada perlindungan diri (Drop, Cover, Hold On) dan bangunan roboh.')}
                 </p>
               </button>
@@ -262,22 +262,22 @@ export const LatihanView: React.FC<{ userId: string }> = ({ userId }) => {
         <div className="lg:col-span-5 space-y-5">
           {/* Langkah Latihan */}
           <div className="bg-panel rounded-2xl border border-line p-5 shadow-xs space-y-3">
-            <h4 className="font-extrabold text-sm text-white">{t('Prosedur Saat Alarm Berbunyi')}</h4>
-            <div className="space-y-2 text-xs text-slate-300">
+            <h4 className="font-extrabold text-sm text-fg">{t('Prosedur Saat Alarm Berbunyi')}</h4>
+            <div className="space-y-2 text-xs text-fg-3">
               <div className="p-3 rounded-xl bg-panel-raised border border-line flex items-start gap-2.5">
-                <span className="w-5 h-5 rounded-full bg-red-500/20 text-red-200 font-bold text-[11px] flex items-center justify-center shrink-0">1</span>
+                <span className="w-5 h-5 rounded-full bg-red-500/20 text-tone-red-200 font-bold text-[11px] flex items-center justify-center shrink-0">1</span>
                 <span>{t('Jangan panik, segera lakukan "Merunduk, Berlindung, Bertahan".')}</span>
               </div>
               <div className="p-3 rounded-xl bg-panel-raised border border-line flex items-start gap-2.5">
-                <span className="w-5 h-5 rounded-full bg-red-500/20 text-red-200 font-bold text-[11px] flex items-center justify-center shrink-0">2</span>
+                <span className="w-5 h-5 rounded-full bg-red-500/20 text-tone-red-200 font-bold text-[11px] flex items-center justify-center shrink-0">2</span>
                 <span>{t('Matikan kompor dan sakelar listrik bila memungkinkan.')}</span>
               </div>
               <div className="p-3 rounded-xl bg-panel-raised border border-line flex items-start gap-2.5">
-                <span className="w-5 h-5 rounded-full bg-red-500/20 text-red-200 font-bold text-[11px] flex items-center justify-center shrink-0">3</span>
+                <span className="w-5 h-5 rounded-full bg-red-500/20 text-tone-red-200 font-bold text-[11px] flex items-center justify-center shrink-0">3</span>
                 <span>{t('Bawa Tas Siaga Bencana dan bergegas keluar melalui jalur evakuasi aman.')}</span>
               </div>
               <div className="p-3 rounded-xl bg-panel-raised border border-line flex items-start gap-2.5">
-                <span className="w-5 h-5 rounded-full bg-red-500/20 text-red-200 font-bold text-[11px] flex items-center justify-center shrink-0">4</span>
+                <span className="w-5 h-5 rounded-full bg-red-500/20 text-tone-red-200 font-bold text-[11px] flex items-center justify-center shrink-0">4</span>
                 <span>{t('Hitung waktu yang diperlukan untuk mencapai titik aman di sekitar rumah.')}</span>
               </div>
             </div>
@@ -286,10 +286,10 @@ export const LatihanView: React.FC<{ userId: string }> = ({ userId }) => {
           {/* Riwayat Latihan Table */}
           <div className="bg-panel rounded-2xl border border-line p-5 shadow-xs space-y-3">
             <div className="flex items-center justify-between">
-              <h4 className="font-extrabold text-sm text-white">{t('Catatan Riwayat Latihan')}</h4>
+              <h4 className="font-extrabold text-sm text-fg">{t('Catatan Riwayat Latihan')}</h4>
               <button
                 onClick={() => setDrillLogs([])}
-                className="text-[11px] text-slate-400 hover:text-red-300 flex items-center gap-1 font-semibold"
+                className="text-[11px] text-fg-4 hover:text-tone-red-300 flex items-center gap-1 font-semibold"
                 title={t('Hapus riwayat')}
               >
                 <Trash2 className="w-3.5 h-3.5" />
@@ -301,18 +301,18 @@ export const LatihanView: React.FC<{ userId: string }> = ({ userId }) => {
               {drillLogs.map((log) => (
                 <div key={log.id} className="p-3 rounded-xl border border-line bg-panel-raised flex items-center justify-between text-xs">
                   <div>
-                    <div className="font-bold text-white">{log.skenario}</div>
-                    <div className="text-[10px] text-slate-400">{t('{tanggal} • Durasi: {durasi}', { tanggal: log.tanggal, durasi: log.durasi })}</div>
+                    <div className="font-bold text-fg">{log.skenario}</div>
+                    <div className="text-[10px] text-fg-4">{t('{tanggal} • Durasi: {durasi}', { tanggal: log.tanggal, durasi: log.durasi })}</div>
                   </div>
                   <span className={`px-2 py-0.5 rounded-md text-[10px] font-extrabold ${
-                    log.hasil === 'Selesai' ? 'bg-emerald-500/20 text-emerald-200' : 'bg-ink text-slate-300'
+                    log.hasil === 'Selesai' ? 'bg-emerald-500/20 text-tone-emerald-200' : 'bg-ink text-fg-3'
                   }`}>
                     {t(log.hasil)}
                   </span>
                 </div>
               ))}
               {drillLogs.length === 0 && (
-                <p className="text-xs text-slate-400 text-center py-4">{t('Belum ada rekaman latihan.')}</p>
+                <p className="text-xs text-fg-4 text-center py-4">{t('Belum ada rekaman latihan.')}</p>
               )}
             </div>
           </div>

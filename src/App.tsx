@@ -33,7 +33,7 @@ import { PanduanView } from './views/PanduanView';
 import { LatihanView } from './views/LatihanView';
 import { PengaturanView } from './views/PengaturanView';
 import { StatusSistemView } from './views/StatusSistemView';
-import { t } from './i18n';
+import { t, useLang } from './i18n';
 
 const notSynced = (source: SeismicNetworkStatus['source']): SeismicNetworkStatus => ({
   source,
@@ -50,6 +50,8 @@ const withCurrentAge = (quake: Earthquake): Earthquake =>
 type SessionUser = { id: string; name: string; email: string };
 
 function AuthenticatedApp({ user, onLogout }: { user: SessionUser; onLogout: () => void }) {
+  // Subscribing here re-renders every screen when the language changes; `lang` also refreshes text derived in memos.
+  const [lang] = useLang();
   const [currentTab, setCurrentTab] = useState<NavTab>('beranda');
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   // Only the server decides this; the dashboard it unlocks checks the role again on every request.
@@ -102,7 +104,7 @@ function AuthenticatedApp({ user, onLogout }: { user: SessionUser; onLogout: () 
     const tick = setInterval(() => setMinute((m) => m + 1), 60_000);
     return () => clearInterval(tick);
   }, []);
-  const earthquakes = useMemo(() => feedQuakes.map(withCurrentAge), [feedQuakes, minute]);
+  const earthquakes = useMemo(() => feedQuakes.map(withCurrentAge), [feedQuakes, minute, lang]);
   const activeEarthquake = useMemo(
     () => (pickedEarthquake ? withCurrentAge(pickedEarthquake) : pickHeadline(earthquakes, Date.now())),
     [pickedEarthquake, earthquakes]
@@ -279,7 +281,7 @@ function AuthenticatedApp({ user, onLogout }: { user: SessionUser; onLogout: () 
   const handleShareAlert = () => {
     if (!activeEarthquake) return;
     const { magnitudo, lokasi, waktu, sumber } = activeEarthquake;
-    const { title, detail } = tsunamiStatement(activeEarthquake);
+    const { title, detail } = tsunamiStatement(activeEarthquake, t);
     const text = t('Gempa M {magnitudo}, {lokasi} ({waktu}, sumber {sumber}). {title}. {detail}', { magnitudo, lokasi, waktu, sumber, title, detail });
     if (navigator.share) {
       navigator.share({ title: t('Gempa M {magnitudo} - MegaTrust Alert', { magnitudo }), text, url: window.location.href }).catch(() => {});
@@ -290,7 +292,7 @@ function AuthenticatedApp({ user, onLogout }: { user: SessionUser; onLogout: () 
   };
 
   return (
-    <div className="app-backdrop min-h-screen text-slate-800 flex flex-col lg:flex-row font-sans">
+    <div className="app-backdrop min-h-screen text-fg flex flex-col lg:flex-row font-sans">
       {/* Sidebar Navigation */}
       <Sidebar
         currentTab={currentTab}
@@ -465,9 +467,9 @@ function AuthenticatedApp({ user, onLogout }: { user: SessionUser; onLogout: () 
           )}
         </main>
 
-        <footer className="px-4 sm:px-6 lg:px-8 py-4 border-t border-line bg-ink/90 text-xs text-slate-300 flex flex-wrap items-center justify-between gap-x-6">
+        <footer className="px-4 sm:px-6 lg:px-8 py-4 border-t border-line bg-shell/90 text-xs text-fg-3 flex flex-wrap items-center justify-between gap-x-6">
           <span>{t('MegaTrust Alert · RotaLogic © 2026')}</span>
-          <a href="/privacy-policy" className="inline-flex items-center min-h-11 font-semibold text-slate-100 underline underline-offset-2">
+          <a href="/privacy-policy" className="inline-flex items-center min-h-11 font-semibold text-fg underline underline-offset-2">
             {t('Kebijakan Privasi')}
           </a>
         </footer>
@@ -513,6 +515,7 @@ function AuthenticatedApp({ user, onLogout }: { user: SessionUser; onLogout: () 
 
 // Nothing account-scoped runs until there is a logged-in user.
 export default function App() {
+  useLang();
   const { data: session, isPending } = useSession();
   // isPending also flips on background refetches; blocking then would wipe a half-typed form.
   const hasResolvedOnce = useRef(false);

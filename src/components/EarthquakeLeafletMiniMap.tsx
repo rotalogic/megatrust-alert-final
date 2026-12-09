@@ -3,6 +3,8 @@ import L from 'leaflet';
 import { Earthquake, UserLocation } from '../types';
 import { escapeHtml as esc } from '../utils/escapeHtml';
 import { t, useLang } from '../i18n';
+import { placeText } from '../utils/quakeText';
+import { useTheme } from '../hooks/useTheme';
 
 interface EarthquakeLeafletMiniMapProps {
   earthquake: Earthquake;
@@ -18,12 +20,16 @@ export const EarthquakeLeafletMiniMap: React.FC<EarthquakeLeafletMiniMapProps> =
   earthquake,
   userLocation,
   heightClassName = 'h-52 w-full',
-  dark = false,
+  dark: darkRequested = false,
   showUser = true,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
+  const tileRef = useRef<{ layer: L.TileLayer; dark: boolean } | null>(null);
   const [lang] = useLang();
+  const [theme] = useTheme();
+  // The dark basemap only suits the dark theme; the light theme gets plain OpenStreetMap.
+  const dark = darkRequested && theme === 'dark';
 
   useEffect(() => {
     if (!containerRef.current) return;
@@ -36,18 +42,22 @@ export const EarthquakeLeafletMiniMap: React.FC<EarthquakeLeafletMiniMapProps> =
         scrollWheelZoom: false,
       });
 
-      // CARTO basemaps now ask for an API key, so: Esri dark grey for the dark home screen, OpenStreetMap elsewhere.
-      L.tileLayer(
+      mapRef.current = map;
+    }
+
+    const map = mapRef.current;
+
+    // CARTO basemaps now ask for an API key, so: Esri dark grey for the dark theme, OpenStreetMap elsewhere.
+    if (tileRef.current?.dark !== dark) {
+      tileRef.current?.layer.remove();
+      const layer = L.tileLayer(
         dark
           ? 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}'
           : 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
         { maxZoom: dark ? 16 : 18 }
       ).addTo(map);
-
-      mapRef.current = map;
+      tileRef.current = { layer, dark };
     }
-
-    const map = mapRef.current;
 
     // Remove existing layers (except tileLayer)
     map.eachLayer((layer) => {
@@ -78,7 +88,7 @@ export const EarthquakeLeafletMiniMap: React.FC<EarthquakeLeafletMiniMapProps> =
     epicenterMarker.bindPopup(`
       <div class="p-2 text-xs">
         <div class="font-extrabold text-red-600">${esc(t('Gempa M {mag}', { mag: earthquake.magnitudo }))}</div>
-        <div class="font-semibold text-slate-800">${esc(earthquake.lokasi)}</div>
+        <div class="font-semibold text-slate-800">${esc(placeText(earthquake.lokasi))}</div>
         <div class="text-slate-500 text-[10px] mt-0.5">${esc(t('Kedalaman:'))} ${esc(earthquake.kedalaman)}</div>
       </div>
     `);
@@ -148,12 +158,12 @@ export const EarthquakeLeafletMiniMap: React.FC<EarthquakeLeafletMiniMapProps> =
     return () => {
       resizeObserver.disconnect();
     };
-  }, [earthquake, userLocation, showUser, lang]);
+  }, [earthquake, userLocation, showUser, lang, dark]);
 
   return (
     <div className={`relative isolate ${heightClassName} rounded-2xl overflow-hidden border ${dark ? 'border-line bg-ink' : 'border-slate-200 bg-slate-100 shadow-xs'}`}>
       <div ref={containerRef} className="w-full h-full" />
-      <div className={`absolute bottom-2 left-2 z-[400] px-2 py-1 rounded-lg border text-[10px] font-bold flex items-center gap-1.5 ${dark ? 'bg-ink/90 border-line text-slate-200' : 'bg-white/90 border-slate-200 text-slate-700'}`}>
+      <div className={`absolute bottom-2 left-2 z-[400] px-2 py-1 rounded-lg border text-[10px] font-bold flex items-center gap-1.5 ${dark ? 'bg-ink/90 border-line text-fg-2' : 'bg-white/90 border-slate-200 text-slate-700'}`}>
         <span className="w-2 h-2 rounded-full bg-red-600"></span>
         <span>{dark ? t('Esri, HERE, Garmin, OpenStreetMap contributors') : t('© OpenStreetMap contributors')}</span>
       </div>

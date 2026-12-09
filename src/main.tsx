@@ -5,8 +5,10 @@ import App from './App.tsx';
 import { PrivacyPolicyView } from './views/PrivacyPolicyView';
 import './index.css';
 import { applyAccessibilityMode } from './hooks/useAccessibilityMode';
+import { applyTheme } from './hooks/useTheme';
 import { registerServiceWorker } from './utils/serviceWorker';
 
+applyTheme();
 applyAccessibilityMode();
 registerServiceWorker();
 

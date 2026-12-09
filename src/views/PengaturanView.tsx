@@ -314,12 +314,12 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-panel p-6 rounded-2xl border border-line shadow-xs">
         <div>
           <div className="flex items-center gap-2 mb-1">
-            <span className="p-1.5 rounded-lg bg-blue-500/20 text-blue-300">
+            <span className="p-1.5 rounded-lg bg-blue-500/20 text-tone-blue-300">
               <Settings className="w-4 h-4" />
             </span>
-            <h2 className="text-xl font-black text-white tracking-tight">{t('Pengaturan & Otomatisasi')}</h2>
+            <h2 className="text-xl font-black text-fg tracking-tight">{t('Pengaturan & Otomatisasi')}</h2>
           </div>
-          <p className="text-xs text-slate-300 font-medium">
+          <p className="text-xs text-fg-3 font-medium">
             {t('Alarm otomatis sumber seismik, pelacakan GPS riil, dan otomasi kontak darurat (Dead Man\'s Switch 4 jam).')}
           </p>
         </div>
@@ -327,7 +327,7 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
         <div className="flex items-center gap-2.5">
           <button
             onClick={handleReset}
-            className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-line text-slate-300 hover:bg-panel-raised font-bold text-xs transition-colors"
+            className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-line text-fg-3 hover:bg-panel-raised font-bold text-xs transition-colors"
           >
             <RotateCcw className="w-3.5 h-3.5" />
             <span>{t('Reset')}</span>
@@ -352,12 +352,12 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <MapPin className="w-4 h-4 text-red-400" />
-                <h4 className="font-extrabold text-sm text-white">{t('Lokasi Acuan Pantauan')}</h4>
+                <h4 className="font-extrabold text-sm text-fg">{t('Lokasi Acuan Pantauan')}</h4>
               </div>
               <button
                 id="btn-settings-open-location"
                 onClick={onOpenLocationModal}
-                className="text-xs font-bold text-blue-300 hover:underline cursor-pointer"
+                className="text-xs font-bold text-tone-blue-300 hover:underline cursor-pointer"
               >
                 {t('Pilih Lokasi Lain')}
               </button>
@@ -366,7 +366,7 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
             <div className="p-4 rounded-2xl bg-panel-raised border border-line space-y-3">
               <div className="flex items-start justify-between gap-3 flex-wrap">
                 <div className="min-w-0">
-                  <div className="text-xs font-black text-white flex items-center gap-2">
+                  <div className="text-xs font-black text-fg flex items-center gap-2">
                     <span>{t(userLocation.nama)}</span>
                     {userLocation.isRealGps && (
                       <span className="px-2 py-0.5 rounded-md bg-blue-600 text-white text-[9px] font-black uppercase">
@@ -374,12 +374,12 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
                       </span>
                     )}
                   </div>
-                  <div className="text-[11px] text-slate-300 mt-1 space-y-0.5">
+                  <div className="text-[11px] text-fg-3 mt-1 space-y-0.5">
                     <div>
-                      {t('Koordinat:')}{' '} <span className="font-mono font-bold text-slate-200">{userLocation.lat.toFixed(5)}°, {userLocation.lng.toFixed(5)}°</span>
+                      {t('Koordinat:')}{' '} <span className="font-mono font-bold text-fg-2">{userLocation.lat.toFixed(5)}°, {userLocation.lng.toFixed(5)}°</span>
                     </div>
                     <div>
-                      {t('Elevasi:')}{' '} <span className="font-bold text-white">{knownElevation(userLocation) ?? '?'} {' '}{t('mdpl')}</span>
+                      {t('Elevasi:')}{' '} <span className="font-bold text-fg">{knownElevation(userLocation) ?? '?'} {' '}{t('mdpl')}</span>
                       {userLocation.accuracyMeters && t(' • Akurasi GPS: ±{accuracyMeters} m', { accuracyMeters: userLocation.accuracyMeters })}
                     </div>
                   </div>
@@ -387,10 +387,10 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
 
                 <span className={`px-2.5 py-1 rounded-lg text-[10px] font-black shrink-0 ${
                   elevationZone(userLocation) === 'low'
-                    ? 'bg-red-500/20 text-red-200'
+                    ? 'bg-red-500/20 text-tone-red-200'
                     : elevationZone(userLocation) === 'high'
-                    ? 'bg-emerald-500/20 text-emerald-100'
-                    : 'bg-ink text-slate-200'
+                    ? 'bg-emerald-500/20 text-tone-emerald-100'
+                    : 'bg-ink text-fg-2'
                 }`}>
                   {{ low: t('Di bawah 40 mdpl'), high: t('Di atas 40 mdpl'), unknown: t('Elevasi belum diketahui') }[elevationZone(userLocation)]}
                 </span>
@@ -400,9 +400,9 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
               <button
                 id="btn-settings-activate-gps"
                 onClick={onUseRealGps}
-                className="w-full py-2.5 px-4 rounded-xl font-bold text-xs bg-blue-500/10 hover:bg-blue-500/20 text-blue-200 border border-blue-400/40 flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                className="w-full py-2.5 px-4 rounded-xl font-bold text-xs bg-blue-500/10 hover:bg-blue-500/20 text-tone-blue-200 border border-blue-400/40 flex items-center justify-center gap-2 transition-colors cursor-pointer"
               >
-                <Crosshair className="w-4 h-4 text-blue-300" />
+                <Crosshair className="w-4 h-4 text-tone-blue-300" />
                 <span>{userLocation.isRealGps ? t('Perbarui Koordinat GPS Asli Sekarang') : t('Izinkan & Gunakan Lokasi GPS Asli Saya')}</span>
               </button>
             </div>
@@ -412,60 +412,60 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
           <div className="bg-panel rounded-2xl border border-red-400/40 p-6 shadow-xs space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Volume2 className="w-4 h-4 text-red-300" />
-                <h4 className="font-extrabold text-sm text-white">{t('Perilaku Alarm Otomatis Seismik')}</h4>
+                <Volume2 className="w-4 h-4 text-tone-red-300" />
+                <h4 className="font-extrabold text-sm text-fg">{t('Perilaku Alarm Otomatis Seismik')}</h4>
               </div>
-              <span className="px-2 py-0.5 rounded-full bg-red-500/20 text-red-100 text-[10px] font-extrabold">
+              <span className="px-2 py-0.5 rounded-full bg-red-500/20 text-tone-red-100 text-[10px] font-extrabold">
                 {autoAlarmEnabled ? t('Aktif Otomatis') : t('Manual')}
               </span>
             </div>
 
-            <p className="text-xs text-slate-300 leading-relaxed">
+            <p className="text-xs text-fg-3 leading-relaxed">
               {t('Begitu sistem menerima sinyal peringatan gempa/tsunami dari jejaring resmi (BMKG InaTEWS, USGS, EMSC), sirine evakuasi darurat akan')}{' '} <strong>{t('langsung otomatis berbunyi')}</strong> {' '}{t('tanpa menunggu tindakan pengguna.')}
             </p>
 
             <div className="p-3.5 rounded-2xl bg-red-500/10 border border-red-400/40 flex items-center justify-between">
               <div>
-                <div className="font-bold text-xs text-white">{t('Respons Otomatis Saat Gempa')}</div>
-                <div className="text-[11px] text-slate-300">{t('Membunyikan sirine dan menyalakan timer SOS, selama aplikasi terbuka')}</div>
+                <div className="font-bold text-xs text-fg">{t('Respons Otomatis Saat Gempa')}</div>
+                <div className="text-[11px] text-fg-3">{t('Membunyikan sirine dan menyalakan timer SOS, selama aplikasi terbuka')}</div>
               </div>
               <input
                 id="toggle-auto-alarm-seismic"
                 type="checkbox"
                 checked={autoAlarmEnabled}
                 onChange={(e) => onToggleAutoAlarm(e.target.checked)}
-                className="rounded text-red-300 focus:ring-red-500 w-5 h-5 cursor-pointer"
+                className="rounded text-tone-red-300 focus:ring-red-500 w-5 h-5 cursor-pointer"
               />
             </div>
 
             {/* Test buttons for automated incoming alerts */}
             <div className="space-y-2 pt-1">
-              <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+              <div className="text-[11px] font-bold text-fg-4 uppercase tracking-wider">
                 {t('Uji Pemicu Otomatis Masuk:')}
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <button
                   id="btn-test-bmkg-auto-alarm"
                   onClick={() => onSimulateIncomingAlert('BMKG')}
-                  className="p-2.5 rounded-xl bg-panel-raised hover:bg-red-500/10 border border-line hover:border-red-400/50 text-white text-xs font-bold flex items-center justify-between transition-colors cursor-pointer"
+                  className="p-2.5 rounded-xl bg-panel-raised hover:bg-red-500/10 border border-line hover:border-red-400/50 text-fg text-xs font-bold flex items-center justify-between transition-colors cursor-pointer"
                 >
                   <span className="flex items-center gap-1.5">
-                    <Radio className="w-3.5 h-3.5 text-red-300 animate-pulse" />
+                    <Radio className="w-3.5 h-3.5 text-tone-red-300 animate-pulse" />
                     <span>{t('BMKG M 7.4 (Tsunami)')}</span>
                   </span>
-                  <span className="text-[10px] text-red-300 font-extrabold">{t('Uji Alarm')}</span>
+                  <span className="text-[10px] text-tone-red-300 font-extrabold">{t('Uji Alarm')}</span>
                 </button>
 
                 <button
                   id="btn-test-usgs-auto-alarm"
                   onClick={() => onSimulateIncomingAlert('USGS')}
-                  className="p-2.5 rounded-xl bg-panel-raised hover:bg-blue-500/10 border border-line hover:border-blue-400/50 text-white text-xs font-bold flex items-center justify-between transition-colors cursor-pointer"
+                  className="p-2.5 rounded-xl bg-panel-raised hover:bg-blue-500/10 border border-line hover:border-blue-400/50 text-fg text-xs font-bold flex items-center justify-between transition-colors cursor-pointer"
                 >
                   <span className="flex items-center gap-1.5">
-                    <Radio className="w-3.5 h-3.5 text-blue-300" />
+                    <Radio className="w-3.5 h-3.5 text-tone-blue-300" />
                     <span>{t('USGS M 6.9 (Subduksi)')}</span>
                   </span>
-                  <span className="text-[10px] text-blue-300 font-extrabold">{t('Uji Alarm')}</span>
+                  <span className="text-[10px] text-tone-blue-300 font-extrabold">{t('Uji Alarm')}</span>
                 </button>
               </div>
             </div>
@@ -479,15 +479,15 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
           <div className="bg-panel rounded-2xl border border-red-400/50 p-6 shadow-xs space-y-5">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Music className="w-4 h-4 text-red-300" />
-                <h4 className="font-extrabold text-sm text-white">{t('Nada Alarm & Sirine Evakuasi')}</h4>
+                <Music className="w-4 h-4 text-tone-red-300" />
+                <h4 className="font-extrabold text-sm text-fg">{t('Nada Alarm & Sirine Evakuasi')}</h4>
               </div>
               <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black ${
                 activeTone === 'uploaded-siren'
-                  ? 'bg-red-500/20 text-red-200'
+                  ? 'bg-red-500/20 text-tone-red-200'
                   : activeTone === 'custom-file'
-                  ? 'bg-blue-500/20 text-blue-200'
-                  : 'bg-panel-raised text-slate-200'
+                  ? 'bg-blue-500/20 text-tone-blue-200'
+                  : 'bg-panel-raised text-fg-2'
               }`}>
                 {activeTone === 'uploaded-siren'
                   ? t('Sirine Standar')
@@ -497,7 +497,7 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
               </span>
             </div>
 
-            <p className="text-xs text-slate-300 leading-relaxed">
+            <p className="text-xs text-fg-3 leading-relaxed">
               {t('Pilih nada suara yang dibunyikan seketika peringatan bahaya gempa megathrust atau tsunami terdeteksi. Nada standar memakai')}{' '} <strong>{t('rekaman sirine tsunami')}</strong>.
             </p>
 
@@ -520,12 +520,12 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
                   </div>
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="font-black text-xs text-white">{t('Sirine Tsunami')}</span>
+                      <span className="font-black text-xs text-fg">{t('Sirine Tsunami')}</span>
                       <span className="text-[9px] px-2 py-0.5 rounded-full bg-red-600 text-white font-extrabold uppercase">
                         {t('Standar')}
                       </span>
                     </div>
-                    <div className="text-[11px] text-slate-300 mt-0.5">
+                    <div className="text-[11px] text-fg-3 mt-0.5">
                       {t('Rekaman bawaan aplikasi, diputar berulang selama alarm aktif')}
                     </div>
                   </div>
@@ -540,7 +540,7 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
                   className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer ${
                     isTestingAudio && activeTone === 'uploaded-siren'
                       ? 'bg-red-600 text-white'
-                      : 'bg-panel hover:bg-ink text-white border border-line'
+                      : 'bg-panel hover:bg-ink text-fg border border-line'
                   }`}
                 >
                   {isTestingAudio && activeTone === 'uploaded-siren' ? (
@@ -573,8 +573,8 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
                     {activeTone === 'bmkg-inatews' && <div className="w-1.5 h-1.5 rounded-full bg-panel" />}
                   </div>
                   <div>
-                    <span className="font-black text-xs text-white">{t('Peringatan Siaga BMKG InaTEWS')}</span>
-                    <div className="text-[11px] text-slate-300 mt-0.5">
+                    <span className="font-black text-xs text-fg">{t('Peringatan Siaga BMKG InaTEWS')}</span>
+                    <div className="text-[11px] text-fg-3 mt-0.5">
                       {t('Pulsing tone sirine evakuasi dini otoritas penanggulangan bencana')}
                     </div>
                   </div>
@@ -589,7 +589,7 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
                   className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer ${
                     isTestingAudio && activeTone === 'bmkg-inatews'
                       ? 'bg-red-600 text-white'
-                      : 'bg-panel hover:bg-ink text-white border border-line'
+                      : 'bg-panel hover:bg-ink text-fg border border-line'
                   }`}
                 >
                   {isTestingAudio && activeTone === 'bmkg-inatews' ? (
@@ -622,8 +622,8 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
                     {activeTone === 'eas-warning' && <div className="w-1.5 h-1.5 rounded-full bg-panel" />}
                   </div>
                   <div>
-                    <span className="font-black text-xs text-white">{t('EAS Broadcast Emergency Tone')}</span>
-                    <div className="text-[11px] text-slate-300 mt-0.5">
+                    <span className="font-black text-xs text-fg">{t('EAS Broadcast Emergency Tone')}</span>
+                    <div className="text-[11px] text-fg-3 mt-0.5">
                       {t('Kombinasi nada ganda 853 Hz & 960 Hz standar peringatan darurat')}
                     </div>
                   </div>
@@ -638,7 +638,7 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
                   className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer ${
                     isTestingAudio && activeTone === 'eas-warning'
                       ? 'bg-red-600 text-white'
-                      : 'bg-panel hover:bg-ink text-white border border-line'
+                      : 'bg-panel hover:bg-ink text-fg border border-line'
                   }`}
                 >
                   {isTestingAudio && activeTone === 'eas-warning' ? (
@@ -679,14 +679,14 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
                     </div>
                     <div>
                       <div className="flex items-center gap-2">
-                        <span className="font-black text-xs text-white">{t('Unggah File Audio Kustom')}</span>
+                        <span className="font-black text-xs text-fg">{t('Unggah File Audio Kustom')}</span>
                         {customAudioInfo.hasCustom && (
                           <span className="text-[9px] px-2 py-0.5 rounded-full bg-blue-600 text-white font-extrabold">
                             {t('File Terpasang')}
                           </span>
                         )}
                       </div>
-                      <div className="text-[11px] text-slate-300 mt-0.5">
+                      <div className="text-[11px] text-fg-3 mt-0.5">
                         {customAudioInfo.hasCustom
                           ? t('Menggunakan file: {v}', { v: customAudioInfo.fileName || t('Audio Pribadi') })
                           : t('Pilih atau ganti file MP3, WAV, AAC dari komputer atau ponsel Anda')}
@@ -705,7 +705,7 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
                         className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer ${
                           isTestingAudio && activeTone === 'custom-file'
                             ? 'bg-blue-600 text-white'
-                            : 'bg-panel hover:bg-ink text-white border border-line'
+                            : 'bg-panel hover:bg-ink text-fg border border-line'
                         }`}
                       >
                         {isTestingAudio && activeTone === 'custom-file' ? (
@@ -728,7 +728,7 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
                         e.stopPropagation();
                         fileInputRef.current?.click();
                       }}
-                      className="px-3 py-1.5 rounded-xl text-xs font-bold bg-ink hover:bg-line text-slate-200 flex items-center gap-1 transition-colors cursor-pointer"
+                      className="px-3 py-1.5 rounded-xl text-xs font-bold bg-ink hover:bg-line text-fg-2 flex items-center gap-1 transition-colors cursor-pointer"
                     >
                       <Upload className="w-3 h-3" />
                       <span>{customAudioInfo.hasCustom ? t('Ganti File') : t('Pilih File')}</span>
@@ -738,7 +738,7 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
 
                 {customAudioInfo.hasCustom && (
                   <div className="mt-2.5 pt-2 border-t border-line flex items-center justify-between text-[11px]">
-                    <span className="text-slate-300 font-mono">
+                    <span className="text-fg-3 font-mono">
                       {t('File: {fileName}', { fileName: customAudioInfo.fileName })}
                     </span>
                     <button
@@ -747,7 +747,7 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
                         e.stopPropagation();
                         handleRemoveCustomAudio();
                       }}
-                      className="text-red-300 font-bold hover:underline cursor-pointer"
+                      className="text-tone-red-300 font-bold hover:underline cursor-pointer"
                     >
                       {t('Hapus & Kembalikan ke Audio Default')}
                     </button>
@@ -766,7 +766,7 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
             />
 
             {uploadError && (
-              <div className="p-3 bg-red-500/10 border border-red-400/40 text-red-200 text-xs rounded-xl flex items-center gap-2">
+              <div className="p-3 bg-red-500/10 border border-red-400/40 text-tone-red-200 text-xs rounded-xl flex items-center gap-2">
                 <AlertTriangle className="w-4 h-4 shrink-0" />
                 <span>{uploadError}</span>
               </div>
@@ -777,15 +777,15 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
               <div className="flex items-center justify-between text-xs">
                 <div className="flex items-center gap-2">
                   {alarmVolume === 0 ? (
-                    <VolumeX className="w-4 h-4 text-slate-400" />
+                    <VolumeX className="w-4 h-4 text-fg-4" />
                   ) : alarmVolume < 50 ? (
-                    <Volume1 className="w-4 h-4 text-blue-300" />
+                    <Volume1 className="w-4 h-4 text-tone-blue-300" />
                   ) : (
-                    <Volume2 className="w-4 h-4 text-red-300" />
+                    <Volume2 className="w-4 h-4 text-tone-red-300" />
                   )}
-                  <span className="font-bold text-white">{t('Kekuatan Volume Alarm')}</span>
+                  <span className="font-bold text-fg">{t('Kekuatan Volume Alarm')}</span>
                 </div>
-                <span className="font-mono font-black text-white bg-panel px-2.5 py-0.5 rounded-lg border border-line text-xs">
+                <span className="font-mono font-black text-fg bg-panel px-2.5 py-0.5 rounded-lg border border-line text-xs">
                   {alarmVolume}%
                 </span>
               </div>
@@ -798,7 +798,7 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
                 onChange={(e) => handleVolumeChange(Number(e.target.value))}
                 className="w-full accent-red-600 cursor-pointer"
               />
-              <div className="flex justify-between text-[10px] text-slate-400 font-semibold">
+              <div className="flex justify-between text-[10px] text-fg-4 font-semibold">
                 <span>{t('0% (Hening)')}</span>
                 <span>{t('50% (Sedang)')}</span>
                 <span>{t('100% (Maksimal Nyaring)')}</span>
@@ -835,16 +835,16 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
           {/* Card 3: Sumber Data Seismik Aktif */}
           <div className="bg-panel rounded-2xl border border-line p-6 shadow-xs space-y-3">
             <div className="flex items-center justify-between">
-              <h4 className="font-extrabold text-sm text-white">{t('Jejaring Sumber Seismik Aktif')}</h4>
+              <h4 className="font-extrabold text-sm text-fg">{t('Jejaring Sumber Seismik Aktif')}</h4>
               {onSyncRealFeeds && (
                 <button
                   type="button"
                   onClick={() => onSyncRealFeeds({ bmkg: settings.sumberBmkg, usgs: settings.sumberUsgs, emsc: settings.sumberEmsc })}
                   disabled={isSyncingFeeds}
-                  className="text-xs font-bold text-red-300 hover:text-red-200 flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                  className="text-xs font-bold text-tone-red-300 hover:text-tone-red-200 flex items-center gap-1 cursor-pointer disabled:opacity-50"
                 >
                   <Radio className={`w-3.5 h-3.5 ${isSyncingFeeds ? 'animate-spin' : ''}`} />
-                  <span>{isSyncingFeeds ? 'Menyinkronkan...' : t('Uji Koneksi Seismik')}</span>
+                  <span>{isSyncingFeeds ? t('Menyinkronkan...') : t('Uji Koneksi Seismik')}</span>
                 </button>
               )}
             </div>
@@ -852,12 +852,12 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
               <label className="flex items-center justify-between p-3 rounded-2xl border border-line bg-panel-raised cursor-pointer text-xs">
                 <div className="space-y-0.5">
                   <div className="flex items-center gap-2">
-                    <span className="font-bold text-white">{t('BMKG InaTEWS (Indonesia)')}</span>
-                    <span className="text-[10px] font-bold px-1.5 py-0.2 rounded bg-blue-500/20 text-blue-100">
+                    <span className="font-bold text-fg">{t('BMKG InaTEWS (Indonesia)')}</span>
+                    <span className="text-[10px] font-bold px-1.5 py-0.2 rounded bg-blue-500/20 text-tone-blue-100">
                       {networkStatuses?.BMKG?.latencyMs ? `${networkStatuses.BMKG.latencyMs}ms` : t('Aktif')}
                     </span>
                   </div>
-                  <div className="text-[11px] text-slate-300">{t('Pusat resmi peringatan dini tsunami Nusantara (Prioritas Utama)')}</div>
+                  <div className="text-[11px] text-fg-3">{t('Pusat resmi peringatan dini tsunami Nusantara (Prioritas Utama)')}</div>
                 </div>
                 <input
                   type="checkbox"
@@ -867,19 +867,19 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
                     setSettings(updated);
                     if (onSyncRealFeeds) onSyncRealFeeds({ bmkg: e.target.checked, usgs: settings.sumberUsgs, emsc: settings.sumberEmsc });
                   }}
-                  className="rounded text-blue-300 focus:ring-blue-500 w-4 h-4 cursor-pointer"
+                  className="rounded text-tone-blue-300 focus:ring-blue-500 w-4 h-4 cursor-pointer"
                 />
               </label>
 
               <label className="flex items-center justify-between p-3 rounded-2xl border border-line bg-panel-raised cursor-pointer text-xs">
                 <div className="space-y-0.5">
                   <div className="flex items-center gap-2">
-                    <span className="font-bold text-white">{t('USGS Earthquake Hazards (AS)')}</span>
-                    <span className="text-[10px] font-bold px-1.5 py-0.2 rounded bg-emerald-500/20 text-emerald-100">
+                    <span className="font-bold text-fg">{t('USGS Earthquake Hazards (AS)')}</span>
+                    <span className="text-[10px] font-bold px-1.5 py-0.2 rounded bg-emerald-500/20 text-tone-emerald-100">
                       {networkStatuses?.USGS?.latencyMs ? `${networkStatuses.USGS.latencyMs}ms` : t('Aktif')}
                     </span>
                   </div>
-                  <div className="text-[11px] text-slate-300">{t('Validasi silang magnitudo seismograf global')}</div>
+                  <div className="text-[11px] text-fg-3">{t('Validasi silang magnitudo seismograf global')}</div>
                 </div>
                 <input
                   type="checkbox"
@@ -889,19 +889,19 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
                     setSettings(updated);
                     if (onSyncRealFeeds) onSyncRealFeeds({ bmkg: settings.sumberBmkg, usgs: e.target.checked, emsc: settings.sumberEmsc });
                   }}
-                  className="rounded text-blue-300 focus:ring-blue-500 w-4 h-4 cursor-pointer"
+                  className="rounded text-tone-blue-300 focus:ring-blue-500 w-4 h-4 cursor-pointer"
                 />
               </label>
 
               <label className="flex items-center justify-between p-3 rounded-2xl border border-line bg-panel-raised cursor-pointer text-xs">
                 <div className="space-y-0.5">
                   <div className="flex items-center gap-2">
-                    <span className="font-bold text-white">{t('EMSC (Eropa-Mediterania)')}</span>
-                    <span className="text-[10px] font-bold px-1.5 py-0.2 rounded bg-purple-500/20 text-purple-100">
+                    <span className="font-bold text-fg">{t('EMSC (Eropa-Mediterania)')}</span>
+                    <span className="text-[10px] font-bold px-1.5 py-0.2 rounded bg-purple-500/20 text-tone-purple-100">
                       {networkStatuses?.EMSC?.latencyMs ? `${networkStatuses.EMSC.latencyMs}ms` : t('Aktif')}
                     </span>
                   </div>
-                  <div className="text-[11px] text-slate-300">{t('Jaringan pelaporan gempa real-time internasional')}</div>
+                  <div className="text-[11px] text-fg-3">{t('Jaringan pelaporan gempa real-time internasional')}</div>
                 </div>
                 <input
                   type="checkbox"
@@ -911,7 +911,7 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
                     setSettings(updated);
                     if (onSyncRealFeeds) onSyncRealFeeds({ bmkg: settings.sumberBmkg, usgs: settings.sumberUsgs, emsc: e.target.checked });
                   }}
-                  className="rounded text-blue-300 focus:ring-blue-500 w-4 h-4 cursor-pointer"
+                  className="rounded text-tone-blue-300 focus:ring-blue-500 w-4 h-4 cursor-pointer"
                 />
               </label>
             </div>
@@ -920,15 +920,15 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
           {/* Card 4: Parameter Filter Radius & Magnitudo */}
           <div className="bg-panel rounded-2xl border border-line p-6 shadow-xs space-y-5">
             <div className="flex items-center gap-2">
-              <Sliders className="w-4 h-4 text-slate-300" />
-              <h4 className="font-extrabold text-sm text-white">{t('Ambang Pemicu Otomatis')}</h4>
+              <Sliders className="w-4 h-4 text-fg-3" />
+              <h4 className="font-extrabold text-sm text-fg">{t('Ambang Pemicu Otomatis')}</h4>
             </div>
 
             {/* Radius Slider */}
             <div className="space-y-2">
               <div className="flex items-center justify-between text-xs">
-                <span className="font-bold text-slate-200">{t('Radius Peringatan Maksimal')}</span>
-                <span className="font-black text-blue-300 px-2.5 py-0.5 bg-blue-500/10 rounded-lg">
+                <span className="font-bold text-fg-2">{t('Radius Peringatan Maksimal')}</span>
+                <span className="font-black text-tone-blue-300 px-2.5 py-0.5 bg-blue-500/10 rounded-lg">
                   {draft.radiusKm} km
                 </span>
               </div>
@@ -944,7 +944,7 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
                 onKeyUp={commit('radiusKm')}
                 className="w-full accent-blue-600 cursor-pointer"
               />
-              <div className="flex justify-between text-[10px] text-slate-400 font-semibold">
+              <div className="flex justify-between text-[10px] text-fg-4 font-semibold">
                 <span>{t('50 km (Lokal)')}</span>
                 <span>{t('400 km')}</span>
                 <span>{t('800 km (Regional)')}</span>
@@ -954,8 +954,8 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
             {/* Min Magnitude Slider */}
             <div className="space-y-2 pt-2 border-t border-line">
               <div className="flex items-center justify-between text-xs">
-                <span className="font-bold text-slate-200">{t('Ambang Batas Magnitudo Minimal')}</span>
-                <span className="font-black text-red-300 px-2.5 py-0.5 bg-red-500/10 rounded-lg">
+                <span className="font-bold text-fg-2">{t('Ambang Batas Magnitudo Minimal')}</span>
+                <span className="font-black text-tone-red-300 px-2.5 py-0.5 bg-red-500/10 rounded-lg">
                   M {draft.minMagnitude.toFixed(1)}
                 </span>
               </div>
@@ -971,7 +971,7 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
                 onKeyUp={commit('minMagnitude')}
                 className="w-full accent-red-600 cursor-pointer"
               />
-              <div className="flex justify-between text-[10px] text-slate-400 font-semibold">
+              <div className="flex justify-between text-[10px] text-fg-4 font-semibold">
                 <span>{t('M 5.0 (Ringan)')}</span>
                 <span>{t('M 6.5 (Signifikan)')}</span>
                 <span>{t('M 8.0 (Megathrust)')}</span>
@@ -986,29 +986,29 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
           <div className="bg-panel rounded-2xl border-2 border-amber-400/50 p-6 shadow-sm space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Clock className="w-5 h-5 text-amber-300" />
-                <h4 className="font-extrabold text-sm text-white">
+                <Clock className="w-5 h-5 text-tone-amber-300" />
+                <h4 className="font-extrabold text-sm text-fg">
                   {t('Otomatisasi SOS (Dead Man\'s Switch)')}
                 </h4>
               </div>
               <span className={`text-[10px] font-black px-2 py-0.5 rounded-full ${
                 deadManStatus === 'counting'
-                  ? 'bg-red-500/20 text-red-200 animate-pulse'
+                  ? 'bg-red-500/20 text-tone-red-200 animate-pulse'
                   : deadManStatus === 'safe'
-                  ? 'bg-emerald-500/20 text-emerald-100'
-                  : 'bg-amber-500/20 text-amber-100'
+                  ? 'bg-emerald-500/20 text-tone-emerald-100'
+                  : 'bg-amber-500/20 text-tone-amber-100'
               }`}>
                 {deadManStatus === 'counting' ? `⏱️ ${formatTimeLeft(deadManSecondsLeft)}` : deadManStatus === 'safe' ? t('Aman') : t('Siaga')}
               </span>
             </div>
 
-            <p className="text-xs text-slate-300 leading-relaxed">
+            <p className="text-xs text-fg-3 leading-relaxed">
               {t('Jika dalam')}{' '} <strong>{formatDuration(deadManDuration)}</strong> {' '}{t('setelah timer diaktifkan pengguna')}{' '} <strong>{t('tidak menekan tombol "Saya Aman"')}</strong>{t(', server mengirim lokasi Anda ke kontak yang tersambung Telegram atau WhatsApp otomatis.')}
             </p>
 
             {/* Duration Selector */}
             <div className="space-y-1.5">
-              <div className="text-[11px] font-bold text-slate-200">{t('Durasi Batas Waktu Konfirmasi:')}</div>
+              <div className="text-[11px] font-bold text-fg-2">{t('Durasi Batas Waktu Konfirmasi:')}</div>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-xs font-bold">
                 {[
                   { label: t('4 Jam'), secs: 14400, desc: t('Standar Bencana') },
@@ -1022,11 +1022,11 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
                     className={`py-2 px-2 rounded-xl border text-center transition-all cursor-pointer ${
                       deadManDuration === item.secs
                         ? 'bg-amber-700 text-white border-amber-500 shadow-xs'
-                        : 'bg-panel-raised hover:bg-panel-raised text-slate-200 border-line'
+                        : 'bg-panel-raised hover:bg-panel-raised text-fg-2 border-line'
                     }`}
                   >
                     <div className="font-extrabold">{item.label}</div>
-                    <div className="text-[9px] opacity-80">{item.desc}</div>
+                    <div className="text-[9px]">{item.desc}</div>
                   </button>
                 ))}
               </div>
@@ -1034,8 +1034,8 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
 
             {/* Message Preview */}
             <div className="space-y-1">
-              <div className="text-[11px] font-bold text-slate-200">{t('Pratinjau Pesan SOS Otomatis:')}</div>
-              <div className="p-3 bg-ink text-slate-100 rounded-xl text-[10px] font-mono whitespace-pre-wrap leading-tight max-h-36 overflow-y-auto border border-slate-800">
+              <div className="text-[11px] font-bold text-fg-2">{t('Pratinjau Pesan SOS Otomatis:')}</div>
+              <div className="p-3 bg-ink text-fg rounded-xl text-[10px] font-mono whitespace-pre-wrap leading-tight max-h-36 overflow-y-auto border border-slate-800">
                 {sosPreviewText}
               </div>
             </div>
@@ -1065,7 +1065,7 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
                 <button
                   id="btn-settings-start-timer"
                   onClick={() => onStartDeadManCountdown(deadManDuration)}
-                  className="flex-1 py-2.5 px-3 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-100 font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                  className="flex-1 py-2.5 px-3 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-tone-amber-100 font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                 >
                   <Clock className="w-3.5 h-3.5" />
                   <span>{t('Mulai Countdown')}</span>
@@ -1074,9 +1074,9 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
             </div>
             {testRecord && (
               <ul role="status" className="space-y-1 rounded-xl border border-line bg-panel-raised p-3 text-[11px]">
-                <li className="font-extrabold text-white">{t('Hasil uji coba: {status}', { status: testRecord.status })}</li>
+                <li className="font-extrabold text-fg">{t('Hasil uji coba: {status}', { status: testRecord.status })}</li>
                 {testRecord.results.map((r) => (
-                  <li key={r.contactId} className={r.berhasil ? 'text-emerald-100' : 'text-amber-100'}>
+                  <li key={r.contactId} className={r.berhasil ? 'text-tone-emerald-100' : 'text-tone-amber-100'}>
                     {r.kontak}: {r.keterangan}
                   </li>
                 ))}
@@ -1088,24 +1088,24 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
           <div className="bg-panel rounded-2xl border border-line p-6 shadow-xs space-y-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Bot className="w-4 h-4 text-slate-300" />
-                <h4 className="font-extrabold text-sm text-white">{t('Bot Token Telegram')}</h4>
+                <Bot className="w-4 h-4 text-fg-3" />
+                <h4 className="font-extrabold text-sm text-fg">{t('Bot Token Telegram')}</h4>
               </div>
               <button
                 onClick={() => setShowTelegramHelp(!showTelegramHelp)}
-                className="p-1.5 rounded-xl bg-panel-raised hover:bg-ink text-slate-300 cursor-pointer"
+                className="p-1.5 rounded-xl bg-panel-raised hover:bg-ink text-fg-3 cursor-pointer"
                 title={t('Cara buat bot Telegram')}
               >
                 <HelpCircle className="w-3.5 h-3.5" />
               </button>
             </div>
-            <p className="text-xs text-slate-300">
+            <p className="text-xs text-fg-3">
               {t('Satu bot berlaku untuk semua kontak darurat. Buat sekali lewat {TELEGRAM_BOTFATHER_USERNAME}, lalu tempel token di sini.', { TELEGRAM_BOTFATHER_USERNAME })}
             </p>
 
             {showTelegramHelp && (
-              <div className="p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-400/40 space-y-2 text-[11px] text-emerald-100 leading-relaxed">
-                <p className="font-extrabold text-xs text-emerald-100">{t('Cara Buat Bot Telegram (Gratis, Resmi)')}</p>
+              <div className="p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-400/40 space-y-2 text-[11px] text-tone-emerald-100 leading-relaxed">
+                <p className="font-extrabold text-xs text-tone-emerald-100">{t('Cara Buat Bot Telegram (Gratis, Resmi)')}</p>
                 <ol className="list-decimal list-inside space-y-1">
                   <li>
                     {t('Buka Telegram, cari')}{' '} <strong className="font-mono">{TELEGRAM_BOTFATHER_USERNAME}</strong>{t(', kirim perintah')}{' '} <strong className="font-mono">{TELEGRAM_NEWBOT_COMMAND}</strong> {' '}{t('lalu ikuti instruksinya (beri nama & username bot).')}
@@ -1114,14 +1114,14 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
                   <li>{t('Minta tiap kontak keluarga membuka bot yang baru dibuat, lalu tekan Start (kirim pesan apa saja).')}</li>
                   <li>{t('Klik "Cek Chat ID Terbaru" untuk membuka daftar update bot di tab baru, lalu salin')}{' '} <span className="font-mono">{t('chat.id')}</span> {' '}{t('milik masing-masing kontak ke form Tambah Kontak.')}</li>
                 </ol>
-                <p className="text-emerald-200">
+                <p className="text-tone-emerald-200">
                   {t('Tidak mau pakai Telegram? Pilih metode "WhatsApp" saat menambah kontak (pakai CallMeBot, aktivasi per nomor). Tanpa keduanya, kontak hanya mendapat pesan jika ada yang menekan tombol WhatsApp di layar SOS.')}
                 </p>
               </div>
             )}
 
             <div className="relative">
-              <Bot className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+              <Bot className="w-3.5 h-3.5 text-fg-4 absolute left-2.5 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 placeholder={t('Bot Token dari BotFather (mis. 123456:ABC-...)')}
@@ -1134,32 +1134,32 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
             <div className="flex gap-2">
               <button
                 onClick={handleSaveBotToken}
-                className="flex-1 py-2 rounded-xl bg-ink hover:bg-slate-800 text-white font-bold text-xs cursor-pointer"
+                className="flex-1 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs cursor-pointer"
               >
                 {botTokenSaved ? 'Tersimpan!' : t('Simpan Token')}
               </button>
               <button
                 onClick={handleCheckChatIds}
                 disabled={!tokenDraft.trim()}
-                className="flex-1 py-2 rounded-xl bg-panel-raised hover:bg-ink disabled:opacity-40 disabled:cursor-not-allowed text-slate-200 font-bold text-xs cursor-pointer"
+                className="flex-1 py-2 rounded-xl bg-panel-raised hover:bg-ink disabled:opacity-40 disabled:cursor-not-allowed text-fg-2 font-bold text-xs cursor-pointer"
               >
                 {t('Cek Chat ID Terbaru')}
               </button>
             </div>
-            {tokenError && <p role="alert" className="text-xs font-bold text-red-200">{tokenError}</p>}
+            {tokenError && <p role="alert" className="text-xs font-bold text-tone-red-200">{tokenError}</p>}
           </div>
 
           {/* Card 6: Kontak Darurat Keluarga Penerima */}
           <div className="bg-panel rounded-2xl border border-line p-6 shadow-xs space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Users className="w-4 h-4 text-slate-300" />
-                <h4 className="font-extrabold text-sm text-white">{t('Kontak Penerima SOS Otomatis')}</h4>
+                <Users className="w-4 h-4 text-fg-3" />
+                <h4 className="font-extrabold text-sm text-fg">{t('Kontak Penerima SOS Otomatis')}</h4>
               </div>
               <button
                 id="btn-toggle-add-contact"
                 onClick={() => setShowAddContact(!showAddContact)}
-                className="px-2.5 py-1 rounded-xl bg-panel-raised hover:bg-ink text-slate-200 font-bold text-xs flex items-center gap-1 cursor-pointer"
+                className="px-2.5 py-1 rounded-xl bg-panel-raised hover:bg-ink text-fg-2 font-bold text-xs flex items-center gap-1 cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>{t('Tambah')}</span>
@@ -1191,7 +1191,7 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
                 />
 
                 <div className="space-y-1">
-                  <div className="text-[10px] font-bold text-slate-300 uppercase tracking-wide">
+                  <div className="text-[10px] font-bold text-fg-3 uppercase tracking-wide">
                     {t('Metode Pengiriman Otomatis')}
                   </div>
                   <div className="grid grid-cols-3 gap-1.5 text-[11px] font-bold">
@@ -1207,7 +1207,7 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
                         className={`py-2 rounded-lg border text-center transition-colors cursor-pointer ${
                           newContactMethod === opt.id
                             ? 'bg-red-600 text-white border-red-600'
-                            : 'bg-panel hover:bg-panel-raised text-slate-300 border-line'
+                            : 'bg-panel hover:bg-panel-raised text-fg-3 border-line'
                         }`}
                       >
                         {opt.label}
@@ -1218,7 +1218,7 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
 
                 {newContactMethod === 'telegram' && (
                   <div className="relative">
-                    <KeyRound className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                    <KeyRound className="w-3.5 h-3.5 text-fg-4 absolute left-2.5 top-1/2 -translate-y-1/2" />
                     <input
                       type="text"
                       placeholder={t('Chat ID Telegram (dari Cek Chat ID Terbaru di atas)')}
@@ -1232,7 +1232,7 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
                 {newContactMethod === 'callmebot' && (
                   <>
                     <div className="relative">
-                      <KeyRound className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                      <KeyRound className="w-3.5 h-3.5 text-fg-4 absolute left-2.5 top-1/2 -translate-y-1/2" />
                       <input
                         type="text"
                         placeholder={t('API Key CallMeBot')}
@@ -1241,14 +1241,14 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
                         className="w-full p-2 pl-8 bg-panel rounded-lg border border-line text-xs font-semibold"
                       />
                     </div>
-                    <p className="text-[10px] text-slate-300 leading-relaxed">
+                    <p className="text-[10px] text-fg-3 leading-relaxed">
                       {t('Dari HP kontak ini: simpan nomor')}{' '} <strong className="font-mono">{CALLMEBOT_ACTIVATION_NUMBER}</strong>{t(', kirim pesan persis')}{' '} <strong className="font-mono">"{CALLMEBOT_ACTIVATION_MESSAGE}"</strong> {' '}{t('lewat WhatsApp, lalu tempel API key balasannya di sini.')}
                     </p>
                   </>
                 )}
 
                 {newContactMethod === 'manual' && (
-                  <p className="text-[10px] text-slate-300 leading-relaxed">
+                  <p className="text-[10px] text-fg-3 leading-relaxed">
                     {t('Kontak ini tidak menerima apa pun secara otomatis. Layar SOS menampilkan tombol WhatsApp yang harus ditekan seseorang.')}
                   </p>
                 )}
@@ -1256,7 +1256,7 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
                 <div className="flex justify-end gap-2 pt-1">
                   <button
                     onClick={() => setShowAddContact(false)}
-                    className="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-300"
+                    className="px-3 py-1.5 rounded-lg text-xs font-bold text-fg-3"
                   >
                     {t('Batal')}
                   </button>
@@ -1270,11 +1270,11 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
               </div>
             )}
 
-            {contactError && <p role="alert" className="text-xs font-bold text-red-200">{contactError}</p>}
+            {contactError && <p role="alert" className="text-xs font-bold text-tone-red-200">{contactError}</p>}
 
             <div className="space-y-2">
               {contacts.length === 0 && (
-                <p className="rounded-2xl border border-dashed border-line p-4 text-xs text-slate-300">
+                <p className="rounded-2xl border border-dashed border-line p-4 text-xs text-fg-3">
                   {contactsState === 'loading'
                     ? t('Memuat kontak...')
                     : contactsState === 'error'
@@ -1288,37 +1288,37 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
                 return (
                   <div key={c.id} className="p-3 rounded-2xl border border-line bg-panel-raised flex items-center justify-between text-xs gap-2">
                     <div className="min-w-0">
-                      <div className="font-bold text-white flex items-center gap-1.5 flex-wrap">
+                      <div className="font-bold text-fg flex items-center gap-1.5 flex-wrap">
                         <span>{c.nama}</span>
                         {c.isPrimary && (
-                          <span className="text-[9px] px-1.5 py-0.2 rounded-md bg-blue-500/20 text-blue-200 font-extrabold">
+                          <span className="text-[9px] px-1.5 py-0.2 rounded-md bg-blue-500/20 text-tone-blue-200 font-extrabold">
                             {t('Utama (WA)')}
                           </span>
                         )}
                         {channel === 'telegram-otomatis' ? (
-                          <span className="text-[9px] px-1.5 py-0.2 rounded-md bg-emerald-500/20 text-emerald-200 font-extrabold flex items-center gap-0.5">
+                          <span className="text-[9px] px-1.5 py-0.2 rounded-md bg-emerald-500/20 text-tone-emerald-200 font-extrabold flex items-center gap-0.5">
                             <CheckCircle2 className="w-2.5 h-2.5" /> {' '}{t('Otomatis (Telegram)')}
                           </span>
                         ) : channel === 'callmebot-otomatis' ? (
-                          <span className="text-[9px] px-1.5 py-0.2 rounded-md bg-emerald-500/20 text-emerald-200 font-extrabold flex items-center gap-0.5">
+                          <span className="text-[9px] px-1.5 py-0.2 rounded-md bg-emerald-500/20 text-tone-emerald-200 font-extrabold flex items-center gap-0.5">
                             <CheckCircle2 className="w-2.5 h-2.5" /> {' '}{t('Otomatis (WhatsApp)')}
                           </span>
                         ) : (
-                          <span className="text-[9px] px-1.5 py-0.2 rounded-md bg-amber-500/20 text-amber-200 font-extrabold">
+                          <span className="text-[9px] px-1.5 py-0.2 rounded-md bg-amber-500/20 text-tone-amber-200 font-extrabold">
                             {t('Mode Manual')}
                           </span>
                         )}
                       </div>
-                      <div className="text-[11px] text-slate-300">{c.nomor} • {c.hubungan}</div>
+                      <div className="text-[11px] text-fg-3">{c.nomor} • {c.hubungan}</div>
                       {hasilKontak && (
-                        <div className={`text-[10px] mt-0.5 font-semibold ${hasilKontak.berhasil ? 'text-emerald-300' : 'text-amber-300'}`}>
+                        <div className={`text-[10px] mt-0.5 font-semibold ${hasilKontak.berhasil ? 'text-tone-emerald-300' : 'text-tone-amber-300'}`}>
                           {t('Pengiriman terakhir: {keterangan}', { keterangan: hasilKontak.keterangan })}
                         </div>
                       )}
                     </div>
                     <button
                       onClick={() => handleDeleteContact(c.id)}
-                      className="p-1.5 rounded-lg text-slate-400 hover:text-red-300 hover:bg-ink cursor-pointer shrink-0"
+                      className="p-1.5 rounded-lg text-fg-4 hover:text-tone-red-300 hover:bg-ink cursor-pointer shrink-0"
                       title={t('Hapus kontak')}
                       aria-label={t('Hapus kontak {nama}', { nama: c.nama })}
                     >
@@ -1333,32 +1333,32 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
           {sosHistory.length > 0 && (
             <div className="bg-panel rounded-2xl border border-line p-6 shadow-xs space-y-3">
               <div className="flex items-center gap-2">
-                <History className="w-4 h-4 text-slate-300" />
-                <h4 className="font-extrabold text-sm text-white">{t('Riwayat Pengiriman SOS')}</h4>
+                <History className="w-4 h-4 text-fg-3" />
+                <h4 className="font-extrabold text-sm text-fg">{t('Riwayat Pengiriman SOS')}</h4>
               </div>
               <div className="space-y-2">
                 {sosHistory.slice(0, 3).map((log) => (
                   <div key={log.id} className="p-3 rounded-2xl border border-line bg-panel-raised text-xs space-y-1.5">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="font-bold text-white">{formatWib(new Date(log.createdAt))}</span>
+                      <span className="font-bold text-fg">{formatWib(new Date(log.createdAt))}</span>
                       <span className={`text-[10px] px-1.5 py-0.5 rounded-md font-extrabold ${
                         log.status === 'Terkirim Otomatis'
-                          ? 'bg-emerald-500/20 text-emerald-100'
+                          ? 'bg-emerald-500/20 text-tone-emerald-100'
                           : log.status === 'Gagal Terkirim'
-                          ? 'bg-red-500/20 text-red-100'
-                          : 'bg-amber-500/20 text-amber-100'
+                          ? 'bg-red-500/20 text-tone-red-100'
+                          : 'bg-amber-500/20 text-tone-amber-100'
                       }`}>
                         {log.isTest ? t('Uji coba: {status}', { status: t(log.status) }) : t(log.status)}
                       </span>
                     </div>
-                    <div className="text-[11px] text-slate-300">{log.location?.nama ?? t('Lokasi belum terbaca')}</div>
+                    <div className="text-[11px] text-fg-3">{log.location?.nama ?? t('Lokasi belum terbaca')}</div>
                     <ul className="space-y-0.5 pt-1 border-t border-line">
                       {log.results.map((r) => (
-                        <li key={r.contactId} className="flex items-start gap-1.5 text-[11px] text-slate-200">
+                        <li key={r.contactId} className="flex items-start gap-1.5 text-[11px] text-fg-2">
                           {r.berhasil ? (
-                            <CheckCircle2 className="w-3 h-3 mt-0.5 text-emerald-200 shrink-0" />
+                            <CheckCircle2 className="w-3 h-3 mt-0.5 text-tone-emerald-200 shrink-0" />
                           ) : (
-                            <AlertTriangle className="w-3 h-3 mt-0.5 text-amber-200 shrink-0" />
+                            <AlertTriangle className="w-3 h-3 mt-0.5 text-tone-amber-200 shrink-0" />
                           )}
                           <span><span className="font-semibold">{r.kontak}</span>: {r.keterangan}</span>
                         </li>

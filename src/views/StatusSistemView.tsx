@@ -90,12 +90,12 @@ export const StatusSistemView: React.FC<StatusSistemViewProps> = ({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-panel p-6 rounded-2xl border border-line shadow-xs">
         <div>
           <div className="flex items-center gap-2 mb-1">
-            <span className="p-1.5 rounded-lg bg-emerald-500/20 text-emerald-300">
+            <span className="p-1.5 rounded-lg bg-emerald-500/20 text-tone-emerald-300">
               <Activity className="w-4 h-4" />
             </span>
-            <h2 className="text-xl font-black text-white tracking-tight">{t('Status Sistem & Jejaring Seismik')}</h2>
+            <h2 className="text-xl font-black text-fg tracking-tight">{t('Status Sistem & Jejaring Seismik')}</h2>
           </div>
-          <p className="text-xs text-slate-300 font-medium">
+          <p className="text-xs text-fg-3 font-medium">
             {t('Pemantauan langsung ketersediaan feed seismik, latensi gateway BMKG InaTEWS, USGS, dan EMSC.')}
           </p>
         </div>
@@ -104,7 +104,7 @@ export const StatusSistemView: React.FC<StatusSistemViewProps> = ({
           id="btn-refresh-system-status"
           onClick={handleRefresh}
           disabled={isRefreshing || isSyncing}
-          className="flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl font-bold text-xs bg-ink hover:bg-slate-800 text-white transition-all shadow-xs shrink-0 cursor-pointer disabled:opacity-50"
+          className="flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl font-bold text-xs bg-slate-900 hover:bg-slate-800 text-white transition-all shadow-xs shrink-0 cursor-pointer disabled:opacity-50"
         >
           <RotateCw className={`w-3.5 h-3.5 ${isRefreshing || isSyncing ? 'animate-spin' : ''}`} />
           <span>{isRefreshing || isSyncing ? t('Menguji Jaringan...') : t('Uji Koneksi Jejaring')}</span>
@@ -118,7 +118,7 @@ export const StatusSistemView: React.FC<StatusSistemViewProps> = ({
         }`}
       >
         <div className="w-12 h-12 rounded-xl bg-white/20 flex items-center justify-center shrink-0">
-          <ShieldCheck className="w-7 h-7 text-white" />
+          <ShieldCheck className="w-7 h-7 text-fg" />
         </div>
         <span className="font-extrabold text-base tracking-wide">
           {!checked ? t('Memeriksa sambungan ke sumber gempa') : t('{connected} dari 3 sumber gempa tersambung', { connected })}
@@ -131,20 +131,20 @@ export const StatusSistemView: React.FC<StatusSistemViewProps> = ({
           return (
             <div key={source.key} className="bg-panel rounded-2xl border border-line p-5 shadow-xs">
               <div className="flex items-center justify-between mb-2">
-                <span className="text-xs font-bold text-white">{source.nama}</span>
+                <span className="text-xs font-bold text-fg">{source.nama}</span>
                 <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                  status?.online ? 'text-emerald-100 bg-emerald-500/10' : 'text-slate-200 bg-panel-raised'
+                  status?.online ? 'text-tone-emerald-100 bg-emerald-500/10' : 'text-fg-2 bg-panel-raised'
                 }`}>
                   {status?.online ? t('Tersambung') : status?.lastSynced ? t('Terputus') : t('Memeriksa')}
                 </span>
               </div>
               <div className="flex items-baseline justify-between mt-2">
-                <span className="text-2xl font-black text-white">
+                <span className="text-2xl font-black text-fg">
                   {status?.online ? `${(status.latencyMs / 1000).toFixed(1)}s` : '-'}
                 </span>
-                <span className="text-xs text-slate-300 font-medium">{status?.online ? t('{eventCount} gempa', { eventCount: status.eventCount }) : ''}</span>
+                <span className="text-xs text-fg-3 font-medium">{status?.online ? t('{eventCount} gempa', { eventCount: status.eventCount }) : ''}</span>
               </div>
-              <p className="text-[11px] text-slate-300 mt-2">{source.desc}</p>
+              <p className="text-[11px] text-fg-3 mt-2">{source.desc}</p>
             </div>
           );
         })}
@@ -153,24 +153,24 @@ export const StatusSistemView: React.FC<StatusSistemViewProps> = ({
       {/* Logs Table */}
       <div className="bg-panel rounded-2xl border border-line p-6 shadow-xs space-y-3">
         <div className="flex items-center justify-between">
-          <h4 className="font-extrabold text-sm text-white">{t('Log Aktivitas Sistem')}</h4>
-          <span className="text-xs text-slate-400 font-medium">{t('10 log terbaru')}</span>
+          <h4 className="font-extrabold text-sm text-fg">{t('Log Aktivitas Sistem')}</h4>
+          <span className="text-xs text-fg-4 font-medium">{t('10 log terbaru')}</span>
         </div>
         {logs.length === 0 && (
-          <p className="text-xs text-slate-300">{t('Belum ada log. Tekan "Uji Koneksi Jejaring" untuk memeriksa sumber.')}</p>
+          <p className="text-xs text-fg-3">{t('Belum ada log. Tekan "Uji Koneksi Jejaring" untuk memeriksa sumber.')}</p>
         )}
         <div className="divide-y divide-line max-h-60 overflow-y-auto">
           {logs.slice(0, 10).map((log) => (
             <div key={log.id} className="py-2.5 flex items-center justify-between text-xs gap-3">
               <div className="flex items-center gap-3">
-                <span className="text-slate-400 font-mono text-[11px] shrink-0">{log.waktu}</span>
-                <span className="px-2 py-0.5 rounded-md bg-panel-raised text-slate-300 font-bold text-[10px] shrink-0">
+                <span className="text-fg-4 font-mono text-[11px] shrink-0">{log.waktu}</span>
+                <span className="px-2 py-0.5 rounded-md bg-panel-raised text-fg-3 font-bold text-[10px] shrink-0">
                   {t(log.kategori)}
                 </span>
-                <span className="text-slate-200 font-medium truncate max-w-sm sm:max-w-md">{log.pesan}</span>
+                <span className="text-fg-2 font-medium truncate max-w-sm sm:max-w-md">{log.pesan}</span>
               </div>
               <span className={`font-bold text-[10px] px-2 py-0.5 rounded-full shrink-0 ${
-                log.status === 'Berhasil' ? 'bg-emerald-500/10 text-emerald-300' : 'bg-amber-500/10 text-amber-300'
+                log.status === 'Berhasil' ? 'bg-emerald-500/10 text-tone-emerald-300' : 'bg-amber-500/10 text-tone-amber-300'
               }`}>
                 {t(log.status)}
               </span>

@@ -17,6 +17,7 @@ import { elevationZone, knownElevation, pointElevation, pointElevationShort } fr
 import { escapeHtml as esc } from '../utils/escapeHtml';
 import { lookupCoordinates } from '../utils/geolocation';
 import { t, useLang } from '../i18n';
+import { placeText } from '../utils/quakeText';
 
 export type MapTileLayer = 'osm' | 'topo' | 'satellite';
 
@@ -339,7 +340,7 @@ export const RealLeafletMap: React.FC<RealLeafletMapProps> = ({
             <div class="w-9 h-9 rounded-full bg-red-700 border-2 border-white shadow-xl flex items-center justify-center text-white">
               <span class="font-black text-[11px]">M${esc(earthquake.magnitudo)}</span>
             </div>
-            <div class="mt-1 px-2 py-0.5 rounded bg-red-950/90 text-red-200 text-[9px] font-bold border border-red-500 whitespace-nowrap shadow">
+            <div class="mt-1 px-2 py-0.5 rounded bg-red-950/90 text-tone-red-200 text-[9px] font-bold border border-red-500 whitespace-nowrap shadow">
               ${esc(t('Pusat Gempa BMKG'))}
             </div>
           </div>
@@ -352,7 +353,7 @@ export const RealLeafletMap: React.FC<RealLeafletMapProps> = ({
       epicenterMarker.bindPopup(`
         <div class="p-3 text-slate-800 max-w-xs">
           <div class="text-xs font-black text-red-600 uppercase tracking-wider">${esc(t('Pusat Gempa Megathrust'))}</div>
-          <div class="font-black text-base text-slate-900 mt-1">M ${esc(earthquake.magnitudo)} &bull; ${esc(earthquake.lokasi)}</div>
+          <div class="font-black text-base text-slate-900 mt-1">M ${esc(earthquake.magnitudo)} &bull; ${esc(placeText(earthquake.lokasi))}</div>
           <div class="text-xs text-slate-600 mt-2 space-y-1">
             <div>${esc(t('Kedalaman:'))} <span class="font-bold text-slate-900">${esc(earthquake.kedalaman)}</span></div>
             <div>${esc(t('Waktu:'))} <span class="font-bold text-slate-900">${esc(earthquake.waktu)}</span></div>

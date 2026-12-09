@@ -19,13 +19,13 @@ export const AccessibilityToggle: React.FC<AccessibilityToggleProps> = ({ varian
         type="button"
         onClick={toggle}
         aria-pressed={isOn}
-        className="w-full min-h-11 flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-semibold text-sm text-left text-slate-200 hover:bg-panel-raised hover:text-white cursor-pointer"
+        className="w-full min-h-11 flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-semibold text-sm text-left text-fg-2 hover:bg-panel-raised hover:text-fg cursor-pointer"
       >
         <ALargeSmall className="w-5 h-5 shrink-0" />
         <span className="flex-1">{t('Teks besar dan kontras tinggi')}</span>
         <span
           className={`text-[11px] font-black px-2 py-0.5 rounded-full ${
-            isOn ? 'bg-emerald-500/20 text-emerald-200' : 'bg-panel-raised text-slate-300'
+            isOn ? 'bg-emerald-500/20 text-tone-emerald-200' : 'bg-panel-raised text-fg-3'
           }`}
         >
           {isOn ? t('Aktif') : t('Mati')}
@@ -43,8 +43,8 @@ export const AccessibilityToggle: React.FC<AccessibilityToggleProps> = ({ varian
       className={`min-h-11 min-w-11 px-3 rounded-full border-2 flex items-center justify-center gap-1.5 text-xs font-bold cursor-pointer ${
         onDark
           ? isOn
-            ? 'bg-white text-ink border-white'
-            : 'bg-panel text-slate-100 border-line hover:bg-panel-raised'
+            ? 'bg-white text-slate-900 border-white'
+            : 'bg-panel text-fg border-line hover:bg-panel-raised'
           : isOn
             ? 'bg-slate-900 text-white border-slate-900'
             : 'bg-white text-slate-800 border-slate-300 hover:bg-slate-50'

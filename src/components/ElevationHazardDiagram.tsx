@@ -32,11 +32,11 @@ function classifyTsunami(earthquake: Earthquake | null, runupMeters: number): Ts
 }
 
 const CATEGORY_STYLE: Record<TsunamiCategory, { text: string; dot: string }> = {
-  AWAS: { text: 'text-red-200', dot: 'bg-red-600' },
-  SIAGA: { text: 'text-amber-200', dot: 'bg-amber-500' },
-  WASPADA: { text: 'text-amber-300', dot: 'bg-amber-400' },
-  'TANPA PERINGATAN': { text: 'text-slate-200', dot: 'bg-slate-500' },
-  'BELUM ADA DATA GEMPA': { text: 'text-slate-200', dot: 'bg-slate-400' },
+  AWAS: { text: 'text-tone-red-200', dot: 'bg-red-600' },
+  SIAGA: { text: 'text-tone-amber-200', dot: 'bg-amber-500' },
+  WASPADA: { text: 'text-tone-amber-300', dot: 'bg-amber-400' },
+  'TANPA PERINGATAN': { text: 'text-fg-2', dot: 'bg-slate-500' },
+  'BELUM ADA DATA GEMPA': { text: 'text-fg-2', dot: 'bg-slate-400' },
 };
 
 function easeInOutQuad(t: number): number {
@@ -182,7 +182,7 @@ export const ElevationHazardDiagram: React.FC<ElevationHazardDiagramProps> = ({
         )}
       </svg>
 
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 px-4 pb-3 -mt-1 text-[10px] font-semibold text-slate-300">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 px-4 pb-3 -mt-1 text-[10px] font-semibold text-fg-3">
         <span className="flex items-center gap-1.5">
           <span className="w-2.5 h-2.5 rounded-sm bg-red-500/60" /> {' '}{t('Zona Bahaya Gelombang')}
         </span>

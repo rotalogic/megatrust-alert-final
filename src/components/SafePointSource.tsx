@@ -7,8 +7,8 @@ const accessDate = (iso: string) =>
 
 /** Who says this point is safe. Shown wherever a point is offered as a destination. */
 export const SafePointSource: React.FC<{ point: SafePoint; onDark?: boolean }> = ({ point, onDark = false }) => {
-  const text = onDark ? 'text-slate-300' : 'text-slate-600';
-  const link = onDark ? 'text-sky-300' : 'text-blue-700';
+  const text = onDark ? 'text-fg-3' : 'text-slate-600';
+  const link = onDark ? 'text-tone-sky-300' : 'text-blue-700';
   const { tanggalAkses } = point.sumber;
   const instansi = t(point.sumber.instansi);
   const rujukan = t(point.sumber.rujukan);
