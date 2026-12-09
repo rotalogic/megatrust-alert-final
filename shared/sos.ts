@@ -1,6 +1,6 @@
 // SOS rules shared by the server and the browser.
 
-export type DeliveryChannel = 'telegram-otomatis' | 'callmebot-otomatis' | 'wa-manual';
+export type DeliveryChannel = 'telegram-otomatis' | 'callmebot-otomatis' | 'sms-cadangan' | 'wa-manual';
 
 export interface SosDeliveryResult {
   contactId: string;

@@ -23,6 +23,8 @@ import { SafetyCheckinBanner } from './components/SafetyCheckinBanner';
 
 import { AuthView } from './views/AuthView';
 import { OfflineBanner } from './components/OfflineBanner';
+import { ResponderView } from './views/ResponderView';
+import { api } from './utils/api';
 import { clearCachedSession, dropPushSubscription } from './utils/serviceWorker';
 import { BerandaView } from './views/BerandaView';
 import { PetaView } from './views/PetaView';
@@ -49,7 +51,14 @@ type SessionUser = { id: string; name: string; email: string };
 function AuthenticatedApp({ user, onLogout }: { user: SessionUser; onLogout: () => void }) {
   const [currentTab, setCurrentTab] = useState<NavTab>('beranda');
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  
+  // Only the server decides this; the dashboard it unlocks checks the role again on every request.
+  const [isResponder, setIsResponder] = useState(false);
+  useEffect(() => {
+    api<{ isResponder: boolean }>('/responder/me')
+      .then((data) => setIsResponder(data.isResponder))
+      .catch(() => setIsResponder(false));
+  }, []);
+
   // Modals state
   const [isAlarmModalOpen, setIsAlarmModalOpen] = useState(false);
   const [isNotificationModalOpen, setIsNotificationModalOpen] = useState(false);
@@ -287,6 +296,7 @@ function AuthenticatedApp({ user, onLogout }: { user: SessionUser; onLogout: () 
         onSelectTab={(tab) => setCurrentTab(tab)}
         isOpenMobile={isMobileMenuOpen}
         onCloseMobile={() => setIsMobileMenuOpen(false)}
+        isResponder={isResponder}
       />
 
       {/* Main Area */}
@@ -440,6 +450,8 @@ function AuthenticatedApp({ user, onLogout }: { user: SessionUser; onLogout: () 
               isSyncingFeeds={isSyncingFeeds}
             />
           )}
+
+          {currentTab === 'responder' && isResponder && <ResponderView />}
 
           {currentTab === 'status' && (
             <StatusSistemView

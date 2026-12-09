@@ -33,6 +33,8 @@ import {
   Bot
 } from 'lucide-react';
 import { PushNotificationCard } from '../components/PushNotificationCard';
+import { SmsFallbackCard } from '../components/SmsFallbackCard';
+import { ResponderSharingCard } from '../components/ResponderSharingCard';
 import { AppSettings, EmergencyContact, UserLocation, SosRecord, SeismicNetworkStatus } from '../types';
 import { defaultSettings } from '../data/mockData';
 import { DEFAULT_CRITERIA, QuakeCriteria } from '../../shared/quake';
@@ -469,6 +471,8 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
           </div>
 
           <PushNotificationCard userLocation={userLocation} />
+          <SmsFallbackCard />
+          <ResponderSharingCard />
 
           {/* Card: Konfigurasi Nada Alarm & Audio Sirine (Audio Pengguna) */}
           <div className="bg-white rounded-2xl border border-red-300 p-6 shadow-xs space-y-5">

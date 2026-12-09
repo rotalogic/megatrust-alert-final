@@ -2,6 +2,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { randomUUID } from 'node:crypto';
 import { SosContact, SosLocation, SosRecord } from '../shared/sos';
 import { DEFAULT_CRITERIA } from '../shared/quake';
+import { SharingRow } from '../shared/responder';
 
 export type TimerStatus = 'idle' | 'counting' | 'sending' | 'safe' | 'dispatched';
 
@@ -112,6 +113,14 @@ export function createStore(filename: string) {
       last_event_lng REAL
     );
     CREATE INDEX IF NOT EXISTS push_user ON push_subscriptions (user_id);
+    CREATE TABLE IF NOT EXISTS responders (
+      user_id TEXT PRIMARY KEY,
+      added_at INTEGER NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS responder_sharing (
+      user_id TEXT PRIMARY KEY,
+      enabled INTEGER NOT NULL
+    );
     CREATE INDEX IF NOT EXISTS sos_log_user ON sos_log (user_id, created_at DESC);
   `);
 
@@ -306,6 +315,53 @@ export function createStore(filename: string) {
         event.lng,
         endpoint
       );
+    },
+
+    /** Roles are given only by someone with access to the server (see responderCli.ts), never through the app. */
+    isResponder(userId: string): boolean {
+      return !!db.prepare('SELECT 1 FROM responders WHERE user_id = ?').get(userId);
+    },
+
+    addResponder(userId: string, at: number): void {
+      db.prepare('INSERT OR IGNORE INTO responders (user_id, added_at) VALUES (?, ?)').run(userId, at);
+    },
+
+    removeResponder(userId: string): boolean {
+      return Number(db.prepare('DELETE FROM responders WHERE user_id = ?').run(userId).changes) === 1;
+    },
+
+    listResponderIds(): string[] {
+      return (db.prepare('SELECT user_id FROM responders ORDER BY added_at').all() as Row[]).map((r) => r.user_id);
+    },
+
+    /** Off unless the account turned it on. */
+    isSharing(userId: string): boolean {
+      return !!(db.prepare('SELECT enabled FROM responder_sharing WHERE user_id = ?').get(userId) as Row | undefined)?.enabled;
+    },
+
+    setSharing(userId: string, enabled: boolean): void {
+      db.prepare('INSERT OR REPLACE INTO responder_sharing (user_id, enabled) VALUES (?, ?)').run(userId, enabled ? 1 : 0);
+    },
+
+    /** Only accounts that opted in; user ids stay in the server and never reach the response. */
+    sharingRows(): SharingRow[] {
+      const rows = db
+        .prepare(
+          `SELECT t.status AS status, t.is_test AS is_test, t.deadline_at AS deadline_at, t.location_json AS location_json
+             FROM responder_sharing s LEFT JOIN sos_timers t ON t.user_id = s.user_id
+            WHERE s.enabled = 1`
+        )
+        .all() as Row[];
+      return rows.map((row) => {
+        const location = row.location_json ? JSON.parse(row.location_json) : null;
+        return {
+          status: row.status ?? null,
+          isTest: !!row.is_test,
+          deadlineAt: row.deadline_at ?? null,
+          lat: typeof location?.lat === 'number' ? location.lat : null,
+          lng: typeof location?.lng === 'number' ? location.lng : null,
+        };
+      });
     },
 
     logForRun(userId: string, runId: string): SosRecord | null {

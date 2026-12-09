@@ -176,3 +176,45 @@ Cara kerja:
 Cadangan bila Web Push tidak tersedia (browser tidak mendukung, izin ditolak, kunci belum diisi): peringatan tetap datang dari pemantauan di dalam aplikasi, **tetapi hanya selama aplikasi terbuka**. Pengaturan menyebut hal ini terang-terangan. Di iPhone dan iPad, notifikasi hanya bekerja setelah aplikasi dipasang ke layar utama.
 
 Belum diuji di browser nyata: penerimaan dan tampilan notifikasi di perangkat. Yang teruji adalah logika pencocokan dan penghapusan duplikat (tes otomatis), validasi rute, dan pengiriman bertanda tangan VAPID sampai ke layanan push Google, yang menolak langganan percobaan.
+
+## Dasbor responder
+
+Menu "Dasbor Responder" hanya muncul untuk akun yang diberi peran itu, dan server memeriksa peran di setiap permintaan, bukan hanya menyembunyikan menu.
+
+**Memberi peran.** Peran tidak bisa diklaim lewat aplikasi, karena email tidak diverifikasi dan siapa pun bisa mendaftar dengan email apa saja. Orangnya mendaftar dulu, lalu pemilik server menjalankan:
+
+```bash
+npm run responder -- add nama@instansi.go.id
+npm run responder -- remove nama@instansi.go.id
+npm run responder -- list
+```
+
+Di produksi, jalankan dengan `DATA_DIR` yang sama dengan server.
+
+**Yang dilihat responder.** Hanya hitungan akun menurut status, bukan siapa mereka:
+
+| Status | Arti |
+| --- | --- |
+| Saya Aman | Sudah menekan "Saya Aman". |
+| Belum merespons | Timer berjalan dan belum dikonfirmasi aman. |
+| SOS terkirim | Timer habis dan pesan SOS sudah dikirim. |
+| Belum ada status | Berbagi aktif, tetapi tidak ada timer nyata dalam 24 jam terakhir. Timer uji tidak dihitung. |
+
+**Perlindungan privasi.**
+
+- Berbagi mati secara bawaan. Pengguna menyalakannya sendiri di Pengaturan, "Bagikan Status ke Responder", dan bisa mematikannya kapan saja. Akun yang tidak menyalakannya tidak terlihat sama sekali, termasuk dalam total.
+- Tidak ada nama, email, kontak, id akun, nama tempat, atau koordinat pasti dalam jawaban server (dicek oleh tes otomatis). Wilayah dibulatkan ke sel sekitar 28 km.
+- Wilayah yang berisi kurang dari 3 akun tidak dirinci, tetapi tetap masuk total. Selisih antara total dan rincian itu masih menunjukkan berapa akun di wilayah kecil, tanpa menunjukkan siapa atau di mana.
+- Jawaban dasbor tidak boleh disimpan cache.
+- Belum ada catatan audit siapa yang membuka dasbor.
+
+## SMS cadangan untuk SOS
+
+Mati kecuali `SMS_ENABLED=true`. Pengaturan selalu menampilkan statusnya ("Mati" atau "Aktif"), dan SOS berjalan seperti biasa saat mati.
+
+Server mengirim HTTP POST ke penyedia SMS mana pun yang punya endpoint HTTPS. Isi lewat variabel `SMS_*` di [`.env.example`](.env.example): alamat, format (`json` atau `form`), header otorisasi, nama bidang nomor dan teks, serta bidang tetap tambahan. Contoh gaya Twilio: `SMS_FORMAT=form`, `SMS_TO_FIELD=To`, `SMS_TEXT_FIELD=Body`, `SMS_EXTRA_FIELDS={"From":"+1..."}`, `SMS_AUTHORIZATION=Basic ...`.
+
+- SMS hanya cadangan. Dipakai bila Telegram atau WhatsApp otomatis gagal, atau bila kontak tidak punya saluran otomatis. Saluran yang berhasil tidak memicu SMS.
+- Riwayat SOS mencatat saluran `sms-cadangan` beserta alasan saluran pertama gagal. Status "diterima" berarti penyedia menerima pesan, bukan bahwa pesan sudah dibaca.
+- Pesan dipotong 480 karakter. Nomor kontak dikirim ke penyedia SMS, dan penyedia bisa menarik biaya per pesan.
+- Belum diuji ke penyedia SMS nyata, karena itu butuh akun dan saldo milik Anda. Yang teruji adalah isi permintaan (JSON dan form), logika cadangan, dan penanganan galat lewat tes otomatis.

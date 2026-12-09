@@ -1,4 +1,5 @@
 import { channelFor, toInternationalNumber, SosContact, SosDeliveryResult } from '../shared/sos';
+import { SmsSender } from './sms';
 
 type Fetch = typeof fetch;
 type Outcome = Pick<SosDeliveryResult, 'berhasil' | 'keterangan' | 'bisaDicobaLagi'>;
@@ -42,23 +43,36 @@ async function sendCallMeBot(fetchImpl: Fetch, nomor: string, apiKey: string, te
   }
 }
 
+/**
+ * `sms` is the optional fallback: it takes a contact the other channels could not reach, whether the
+ * attempt failed or the contact has no automatic channel at all. Without it nothing changes.
+ */
 export function deliverToContacts(
   contacts: SosContact[],
   botToken: string,
   message: string,
-  fetchImpl: Fetch = fetch
+  fetchImpl: Fetch = fetch,
+  sms?: SmsSender
 ): Promise<SosDeliveryResult[]> {
   return Promise.all(
     contacts.map(async (contact): Promise<SosDeliveryResult> => {
       const metode = channelFor(contact, botToken);
       const base = { contactId: contact.id, kontak: `${contact.nama} (${contact.nomor})`, metode };
+
+      let primary: SosDeliveryResult;
       if (metode === 'telegram-otomatis') {
-        return { ...base, ...(await sendTelegram(fetchImpl, botToken, contact.telegramChatId!, message)) };
+        primary = { ...base, ...(await sendTelegram(fetchImpl, botToken, contact.telegramChatId!, message)) };
+      } else if (metode === 'callmebot-otomatis') {
+        primary = { ...base, ...(await sendCallMeBot(fetchImpl, contact.nomor, contact.callMeBotApiKey!, message)) };
+      } else {
+        primary = { ...base, berhasil: false, keterangan: 'Kontak manual, server tidak bisa mengirim ke kontak ini.' };
       }
-      if (metode === 'callmebot-otomatis') {
-        return { ...base, ...(await sendCallMeBot(fetchImpl, contact.nomor, contact.callMeBotApiKey!, message)) };
-      }
-      return { ...base, berhasil: false, keterangan: 'Kontak manual, server tidak bisa mengirim ke kontak ini.' };
+      if (primary.berhasil || !sms) return primary;
+
+      const fallback = await sms(contact.nomor, message);
+      const keterangan =
+        metode === 'wa-manual' ? `SMS: ${fallback.keterangan}` : `${primary.keterangan} Dicoba lewat SMS: ${fallback.keterangan}`;
+      return { ...base, metode: 'sms-cadangan', ...fallback, keterangan };
     })
   );
 }

@@ -3,7 +3,8 @@ import path from 'node:path';
 import express from 'express';
 import { toNodeHandler, fromNodeHeaders } from 'better-auth/node';
 import { getMigrations } from 'better-auth/db/migration';
-import { cronSecret, dataDir, distDir, isProduction, port, vapid } from './config';
+import { cronSecret, dataDir, distDir, isProduction, port, sms, vapid } from './config';
+import { createSmsSender } from './sms';
 import { createPushService } from './pushService';
 import { createWebPushSender } from './webPush';
 import { fetchQuakes } from './quakeFeed';
@@ -24,7 +25,8 @@ const { runMigrations } = await getMigrations(auth.options);
 await runMigrations();
 
 const store = createStore(path.join(dataDir, 'megatrust.db'));
-const service = createSosService(store, deliverToContacts);
+const smsSender = sms ? createSmsSender(sms) : undefined;
+const service = createSosService(store, (contacts, botToken, message) => deliverToContacts(contacts, botToken, message, fetch, smsSender));
 store.requeueInterrupted();
 
 // Starts at boot so the health check does not fail while the first scan is still sending.
@@ -36,6 +38,7 @@ const app = createApp({
   store,
   service,
   push,
+  smsEnabled: !!sms,
   cronSecret,
   lastScanAt: () => lastScan,
   authHandler: toNodeHandler(auth),
@@ -65,6 +68,8 @@ const scan = () =>
 scan();
 // Needs an always-on process; on scale-to-zero hosting, call POST /api/sos/check on a schedule too.
 setInterval(scan, SCAN_INTERVAL_MS);
+
+console.log(sms ? '[sms] Cadangan SMS aktif.' : '[sms] Nonaktif (SMS_ENABLED belum "true").');
 
 if (push) {
   const watchQuakes = () =>

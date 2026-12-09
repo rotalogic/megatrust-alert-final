@@ -15,7 +15,8 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
-    "vapid": "web-push generate-vapid-keys"
+    "vapid": "web-push generate-vapid-keys",
+    "responder": "tsx server/responderCli.ts"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",

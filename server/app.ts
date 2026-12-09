@@ -13,6 +13,7 @@ import {
   parsePushSubscription,
 } from './validate';
 import { PushService } from './pushService';
+import { summarize } from '../shared/responder';
 
 interface AppOptions {
   store: Store;
@@ -24,6 +25,8 @@ interface AppOptions {
   lastScanAt?: () => number;
   /** Absent when no VAPID keys are set; the push routes then report "off". */
   push?: { service: PushService; publicKey: string };
+  /** SMS fallback for SOS is configured on the server. Off unless the host turns it on. */
+  smsEnabled?: boolean;
 }
 
 const SCAN_STALE_MS = 60_000;
@@ -34,7 +37,7 @@ function secretMatches(given: string, expected: string): boolean {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-export function createApp({ store, service, getUserId, authHandler, cronSecret, lastScanAt, push }: AppOptions): Express {
+export function createApp({ store, service, getUserId, authHandler, cronSecret, lastScanAt, push, smsEnabled }: AppOptions): Express {
   const app = express();
 
   // Public for the host's monitor, so it carries no account data.
@@ -138,6 +141,31 @@ export function createApp({ store, service, getUserId, authHandler, cronSecret, 
       res.json({ ok: true, dispatch });
     })
   );
+
+  app.get('/api/sharing', forUser((userId, _req, res) => res.json({ ok: true, enabled: store.isSharing(userId) })));
+
+  app.put(
+    '/api/sharing',
+    forUser((userId, req, res) => {
+      if (typeof req.body?.enabled !== 'boolean') return fail(res, 400, 'Pilihan berbagi tidak valid.');
+      store.setSharing(userId, req.body.enabled);
+      res.json({ ok: true, enabled: req.body.enabled });
+    })
+  );
+
+  app.get('/api/responder/me', forUser((userId, _req, res) => res.json({ ok: true, isResponder: store.isResponder(userId) })));
+
+  app.get(
+    '/api/responder/summary',
+    forUser((userId, _req, res) => {
+      if (!store.isResponder(userId)) return fail(res, 403, 'Akun ini bukan responder.');
+      res.setHeader('Cache-Control', 'no-store');
+      res.json({ ok: true, generatedAt: Date.now(), summary: summarize(store.sharingRows(), Date.now()) });
+    })
+  );
+
+  // Public and free of account data: only says whether the host switched the SMS fallback on.
+  app.get('/api/sms/status', (_req, res) => res.json({ ok: true, enabled: !!smsEnabled }));
 
   // Public: the browser needs the key before anyone logs in, and it is not a secret.
   app.get('/api/push/config', (_req, res) => res.json({ ok: true, enabled: !!push, publicKey: push?.publicKey ?? null }));

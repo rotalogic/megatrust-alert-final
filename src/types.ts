@@ -6,8 +6,9 @@ export type NavTab =
   | 'riwayat' 
   | 'panduan' 
   | 'latihan' 
-  | 'pengaturan' 
-  | 'status';
+  | 'pengaturan'
+  | 'status'
+  | 'responder';
 
 export type MapSubTab = 'peta-evakuasi' | 'elevasi-saya' | 'rute-aman';
 

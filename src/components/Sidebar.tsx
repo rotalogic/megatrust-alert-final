@@ -8,7 +8,8 @@ import {
   Settings, 
   Activity, 
   ShieldAlert,
-  Radio
+  Radio,
+  Users
 } from 'lucide-react';
 import { NavTab } from '../types';
 import { AccessibilityToggle } from './AccessibilityToggle';
@@ -18,6 +19,8 @@ interface SidebarProps {
   onSelectTab: (tab: NavTab) => void;
   isOpenMobile: boolean;
   onCloseMobile: () => void;
+  /** The responder dashboard is listed only for accounts the server gave that role. */
+  isResponder?: boolean;
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
@@ -25,6 +28,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onSelectTab,
   isOpenMobile,
   onCloseMobile,
+  isResponder = false,
 }) => {
   const navItems = [
     { id: 'beranda' as NavTab, label: 'Beranda', icon: Home },
@@ -34,6 +38,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     { id: 'latihan' as NavTab, label: 'Mode Latihan', icon: BellRing },
     { id: 'pengaturan' as NavTab, label: 'Pengaturan', icon: Settings },
     { id: 'status' as NavTab, label: 'Status Sistem', icon: Activity },
+    ...(isResponder ? [{ id: 'responder' as NavTab, label: 'Dasbor Responder', icon: Users }] : []),
   ];
 
   return (
