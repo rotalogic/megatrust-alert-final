@@ -12,8 +12,15 @@ const env = (name: string) => {
   return value && !value.startsWith('MY_') ? value : undefined;
 };
 
+function required(name: string): string {
+  const value = env(name);
+  if (!value) throw new Error(`[config] ${name} wajib diisi untuk mode produksi.`);
+  return value;
+}
+
 export const isProduction = process.argv.includes('--prod') || process.env.NODE_ENV === 'production';
-export const dataDir = env('DATA_DIR') ?? path.join(serverDir, 'data');
+// Required in production: the default sits inside the app folder, which most hosts wipe on redeploy.
+export const dataDir = isProduction ? required('DATA_DIR') : env('DATA_DIR') ?? path.join(serverDir, 'data');
 export const distDir = path.join(serverDir, '..', 'dist');
 fs.mkdirSync(dataDir, { recursive: true });
 
@@ -23,18 +30,14 @@ function devSecret(): string {
   return fs.readFileSync(file, 'utf8');
 }
 
-function required(name: string): string {
-  const value = env(name);
-  if (!value) throw new Error(`[config] ${name} wajib diisi untuk mode produksi.`);
-  return value;
-}
-
-export const appUrl = isProduction ? required('APP_URL') : env('APP_URL') ?? 'http://localhost:3000';
+const configuredUrl = new URL(isProduction ? required('APP_URL') : env('APP_URL') ?? 'http://localhost:3000');
+export const appUrl = configuredUrl.origin;
 export const authSecret = isProduction ? required('BETTER_AUTH_SECRET') : env('BETTER_AUTH_SECRET') ?? devSecret();
 
 if (isProduction && authSecret.length < 32) throw new Error('[config] BETTER_AUTH_SECRET minimal 32 karakter.');
-if (isProduction && !appUrl.startsWith('https://')) {
-  console.warn('[config] APP_URL bukan HTTPS. Cookie login dan GPS browser butuh HTTPS.');
+// Plain HTTP is accepted on this machine only, to try a production build before deploying.
+if (isProduction && configuredUrl.protocol !== 'https:' && !['localhost', '127.0.0.1'].includes(configuredUrl.hostname)) {
+  throw new Error('[config] APP_URL harus HTTPS. Cookie login dan GPS browser butuh HTTPS.');
 }
 
 const googleId = env('GOOGLE_CLIENT_ID');

@@ -68,6 +68,11 @@ export async function getRealDeviceLocation(): Promise<GpsDetectionResult> {
       reject(new Error('Browser Anda tidak mendukung layanan Geolocation.'));
       return;
     }
+    // Browsers report this as a refused permission, which would blame the user.
+    if (!window.isSecureContext) {
+      reject(new Error('GPS hanya bisa dipakai lewat alamat HTTPS. Pilih lokasi secara manual.'));
+      return;
+    }
 
     navigator.geolocation.getCurrentPosition(
       async (pos) => {

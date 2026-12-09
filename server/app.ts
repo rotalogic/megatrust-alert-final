@@ -18,7 +18,11 @@ interface AppOptions {
   getUserId: (req: Request) => Promise<string | null>;
   authHandler?: RequestHandler;
   cronSecret?: string;
+  /** When the overdue-timer scan last finished. */
+  lastScanAt?: () => number;
 }
+
+const SCAN_STALE_MS = 60_000;
 
 function secretMatches(given: string, expected: string): boolean {
   const a = Buffer.from(given);
@@ -26,8 +30,15 @@ function secretMatches(given: string, expected: string): boolean {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-export function createApp({ store, service, getUserId, authHandler, cronSecret }: AppOptions): Express {
+export function createApp({ store, service, getUserId, authHandler, cronSecret, lastScanAt }: AppOptions): Express {
   const app = express();
+
+  // Public for the host's monitor, so it carries no account data.
+  app.get('/api/health', (_req, res) => {
+    const age = lastScanAt ? Date.now() - lastScanAt() : 0;
+    const ok = age <= SCAN_STALE_MS;
+    res.status(ok ? 200 : 503).json({ ok, secondsSinceScan: lastScanAt ? Math.round(age / 1000) : null });
+  });
 
   // Better Auth reads the raw body, so it has to come before express.json().
   if (authHandler) app.all('/api/auth/*', authHandler);

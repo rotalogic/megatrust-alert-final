@@ -28,7 +28,7 @@ Tambahkan juga uang tunai pecahan kecil dan pakaian ganti.
 
 ## Menjalankan di komputer sendiri
 
-Butuh Node.js versi 22 atau lebih baru.
+Butuh Node.js versi 22.13 atau lebih baru.
 
 ```bash
 npm install
@@ -37,3 +37,76 @@ npm run dev      # aplikasi di http://localhost:3000 (terminal kedua)
 ```
 
 Pengaturan opsional (login Google, rahasia sesi, alamat publik) dijelaskan di `.env.example`.
+
+## Membuka dari ponsel lewat Wi-Fi yang sama
+
+1. Jalankan kedua perintah di atas.
+2. Cari alamat IPv4 komputer di jaringan Wi-Fi (Windows: `ipconfig`), misalnya `192.168.1.10`.
+3. Di ponsel yang tersambung ke Wi-Fi yang sama, buka `http://192.168.1.10:3000`.
+
+Cara ini untuk mencoba saja:
+
+- GPS ponsel tidak berfungsi karena alamatnya bukan HTTPS. Pilih lokasi secara manual.
+- Login Google tidak bisa dipakai. Daftar dengan email dan kata sandi.
+- Tombol Bagikan tidak berfungsi, juga karena bukan HTTPS.
+- Siapa pun di jaringan Wi-Fi itu bisa membuka alamatnya.
+- Bila alamat IP komputer berubah, jalankan ulang `npm run server`.
+
+## Deploy produksi
+
+Satu proses Node menyajikan aplikasi dan API sekaligus. Hosting yang dipakai harus menyediakan:
+
+- Node.js 22.13 atau lebih baru.
+- Alamat HTTPS.
+- Penyimpanan persisten yang tidak terhapus saat deploy ulang (akun, kontak, dan timer SOS ada di sana).
+- Proses yang selalu menyala, dan **satu instance saja**. Server memeriksa timer SOS tiap 10 detik.
+
+### Variabel lingkungan
+
+| Nama | Wajib | Isi |
+| --- | --- | --- |
+| `APP_URL` | Ya | Alamat publik, harus diawali `https://`. |
+| `BETTER_AUTH_SECRET` | Ya | Minimal 32 karakter acak. |
+| `DATA_DIR` | Ya | Folder di penyimpanan persisten, misalnya `/var/data`. |
+| `PORT` | Tidak | Biasanya diisi oleh hosting. Bawaan 8787. |
+| `CRON_SECRET` | Tidak | Mengaktifkan `POST /api/sos/check` sebagai cadangan. |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Tidak | Login Google. Redirect URI: `<APP_URL>/api/auth/callback/google`. |
+
+Membuat nilai acak untuk `BETTER_AUTH_SECRET` atau `CRON_SECRET`:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
+```
+
+### Perintah
+
+| Tahap | Perintah |
+| --- | --- |
+| Build | `npm ci --include=dev && npm run build` |
+| Start | `npm start` |
+
+`--include=dev` diperlukan karena sebagian alat build ada di `devDependencies`. Server menolak menyala bila variabel wajib kosong, secret terlalu pendek, `APP_URL` bukan HTTPS, atau folder `dist` belum dibangun.
+
+### Health check
+
+Arahkan pemantau hosting ke `GET /api/health`. Jawabannya `200` bila pemeriksaan SOS berjalan, dan `503` bila sudah lebih dari 60 detik tidak selesai.
+
+### Cadangan untuk hosting yang tidak selalu menyala
+
+Bila server bisa tertidur, timer SOS tidak diperiksa selama ia tidur. Isi `CRON_SECRET`, lalu minta penjadwal luar memanggil endpoint ini tiap menit:
+
+```bash
+curl -X POST https://alamat-aplikasi/api/sos/check -H "Authorization: Bearer $CRON_SECRET"
+```
+
+SOS bisa terlambat sampai selang jadwal tersebut ditambah waktu server bangun. Hosting yang selalu menyala tetap pilihan utama.
+
+### Verifikasi setelah deploy
+
+1. **Server:** buka `<APP_URL>/api/health`, hasilnya `"ok":true`.
+2. **Login:** daftar akun, keluar, lalu masuk lagi.
+3. **Data gempa:** buka menu Status Sistem, tekan "Uji Koneksi Jejaring", dan periksa BMKG, USGS, serta EMSC.
+4. **GPS:** di ponsel, tekan "Gunakan GPS Asli" dan izinkan lokasi.
+5. **Pesan uji:** di Pengaturan, simpan Bot Token Telegram, tambahkan kontak, lalu tekan "Kirim Pesan Uji Coba".
+6. **Timer SOS:** di Beranda, tekan "Uji Coba 30 Detik", jangan tekan "Saya Aman", lalu pastikan pesan masuk dan tercatat di "Riwayat Pengiriman SOS".
+7. **Data bertahan:** deploy ulang, lalu pastikan akun dan kontak masih ada.

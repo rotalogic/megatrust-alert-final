@@ -147,6 +147,22 @@ test('API memisahkan data antar akun dan menolak tanpa login', async () => {
   }
 });
 
+test('health check gagal bila pemindaian SOS macet', async () => {
+  const { store, service } = setup();
+  let lastScan = Date.now();
+  const app = createApp({ store, service, getUserId: async () => null, lastScanAt: () => lastScan });
+  const server = app.listen(0);
+  const health = () => fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}/api/health`);
+
+  try {
+    assert.equal((await health()).status, 200);
+    lastScan = Date.now() - 5 * 60_000;
+    assert.equal((await health()).status, 503);
+  } finally {
+    server.close();
+  }
+});
+
 function flakyProvider(statuses: number[]) {
   let calls = 0;
   const impl = (async () => {
