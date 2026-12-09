@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { 
   BookOpen, 
-  ShieldAlert, 
   CheckCircle2, 
   XCircle, 
   ExternalLink, 
@@ -110,10 +109,6 @@ export const PanduanView: React.FC = () => {
       {/* Top Banner Card matching screenshot */}
       <div className="bg-slate-900 rounded-2xl p-6 sm:p-8 text-white relative overflow-hidden border border-slate-800 shadow-sm">
         <div className="relative z-10 max-w-2xl space-y-3">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-500/20 text-red-400 border border-red-500/30 text-xs font-extrabold tracking-wider uppercase">
-            <ShieldAlert className="w-3.5 h-3.5" />
-            <span>Protokol Resmi BNPB & BMKG</span>
-          </div>
           <h2 className="text-2xl sm:text-3xl font-black tracking-tight leading-tight">
             Panduan Kesiapsiagaan & Evakuasi Tsunami
           </h2>
