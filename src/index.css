@@ -1,5 +1,16 @@
 @import "tailwindcss";
 
+/*
+ * Dark surfaces of the shell and the home screen (DESIGN.md: emergency navy #090d16).
+ * Text on them stays at slate-300 or lighter; slate-400 is the dimmest allowed (about 6:1 on panel).
+ */
+@theme {
+  --color-ink: #090d16;
+  --color-panel: #0e1626;
+  --color-panel-raised: #152036;
+  --color-line: #26334d;
+}
+
 @layer base {
   body {
     font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
@@ -172,9 +183,24 @@ html.a11y .text-slate-400 {
   color: #475569;
 }
 
-html.a11y :is([class*='bg-slate-7'], [class*='bg-slate-8'], [class*='bg-slate-9'], [class*='bg-red-7'], [class*='bg-red-8']) :is(.text-slate-300, .text-slate-400),
-html.a11y :is([class*='bg-slate-7'], [class*='bg-slate-8'], [class*='bg-slate-9']):is(.text-slate-300, .text-slate-400) {
-  color: #e2e8f0;
+html.a11y :is([class*='bg-slate-7'], [class*='bg-slate-8'], [class*='bg-slate-9'], [class*='bg-red-7'], [class*='bg-red-8'], [class*='bg-ink'], [class*='bg-panel']) :is(.text-slate-300, .text-slate-400),
+html.a11y :is([class*='bg-slate-7'], [class*='bg-slate-8'], [class*='bg-slate-9'], [class*='bg-ink'], [class*='bg-panel']):is(.text-slate-300, .text-slate-400) {
+  color: #f1f5f9;
+}
+
+/* On the dark shell the large-text mode keeps dark surfaces and lifts the dim text and borders instead. */
+html.a11y :is([class*='bg-ink'], [class*='bg-panel']) :is(.text-slate-500, .text-slate-600) {
+  color: #cbd5e1;
+}
+
+/* A white card inside a dark panel (the map legend) is a light surface again. */
+html.a11y [class*='bg-white'] :is(.text-slate-500, .text-slate-600),
+html.a11y [class*='bg-white']:is(.text-slate-500, .text-slate-600) {
+  color: #1e293b;
+}
+
+html.a11y :is([class*='bg-ink'], [class*='bg-panel'], [class*='border-line']) {
+  border-color: #64748b;
 }
 
 /* A translucent white card laid over a dark map panel is a light surface again. */
@@ -191,11 +217,6 @@ html.a11y [class*='border-slate-300'] {
 html.a11y .app-backdrop::before {
   background-image: none;
   background-color: #0a1022;
-}
-
-html.a11y header,
-html.a11y aside {
-  background-color: #fff;
 }
 
 html.a11y .backdrop-blur-md,

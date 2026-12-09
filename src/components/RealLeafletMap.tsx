@@ -448,7 +448,7 @@ export const RealLeafletMap: React.FC<RealLeafletMapProps> = ({
   };
 
   return (
-    <div className={`relative ${heightClassName} w-full rounded-2xl overflow-hidden border border-slate-200 shadow-xs bg-slate-100 select-none ${isFullscreen ? 'fixed inset-0 z-50 rounded-none h-screen w-screen' : ''}`}>
+    <div className={`relative isolate ${heightClassName} w-full rounded-2xl overflow-hidden border border-slate-200 shadow-xs bg-slate-100 select-none ${isFullscreen ? 'fixed inset-0 z-50 rounded-none h-screen w-screen' : ''}`}>
       {/* Real Leaflet Map DOM Element */}
       <div ref={mapContainerRef} className="w-full h-full" />
 
@@ -588,7 +588,7 @@ export const RealLeafletMap: React.FC<RealLeafletMapProps> = ({
           )}
 
           <div className="hidden md:flex items-center gap-2 border-l border-slate-200 pl-2 text-slate-500">
-            <span className="text-[10px] font-bold uppercase text-slate-400">Standar Evakuasi:</span>
+            <span className="text-[10px] font-bold uppercase text-slate-600">Standar Evakuasi:</span>
             <span className="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-extrabold text-[10px]">
               &ge; 40 mdpl
             </span>

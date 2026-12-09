@@ -348,6 +348,8 @@ function AuthenticatedApp({ user, onLogout }: { user: SessionUser; onLogout: () 
               onPlayAlarm={handleToggleAlarm}
               isAlarmPlaying={isAudioPlaying}
               onShareAlert={handleShareAlert}
+              safetyActive={sos.status !== 'idle'}
+              contactCount={account.state === 'ready' ? contacts.length : undefined}
               safetyBanner={
                 <SafetyCheckinBanner
                   sos={sos}
@@ -461,6 +463,13 @@ function AuthenticatedApp({ user, onLogout }: { user: SessionUser; onLogout: () 
             />
           )}
         </main>
+
+        <footer className="px-4 sm:px-6 lg:px-8 py-4 border-t border-line bg-ink/90 text-xs text-slate-300 flex flex-wrap items-center justify-between gap-x-6">
+          <span>MegaTrust Alert &middot; RotaLogic &copy; 2026</span>
+          <a href="/privacy-policy" className="inline-flex items-center min-h-11 font-semibold text-slate-100 underline underline-offset-2">
+            Kebijakan Privasi
+          </a>
+        </footer>
       </div>
 
       {/* Emergency Alarm Simulation Overlay Modal */}

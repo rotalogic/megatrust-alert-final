@@ -14,7 +14,7 @@ Reading this as: Emergency Civil Defense & Tsunami Evacuation Dashboard for Indo
 - **Primary Civil Red / Alert**: `#dc2626` (WCAG AAA alert signal for tsunami threats and < 10 mdpl hazard zones).
 - **Safe Zone Emerald**: `#059669` / `#10b981` (Standard international evacuation green for >= 40 mdpl safe zones).
 - **Emergency Navy / Slate**: `#090d16` (Deep authoritative backdrop for critical alert cards and telemetry).
-- **Surface Neutrals**: `#f8fafc` background, crisp `#ffffff` cards with refined `#e2e8f0` structural borders.
+- **Surface Neutrals**: the shell (sidebar, top bar) and the Beranda screen are dark: `ink` `#090d16`, cards `panel` `#0e1626`, raised `#152036`, borders `#26334d`. Text on them is slate-300 or lighter. Other screens still use `#ffffff` cards with `#e2e8f0` borders on the dark backdrop until they are moved over.
 - **Typography**: Sans-serif system font with mathematical hierarchy. High legibility in low light and high-stress scenarios. No unneeded monospace headers, no tracked-out decorative labels.
 
 ## Antislop Compliance & Purpose Justifications

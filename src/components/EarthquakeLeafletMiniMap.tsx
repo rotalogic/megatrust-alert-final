@@ -7,12 +7,18 @@ interface EarthquakeLeafletMiniMapProps {
   earthquake: Earthquake;
   userLocation: UserLocation;
   heightClassName?: string;
+  /** Dark basemap for the dark home screen. */
+  dark?: boolean;
+  /** False while the position is only a placeholder, so no made-up marker or line is drawn. */
+  showUser?: boolean;
 }
 
 export const EarthquakeLeafletMiniMap: React.FC<EarthquakeLeafletMiniMapProps> = ({
   earthquake,
   userLocation,
   heightClassName = 'h-52 w-full',
+  dark = false,
+  showUser = true,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
@@ -28,11 +34,13 @@ export const EarthquakeLeafletMiniMap: React.FC<EarthquakeLeafletMiniMapProps> =
         scrollWheelZoom: false,
       });
 
-      // CartoDB Positron / Clean Light tiles for high legibility
-      L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-        maxZoom: 18,
-        subdomains: 'abcd',
-      }).addTo(map);
+      // CARTO basemaps now ask for an API key, so: Esri dark grey for the dark home screen, OpenStreetMap elsewhere.
+      L.tileLayer(
+        dark
+          ? 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}'
+          : 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+        { maxZoom: dark ? 16 : 18 }
+      ).addTo(map);
 
       mapRef.current = map;
     }
@@ -82,6 +90,7 @@ export const EarthquakeLeafletMiniMap: React.FC<EarthquakeLeafletMiniMapProps> =
       weight: 1.5,
     }).addTo(map);
 
+    if (showUser) {
     // 2. User Location Marker
     const userIcon = L.divIcon({
       className: 'custom-div-icon',
@@ -123,6 +132,9 @@ export const EarthquakeLeafletMiniMap: React.FC<EarthquakeLeafletMiniMapProps> =
       [userLocation.lat, userLocation.lng],
     ]);
     map.fitBounds(bounds, { padding: [30, 30], maxZoom: 10 });
+    } else {
+      map.setView([earthquake.lat, earthquake.lng], 7);
+    }
 
     const resizeObserver = new ResizeObserver(() => {
       map.invalidateSize();
@@ -134,14 +146,14 @@ export const EarthquakeLeafletMiniMap: React.FC<EarthquakeLeafletMiniMapProps> =
     return () => {
       resizeObserver.disconnect();
     };
-  }, [earthquake, userLocation]);
+  }, [earthquake, userLocation, showUser]);
 
   return (
-    <div className={`relative ${heightClassName} rounded-2xl overflow-hidden border border-slate-200 shadow-xs bg-slate-100`}>
+    <div className={`relative isolate ${heightClassName} rounded-2xl overflow-hidden border ${dark ? 'border-line bg-ink' : 'border-slate-200 bg-slate-100 shadow-xs'}`}>
       <div ref={containerRef} className="w-full h-full" />
-      <div className="absolute bottom-2 left-2 z-[400] bg-white/90 backdrop-blur-xs px-2 py-1 rounded-lg border border-slate-200 text-[10px] font-bold text-slate-700 shadow-xs flex items-center gap-1.5">
+      <div className={`absolute bottom-2 left-2 z-[400] px-2 py-1 rounded-lg border text-[10px] font-bold flex items-center gap-1.5 ${dark ? 'bg-ink/90 border-line text-slate-200' : 'bg-white/90 border-slate-200 text-slate-700'}`}>
         <span className="w-2 h-2 rounded-full bg-red-600"></span>
-        <span>Peta Seismik Riil OpenStreetMap</span>
+        <span>{dark ? 'Esri, HERE, Garmin, OpenStreetMap contributors' : '© OpenStreetMap contributors'}</span>
       </div>
     </div>
   );

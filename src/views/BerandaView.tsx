@@ -1,38 +1,38 @@
 import React, { useState } from 'react';
-import { 
-  AlertTriangle, 
-  Volume2, 
-  Share2, 
-  MapPin, 
-  ArrowUpRight, 
-  ShieldCheck, 
-  CheckCircle2, 
-  ChevronRight, 
-  Activity, 
-  BellRing, 
-  PhoneCall, 
+import {
+  AlertTriangle,
+  Volume2,
+  Share2,
+  MapPin,
+  ChevronRight,
+  CheckCircle2,
+  XCircle,
+  Loader2,
+  Activity,
+  BellRing,
+  PhoneCall,
   Maximize2,
-  Compass,
-  Radio,
-  Layers,
-  ZoomIn,
-  ZoomOut,
-  Navigation,
   Crosshair,
-  Sparkles,
   Clock,
   RefreshCw,
-  ExternalLink,
+  Mountain,
+  Lightbulb,
   Image as ImageIcon
 } from 'lucide-react';
 import { Earthquake, SafePoint, UserLocation, NavTab, SeismicNetworkStatus } from '../types';
 import { RealLeafletMap } from '../components/RealLeafletMap';
+import { EarthquakeLeafletMiniMap } from '../components/EarthquakeLeafletMiniMap';
 import { calculateHaversineDistanceKm } from '../utils/realSeismicFeed';
 import { climbMetres, elevationZone, knownElevation, pointElevation, SAFE_ELEVATION_M } from '../utils/elevation';
 import { noSafePointMessage, HigherGroundStatus } from '../utils/routeService';
 import { GoogleMapsLink } from '../components/GoogleMapsLink';
 import { SafePointSource } from '../components/SafePointSource';
 import { tsunamiStatement } from '../../shared/quake';
+
+/** One card style for the whole home screen: opaque navy, thin border, 16px radius (DESIGN.md). */
+const CARD = 'rounded-2xl border border-line bg-panel';
+const SECONDARY_BTN =
+  'min-h-11 px-4 rounded-xl border border-line bg-panel hover:bg-panel-raised text-slate-100 font-bold text-xs inline-flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-50';
 
 interface BerandaViewProps {
   /** Null until a real source answers. */
@@ -46,8 +46,12 @@ interface BerandaViewProps {
   isAlarmPlaying: boolean;
   onShareAlert: () => void;
   // Dead man's switch & SOS automation
-  // Location & Seismic Automation
   safetyBanner: React.ReactNode;
+  /** A timer is running or an SOS went out: the banner then goes to the top instead of its usual card. */
+  safetyActive?: boolean;
+  /** How many emergency contacts the account has, for the contacts card. */
+  contactCount?: number;
+  // Location & Seismic Automation
   onOpenLocationModal: () => void;
   onUseRealGps: () => void;
   onSimulateIncomingAlert: (source: 'BMKG' | 'USGS') => void;
@@ -64,6 +68,8 @@ interface BerandaViewProps {
   onSelectEarthquake?: (eq: Earthquake) => void;
 }
 
+const SOURCE_NAMES = { BMKG: 'BMKG InaTEWS', USGS: 'USGS', EMSC: 'EMSC' } as const;
+
 export const BerandaView: React.FC<BerandaViewProps> = ({
   earthquake,
   onClearSelection,
@@ -77,10 +83,11 @@ export const BerandaView: React.FC<BerandaViewProps> = ({
   isAlarmPlaying,
   onShareAlert,
   safetyBanner,
+  safetyActive = false,
+  contactCount,
   onOpenLocationModal,
   onUseRealGps,
   onSimulateIncomingAlert,
-  autoAlarmEnabled,
   earthquakes = [],
   networkStatuses,
   onSyncRealFeeds,
@@ -88,8 +95,6 @@ export const BerandaView: React.FC<BerandaViewProps> = ({
   onSelectEarthquake,
 }) => {
   const [mapSubPreview, setMapSubPreview] = useState<'peta' | 'elevasi' | 'rute'>('peta');
-  const [zoomLevel, setZoomLevel] = useState(1);
-  const [showShakemapModal, setShowShakemapModal] = useState(false);
 
   // No distance is shown from the placeholder position used before GPS answers.
   const distanceFromUser = (quake: Earthquake) =>
@@ -106,304 +111,368 @@ export const BerandaView: React.FC<BerandaViewProps> = ({
   const zone = elevationZone(userLocation);
 
   const statement = earthquake ? tsunamiStatement(earthquake) : null;
-  const tone = earthquake?.isDrill ? 'bg-amber-700' : earthquake?.potensiTsunami ? 'bg-red-600' : 'bg-slate-800';
+  const tone = earthquake?.isDrill
+    ? 'bg-amber-700 text-white'
+    : earthquake?.potensiTsunami
+    ? 'bg-red-600 text-white'
+    : 'bg-panel-raised border border-line text-white';
+
+  const zonePill =
+    zone === 'low'
+      ? 'bg-red-500/20 text-red-200'
+      : zone === 'high'
+      ? 'bg-emerald-500/20 text-emerald-200'
+      : 'bg-panel-raised text-slate-300';
 
   return (
-    <div className="space-y-6">
-      {/* DEAD MAN'S SWITCH 4-HOUR SAFETY CHECK-IN AUTOMATION BANNER */}
-      {safetyBanner}
+    <div className="space-y-5">
+      {/* A running timer or a sent SOS must not be missed, so it leads the page. */}
+      {safetyActive && safetyBanner}
 
-      {/* QUICK STATUS STRIP: REAL GPS & SEISMIC NETWORK AUTO-ALARM */}
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-3.5">
-        {/* Real GPS Quick Status */}
-        <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
-              userLocation.isRealGps ? 'bg-blue-100 text-blue-700' : 'bg-slate-100 text-slate-600'
-            }`}>
-              <Crosshair className="w-4 h-4" />
-            </div>
-            <div className="min-w-0">
-              <div className="flex items-center gap-1.5 flex-wrap">
-                <span className="font-extrabold text-xs text-slate-900">
-                  {userLocation.isPlaceholder ? 'GPS Belum Terhubung' : userLocation.isRealGps ? 'Sensor GPS Riil Terhubung' : 'Titik Pantau Pilihan'}
-                </span>
-                <span className={`text-[10px] font-bold px-1.5 py-0.2 rounded-full ${
-                  userLocation.isRealGps ? 'bg-blue-100 text-blue-700' : 'bg-slate-100 text-slate-600'
-                }`}>
-                  {myElevation === null ? '? mdpl' : `${myElevation} mdpl`}
-                </span>
-              </div>
-              <p className="text-[11px] text-slate-500 truncate max-w-[210px] sm:max-w-[280px]">
-                {userLocation.nama}
-              </p>
-            </div>
-          </div>
-
+      {/* PAGE HEADER */}
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-3xl font-black text-white tracking-tight">Beranda</h1>
+          <p className="text-sm text-slate-100 mt-0.5">Pantau, Pahami, dan Bersiap Menghadapi Bencana</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {onSyncRealFeeds && (
+            <button
+              id="btn-beranda-sync-real-feeds"
+              onClick={() => onSyncRealFeeds()}
+              disabled={isSyncingFeeds}
+              className={SECONDARY_BTN}
+              title="Tarik data gempa asli terbaru dari sensor BMKG, USGS, dan EMSC"
+            >
+              <RefreshCw className={`w-4 h-4 ${isSyncingFeeds ? 'animate-spin' : ''}`} />
+              <span>{isSyncingFeeds ? 'Menyinkronkan...' : 'Sinkronkan'}</span>
+            </button>
+          )}
           <button
-            id="btn-beranda-use-gps"
-            onClick={userLocation.isRealGps ? onOpenLocationModal : onUseRealGps}
-            className={`px-3 py-1.5 rounded-xl font-bold text-xs shrink-0 transition-all ${
-              userLocation.isRealGps 
-                ? 'bg-slate-100 hover:bg-slate-200 text-slate-700'
-                : 'bg-blue-600 hover:bg-blue-700 text-white shadow-xs'
-            }`}
+            id="btn-simulate-incoming-seismic-bmkg"
+            onClick={() => onSimulateIncomingAlert('BMKG')}
+            className="min-h-11 px-4 rounded-xl border border-red-400/50 bg-red-500/10 hover:bg-red-500/20 text-red-200 font-bold text-xs transition-colors cursor-pointer"
+            title="Uji respon darurat BMKG: membunyikan sirine dan menghitung rute evakuasi dari posisi riil Anda"
           >
-            {userLocation.isRealGps ? 'Ubah Lokasi' : 'Gunakan GPS Asli'}
+            Uji Respon BMKG
           </button>
         </div>
-
-        {/* Seismic Feed & Automatic Alarm Status */}
-        <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-red-100 text-red-600 flex items-center justify-center shrink-0">
-              <Radio className="w-4 h-4 animate-pulse" />
-            </div>
-            <div>
-              <div className="flex items-center gap-1.5 flex-wrap">
-                <span className="font-extrabold text-xs text-slate-900">Sumber Data Gempa</span>
-              </div>
-              <div className="flex items-center gap-2 mt-1 text-[11px] text-slate-500 flex-wrap">
-                <span className="flex items-center gap-1 font-semibold text-blue-700">
-                  <span className="w-1.5 h-1.5 rounded-full bg-blue-600"></span>
-                  BMKG {sourceLabel(networkStatuses?.BMKG)}
-                </span>
-                <span className="text-slate-300">•</span>
-                <span className="flex items-center gap-1 font-semibold text-emerald-700">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>
-                  USGS {sourceLabel(networkStatuses?.USGS)}
-                </span>
-                <span className="text-slate-300">•</span>
-                <span className="flex items-center gap-1 font-semibold text-purple-700">
-                  <span className="w-1.5 h-1.5 rounded-full bg-purple-600"></span>
-                  EMSC {sourceLabel(networkStatuses?.EMSC)}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2 shrink-0">
-            {onSyncRealFeeds && (
-              <button
-                id="btn-beranda-sync-real-feeds"
-                onClick={() => onSyncRealFeeds()}
-                disabled={isSyncingFeeds}
-                className="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
-                title="Tarik data gempa asli terbaru dari sensor BMKG, USGS, dan EMSC"
-              >
-                <RefreshCw className={`w-3.5 h-3.5 ${isSyncingFeeds ? 'animate-spin' : ''}`} />
-                <span className="hidden sm:inline">{isSyncingFeeds ? 'Menyinkronkan...' : 'Sinkronkan'}</span>
-              </button>
-            )}
-
-            <button
-              id="btn-simulate-incoming-seismic-bmkg"
-              onClick={() => onSimulateIncomingAlert('BMKG')}
-              className="px-3 py-1.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 font-bold text-xs shrink-0 transition-colors cursor-pointer"
-              title="Uji respon darurat BMKG: membunyikan sirine dan menghitung rute evakuasi dari posisi riil Anda"
-            >
-              Uji Respon BMKG
-            </button>
-          </div>
-        </div>
       </div>
-      {/* 1. HERO EARTHQUAKE CARD */}
-      {!earthquake && (
-        <div role="status" className="rounded-2xl bg-white border border-slate-200 shadow-sm p-6 sm:p-7 flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <h1 className="text-xl font-black text-slate-900">
-              {isSyncingFeeds || !checked ? 'Mengambil data gempa' : connected > 0 ? 'Sumber tersambung, belum ada gempa' : 'Data gempa tidak bisa diambil'}
-            </h1>
-            <p className="text-sm text-slate-600 mt-1">
-              {isSyncingFeeds || !checked
-                ? 'Menghubungi BMKG, USGS, dan EMSC.'
-                : connected > 0
-                ? 'Belum ada laporan gempa yang diterima dari sumber yang tersambung.'
-                : 'BMKG, USGS, dan EMSC tidak bisa dihubungi. Periksa koneksi internet Anda.'}
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-3">
-            {onSyncRealFeeds && (
-              <button
-                onClick={() => onSyncRealFeeds()}
-                disabled={isSyncingFeeds}
-                className="min-h-11 px-5 rounded-xl bg-slate-900 text-white text-sm font-bold cursor-pointer disabled:opacity-50"
-              >
-                Coba Lagi
-              </button>
-            )}
-            <button onClick={onPlayAlarm} className="min-h-11 px-5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-bold cursor-pointer">
-              {isAlarmPlaying ? 'Hentikan Alarm' : 'Putar Alarm Manual'}
-            </button>
-          </div>
-        </div>
-      )}
 
-      {earthquake && statement && (
-      <div className="relative overflow-hidden rounded-2xl bg-white border border-slate-200 shadow-sm">
-        <div className={`${tone} px-6 py-4 text-white`}>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5 flex-wrap">
-              <span className="p-1.5 rounded-lg bg-white/20">
-                <AlertTriangle className="w-5 h-5 text-white" />
-              </span>
-              <span className="font-extrabold text-sm sm:text-base tracking-wider uppercase">
-                {earthquake.isDrill ? 'Simulasi latihan' : onClearSelection ? 'Gempa dipilih' : 'Gempa terkini'}
-              </span>
-              <span className="bg-white/20 text-white text-xs px-2.5 py-0.5 rounded-full font-bold">
-                {earthquake.waktuRelatif}
-              </span>
+      {/* DATA SOURCES */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+        {(['BMKG', 'USGS', 'EMSC'] as const).map((source) => {
+          const status = networkStatuses?.[source];
+          const state = status?.online ? 'online' : status?.lastSynced ? 'offline' : 'checking';
+          return (
+            <div key={source} className={`${CARD} px-4 py-3 flex items-center justify-between gap-3`}>
+              <div className="min-w-0">
+                <p className="font-extrabold text-sm text-white">{SOURCE_NAMES[source]}</p>
+                <p className="text-xs text-slate-300">
+                  {state === 'online' ? 'Tersambung' : state === 'offline' ? 'Terputus' : 'Memeriksa'}
+                </p>
+              </div>
+              <div className="flex items-center gap-2.5 shrink-0">
+                {state === 'online' && (
+                  <span className="px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-200 text-xs font-bold">
+                    {sourceLabel(status)}
+                  </span>
+                )}
+                {state === 'online' ? (
+                  <CheckCircle2 className="w-6 h-6 text-emerald-400" aria-label="Tersambung" />
+                ) : state === 'offline' ? (
+                  <XCircle className="w-6 h-6 text-red-400" aria-label="Terputus" />
+                ) : (
+                  <Loader2 className="w-6 h-6 text-slate-300 animate-spin" aria-label="Memeriksa" />
+                )}
+              </div>
             </div>
+          );
+        })}
+      </div>
 
-            <div className="flex items-center gap-3 text-xs font-medium flex-wrap">
-              <span>Sumber: {earthquake.sumber}</span>
-              {onClearSelection && (
-                <button onClick={onClearSelection} className="min-h-11 px-3 rounded-xl bg-white text-slate-900 font-bold cursor-pointer">
-                  Kembali ke gempa terbaru
+      {/* LATEST QUAKE + LOCATION + ELEVATION */}
+      <div className="grid grid-cols-1 xl:grid-cols-3 gap-5">
+        <div className="xl:col-span-2">
+          {!earthquake && (
+            <div role="status" className={`${CARD} p-6 sm:p-7 flex flex-wrap items-center justify-between gap-4 h-full`}>
+              <div>
+                <h2 className="text-xl font-black text-white">
+                  {isSyncingFeeds || !checked ? 'Mengambil data gempa' : connected > 0 ? 'Sumber tersambung, belum ada gempa' : 'Data gempa tidak bisa diambil'}
+                </h2>
+                <p className="text-sm text-slate-300 mt-1">
+                  {isSyncingFeeds || !checked
+                    ? 'Menghubungi BMKG, USGS, dan EMSC.'
+                    : connected > 0
+                    ? 'Belum ada laporan gempa yang diterima dari sumber yang tersambung.'
+                    : 'BMKG, USGS, dan EMSC tidak bisa dihubungi. Periksa koneksi internet Anda.'}
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-3">
+                {onSyncRealFeeds && (
+                  <button
+                    onClick={() => onSyncRealFeeds()}
+                    disabled={isSyncingFeeds}
+                    className={SECONDARY_BTN}
+                  >
+                    Coba Lagi
+                  </button>
+                )}
+                <button onClick={onPlayAlarm} className="min-h-11 px-5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-bold cursor-pointer">
+                  {isAlarmPlaying ? 'Hentikan Alarm' : 'Putar Alarm Manual'}
                 </button>
-              )}
+              </div>
             </div>
-          </div>
-          {checked && connected === 0 && !earthquake.isDrill && (
-            <p role="status" className="mt-2 text-xs font-bold">
-              Semua sumber terputus. Ini data tersimpan terakhir, bukan kondisi sekarang.
-            </p>
+          )}
+
+          {earthquake && statement && (
+            <section className={`${CARD} overflow-hidden h-full`} aria-label="Gempa terkini">
+              <div className="px-5 py-4 border-b border-line flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5 flex-wrap">
+                  <Activity className="w-5 h-5 text-red-400" />
+                  <h2 className="font-extrabold text-base text-white">
+                    {earthquake.isDrill ? 'Simulasi latihan' : onClearSelection ? 'Gempa dipilih' : 'Gempa terkini'}
+                  </h2>
+                  <span className="bg-panel-raised text-slate-200 text-xs px-2.5 py-0.5 rounded-full font-bold">
+                    {earthquake.waktuRelatif}
+                  </span>
+                </div>
+                <div className="flex items-center gap-3 text-xs font-medium text-slate-300 flex-wrap">
+                  <span>Sumber: {earthquake.sumber}</span>
+                  {onClearSelection && (
+                    <button onClick={onClearSelection} className="min-h-11 px-3 rounded-xl bg-white text-ink font-bold cursor-pointer">
+                      Kembali ke gempa terbaru
+                    </button>
+                  )}
+                </div>
+              </div>
+              {checked && connected === 0 && !earthquake.isDrill && (
+                <p role="status" className="px-5 py-2.5 bg-amber-500/10 border-b border-amber-400/30 text-xs font-bold text-amber-200">
+                  Semua sumber terputus. Ini data tersimpan terakhir, bukan kondisi sekarang.
+                </p>
+              )}
+
+              <div className="p-5 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] gap-5">
+                {/* Facts and actions */}
+                <div className="space-y-4">
+                  <div className="flex items-start gap-4">
+                    <div className={`w-24 h-24 rounded-2xl ${tone} flex flex-col items-center justify-center shrink-0`}>
+                      <span className="text-xs font-bold">Magnitudo</span>
+                      <span className="text-4xl font-black tracking-tight">{earthquake.magnitudo}</span>
+                    </div>
+                    <h3 className="text-lg sm:text-xl font-black text-white tracking-tight leading-tight pt-1 min-w-0">
+                      {earthquake.lokasi}
+                    </h3>
+                  </div>
+
+                  <ul className="space-y-2 text-sm text-slate-200">
+                    <li className="flex items-start gap-2.5">
+                      <MapPin className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
+                      <span>Koordinat: {earthquake.koordinat}</span>
+                    </li>
+                    <li className="flex items-start gap-2.5">
+                      <Mountain className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
+                      <span>Kedalaman {earthquake.kedalaman}</span>
+                    </li>
+                    <li className="flex items-start gap-2.5">
+                      <Clock className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
+                      <span>{earthquake.waktu}</span>
+                    </li>
+                    <li className="flex items-start gap-2.5">
+                      <Crosshair className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
+                      <span>
+                        <span className="font-bold text-white">
+                          {distanceFromUser(earthquake) === null
+                            ? 'Jarak belum bisa dihitung'
+                            : `Jarak dari Anda: ± ${distanceFromUser(earthquake)} km`}
+                        </span>
+                        <span className="text-slate-300"> ({userLocation.nama})</span>
+                      </span>
+                    </li>
+                  </ul>
+
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <button
+                      id="btn-play-alarm-hero"
+                      onClick={onPlayAlarm}
+                      className={`flex-1 min-w-48 min-h-12 flex items-center justify-center gap-2.5 px-5 rounded-xl font-black text-sm transition-colors cursor-pointer ${
+                        isAlarmPlaying
+                          ? 'bg-amber-700 hover:bg-amber-800 text-white animate-pulse'
+                          : 'bg-red-600 hover:bg-red-700 text-white'
+                      }`}
+                    >
+                      <Volume2 className="w-5 h-5" />
+                      <span>{isAlarmPlaying ? 'Hentikan Alarm' : 'Putar Alarm Sekarang'}</span>
+                    </button>
+                    {earthquake.shakemapUrl && (
+                      <a
+                        href={earthquake.shakemapUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className={SECONDARY_BTN}
+                        title="Lihat Shakemap BMKG Resmi"
+                      >
+                        <ImageIcon className="w-4 h-4" />
+                        <span>Shakemap BMKG</span>
+                      </a>
+                    )}
+                    <button
+                      id="btn-share-alert-hero"
+                      onClick={onShareAlert}
+                      className={SECONDARY_BTN}
+                      title="Bagikan informasi darurat"
+                    >
+                      <Share2 className="w-4 h-4" />
+                      <span>Bagikan Info</span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* Epicentre map */}
+                <EarthquakeLeafletMiniMap
+                  earthquake={earthquake}
+                  userLocation={userLocation}
+                  showUser={!userLocation.isPlaceholder}
+                  dark
+                  heightClassName="h-64 lg:h-full lg:min-h-72 w-full"
+                />
+              </div>
+
+              <div className="px-5 pb-5">
+                <div
+                  className={`p-4 rounded-2xl border flex items-start gap-3 ${
+                    earthquake.potensiTsunami
+                      ? 'bg-red-500/10 border-red-400/40 text-red-50'
+                      : 'bg-panel-raised border-line text-slate-100'
+                  }`}
+                >
+                  <AlertTriangle className={`w-5 h-5 shrink-0 mt-0.5 ${earthquake.potensiTsunami ? 'text-red-300' : 'text-slate-300'}`} />
+                  <p className="text-sm leading-relaxed">
+                    <span className={`font-extrabold ${earthquake.potensiTsunami ? 'text-red-200' : 'text-white'}`}>
+                      {statement.title}:{' '}
+                    </span>
+                    <span>{statement.detail}</span>
+                  </p>
+                </div>
+              </div>
+            </section>
           )}
         </div>
 
-        {/* Card Body */}
-        <div className="p-6 sm:p-7">
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-            {/* Left: Magnitude & Location */}
-            <div className="flex items-start sm:items-center gap-5">
-              <div className={`w-20 h-20 sm:w-24 sm:h-24 rounded-2xl ${tone} text-white flex flex-col items-center justify-center shrink-0`}>
-                <span className="text-[11px] font-bold uppercase tracking-widest">Magnitudo</span>
-                <span className="text-3xl sm:text-4xl font-black tracking-tight">{earthquake.magnitudo}</span>
-              </div>
-
-              <div>
-                <div className="text-xs font-extrabold text-slate-600 uppercase tracking-wider mb-1">
-                  Kedalaman {earthquake.kedalaman} • {earthquake.waktu}
-                </div>
-                <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight leading-tight">
-                  {earthquake.lokasi}
-                </h1>
-                <p className="text-xs sm:text-sm text-slate-500 mt-1 font-medium flex items-center gap-2 flex-wrap">
-                  <span className="flex items-center gap-1">
-                    <MapPin className="w-3.5 h-3.5 text-slate-400" />
-                    <span>Koordinat: {earthquake.koordinat}</span>
-                  </span>
-                  <span className="text-slate-300">•</span>
-                  <span className="font-bold text-slate-700">
-                    {distanceFromUser(earthquake) === null
-                      ? 'Jarak belum bisa dihitung'
-                      : `Jarak dari Anda: ± ${distanceFromUser(earthquake)} km`}
-                  </span>
-                  <span className="text-slate-300">•</span>
-                  <span className="text-blue-700 font-semibold">{userLocation.nama}</span>
-                </p>
-              </div>
+        <div className="space-y-5">
+          {/* Your location */}
+          <section className={`${CARD} p-5`} aria-label="Lokasi Anda">
+            <div className="flex items-center gap-2 mb-3">
+              <MapPin className="w-5 h-5 text-red-400" />
+              <h2 className="font-extrabold text-base text-white">Lokasi Anda</h2>
             </div>
-
-            {/* Right: Action Buttons */}
-            <div className="flex flex-wrap sm:flex-nowrap items-center gap-3">
-              {earthquake.shakemapUrl && (
-                <a
-                  href={earthquake.shakemapUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="flex items-center justify-center gap-1.5 px-3 py-3.5 rounded-2xl font-bold text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition-colors"
-                  title="Lihat Shakemap BMKG Resmi"
-                >
-                  <ImageIcon className="w-4 h-4 text-blue-600" />
-                  <span className="hidden sm:inline">Shakemap BMKG</span>
-                </a>
-              )}
-
+            <div className="rounded-xl bg-panel-raised p-4 space-y-3">
+              <div className="flex items-start gap-3">
+                {userLocation.isPlaceholder ? (
+                  <AlertTriangle className="w-8 h-8 text-red-400 shrink-0" />
+                ) : (
+                  <Crosshair className={`w-8 h-8 shrink-0 ${userLocation.isRealGps ? 'text-emerald-300' : 'text-slate-300'}`} />
+                )}
+                <div className="min-w-0">
+                  <p className="font-extrabold text-sm text-white">
+                    {userLocation.isPlaceholder ? 'GPS Belum Terhubung' : userLocation.isRealGps ? 'Sensor GPS Riil Terhubung' : 'Titik Pantau Pilihan'}
+                  </p>
+                  <p className="text-xs text-slate-300 mt-0.5 break-words">
+                    {userLocation.isPlaceholder ? 'Lokasi belum terbaca' : userLocation.nama}
+                  </p>
+                </div>
+                <span className={`ml-auto shrink-0 text-xs font-bold px-2 py-0.5 rounded-full ${zonePill}`}>
+                  {myElevation === null ? '? mdpl' : `${myElevation} mdpl`}
+                </span>
+              </div>
               <button
-                id="btn-play-alarm-hero"
-                onClick={onPlayAlarm}
-                className={`flex-1 sm:flex-none flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-2xl font-black text-sm tracking-wide transition-all shadow-lg cursor-pointer ${
-                  isAlarmPlaying
-                    ? 'bg-amber-600 hover:bg-amber-700 text-white shadow-amber-600/30 animate-pulse'
-                    : 'bg-red-600 hover:bg-red-700 text-white shadow-red-600/30'
+                id="btn-beranda-use-gps"
+                onClick={userLocation.isRealGps ? onOpenLocationModal : onUseRealGps}
+                className={`w-full min-h-11 px-3 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer ${
+                  userLocation.isRealGps
+                    ? 'border border-line bg-panel hover:bg-ink text-slate-100'
+                    : 'bg-red-600 hover:bg-red-700 text-white'
                 }`}
               >
-                <Volume2 className="w-5 h-5" />
-                <span>{isAlarmPlaying ? 'Hentikan Alarm' : 'Putar Alarm Sekarang'}</span>
-              </button>
-
-              <button
-                id="btn-share-alert-hero"
-                onClick={onShareAlert}
-                className="flex items-center justify-center gap-2 px-4 py-3.5 rounded-2xl font-bold text-sm bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition-colors cursor-pointer"
-                title="Bagikan informasi darurat"
-              >
-                <Share2 className="w-4 h-4" />
-                <span className="hidden sm:inline">Bagikan Info</span>
+                <Crosshair className="w-4 h-4" />
+                {userLocation.isRealGps ? 'Ubah Lokasi' : 'Gunakan GPS Asli'}
               </button>
             </div>
-          </div>
+          </section>
 
-          <div className={`mt-5 p-4 rounded-2xl border flex items-start gap-3 ${
-            earthquake.potensiTsunami
-              ? 'bg-red-50 border-red-200/80 text-red-950'
-              : 'bg-slate-50 border-slate-200 text-slate-800'
-          }`}>
-            <AlertTriangle className={`w-5 h-5 shrink-0 mt-0.5 ${earthquake.potensiTsunami ? 'text-red-600' : 'text-slate-500'}`} />
-            <p className="text-xs sm:text-sm leading-relaxed">
-              <span className={`font-extrabold ${earthquake.potensiTsunami ? 'text-red-700' : 'text-slate-800'}`}>
-                {statement.title}:{' '}
+          {/* Elevation */}
+          <section className={`${CARD} p-5`} aria-label="Elevasi saya">
+            <div className="flex items-center justify-between gap-2 mb-3">
+              <div className="flex items-center gap-2">
+                <Mountain className="w-5 h-5 text-red-400" />
+                <h2 className="font-extrabold text-base text-white">Elevasi</h2>
+              </div>
+              <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold ${zonePill}`}>
+                {zone === 'low' ? 'Zona Berisiko' : zone === 'high' ? 'Di atas 40 m' : 'Belum terbaca'}
               </span>
-              <span className="font-medium">{statement.detail}</span>
+            </div>
+            <div className="flex items-baseline gap-1.5">
+              <span className="text-4xl font-black text-white tracking-tight">{myElevation ?? '?'}</span>
+              <span className="text-sm font-bold text-slate-300">mdpl</span>
+            </div>
+            <p className="text-xs text-slate-300 mt-2 leading-relaxed">
+              {myElevation === null
+                ? 'Ketinggian belum bisa dipastikan. Jika Anda di pesisir dan gempa terasa kuat atau lama, langsung naik ke tempat tinggi.'
+                : myElevation < SAFE_ELEVATION_M
+                ? `Anda ${SAFE_ELEVATION_M - myElevation} m di bawah ambang aman 40 mdpl. Saat ada peringatan tsunami, segera naik.`
+                : 'Anda di atas ambang 40 mdpl. Tetap waspada gempa susulan.'}
             </p>
-          </div>
+            {myElevation !== null && (
+              <div className="mt-3 pt-3 border-t border-line">
+                <div className="flex justify-between text-xs font-bold text-slate-200 mb-1">
+                  <span>{myElevation} m saat ini</span>
+                  <span>Minimal 40 m</span>
+                </div>
+                <div className="w-full bg-ink h-2 rounded-full overflow-hidden">
+                  <div
+                    className={`h-full rounded-full ${zone === 'low' ? 'bg-red-500' : 'bg-emerald-500'}`}
+                    style={{ width: `${Math.min(Math.max(myElevation, 0) / SAFE_ELEVATION_M, 1) * 100}%` }}
+                  />
+                </div>
+              </div>
+            )}
+          </section>
         </div>
       </div>
-      )}
 
-      {/* 2. INTERACTIVE MAP PREVIEW CARD */}
-      <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
-        {/* Subheader tabs */}
-        <div className="p-4 sm:p-5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3 bg-slate-50/70">
+      {/* EVACUATION MAP */}
+      <section className={`${CARD} overflow-hidden`} aria-label="Peta evakuasi">
+        <div className="p-4 sm:p-5 border-b border-line flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="font-extrabold text-base text-slate-900">Peta Evakuasi & Ketinggian Darurat</h2>
-            <p className="text-xs text-slate-500">
+            <h2 className="font-extrabold text-base text-white">Peta Evakuasi &amp; Ketinggian Darurat</h2>
+            <p className="text-xs text-slate-300">
               {safePoint ? 'Visualisasi kontur elevasi dan rute ke titik aman' : 'Posisi Anda dan pusat gempa pada peta'}
             </p>
           </div>
 
           <div className="flex items-center gap-2 flex-wrap">
-            <div className="flex p-1 rounded-xl bg-slate-200/80 text-xs font-bold">
-              <button
-                onClick={() => setMapSubPreview('peta')}
-                className={`px-3 py-1.5 rounded-lg transition-all ${
-                  mapSubPreview === 'peta' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                Peta Evakuasi
-              </button>
-              <button
-                onClick={() => setMapSubPreview('elevasi')}
-                className={`px-3 py-1.5 rounded-lg transition-all ${
-                  mapSubPreview === 'elevasi' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                Elevasi
-              </button>
-              <button
-                onClick={() => setMapSubPreview('rute')}
-                className={`px-3 py-1.5 rounded-lg transition-all ${
-                  mapSubPreview === 'rute' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                Rute Aman
-              </button>
+            <div role="group" aria-label="Tampilan peta" className="flex p-1 rounded-xl bg-ink text-xs font-bold">
+              {([
+                ['peta', 'Peta Evakuasi'],
+                ['elevasi', 'Elevasi'],
+                ['rute', 'Rute Aman'],
+              ] as const).map(([id, label]) => (
+                <button
+                  key={id}
+                  onClick={() => setMapSubPreview(id)}
+                  aria-pressed={mapSubPreview === id}
+                  className={`min-h-11 px-3 rounded-lg transition-colors cursor-pointer ${
+                    mapSubPreview === id ? 'bg-panel-raised text-white' : 'text-slate-300 hover:text-white'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
             </div>
 
             <button
               onClick={() => onSelectTab('peta')}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-bold text-xs bg-red-50 text-red-600 hover:bg-red-100 border border-red-200 transition-colors"
+              className="min-h-11 flex items-center gap-1.5 px-3 rounded-xl font-bold text-xs border border-red-400/50 bg-red-500/10 text-red-200 hover:bg-red-500/20 transition-colors cursor-pointer"
             >
               <span>Buka Peta Penuh</span>
               <Maximize2 className="w-3.5 h-3.5" />
@@ -411,20 +480,19 @@ export const BerandaView: React.FC<BerandaViewProps> = ({
           </div>
         </div>
 
-        {/* Map Canvas Graphic Container */}
-        <div className="relative h-80 sm:h-96 w-full bg-slate-900 overflow-hidden select-none">
+        <div className="relative h-80 sm:h-96 w-full bg-ink overflow-hidden select-none">
           {mapSubPreview !== 'peta' && !safePoint ? (
             <div className="w-full h-full flex items-center justify-center p-6 text-center">
               <p className="max-w-md text-sm font-bold leading-relaxed text-white">{noSafePointMessage(higherGroundStatus)}</p>
             </div>
           ) : mapSubPreview === 'elevasi' && safePoint ? (
-            <div className="w-full h-full bg-slate-900 p-6 flex flex-col justify-between text-white relative">
-              <div className="flex items-center justify-between">
+            <div className="w-full h-full bg-ink p-6 flex flex-col justify-between text-white relative">
+              <div className="flex items-center justify-between gap-3">
                 <div>
-                  <div className="text-xs font-bold text-red-400 uppercase tracking-wider">Elevasi</div>
+                  <div className="text-xs font-bold text-red-300">Elevasi</div>
                   <h4 className="text-base font-extrabold text-white mt-0.5">Ketinggian Anda dan Tujuan</h4>
                 </div>
-                <div className="px-3 py-1 rounded-xl bg-red-500/20 text-red-300 border border-red-500/30 text-xs font-black">
+                <div className="px-3 py-1 rounded-xl bg-red-500/20 text-red-200 border border-red-500/30 text-xs font-black">
                   Kenaikan: {climbMetres(safePoint, myElevation) === null ? 'belum diketahui' : `+${climbMetres(safePoint, myElevation)} m`}
                 </div>
               </div>
@@ -441,18 +509,18 @@ export const BerandaView: React.FC<BerandaViewProps> = ({
                 </p>
               </div>
 
-              <div className="grid grid-cols-3 gap-3 pt-3 border-t border-slate-800 text-xs">
-                <div className="bg-slate-800/80 p-2.5 rounded-xl text-center">
-                  <div className="text-[10px] text-slate-400 font-bold uppercase">Posisi Sekarang</div>
-                  <div className="font-black text-red-400 mt-0.5">{myElevation === null ? '? mdpl' : `${myElevation} mdpl`}</div>
+              <div className="grid grid-cols-3 gap-3 pt-3 border-t border-line text-xs">
+                <div className="bg-panel-raised p-2.5 rounded-xl text-center">
+                  <div className="text-[11px] text-slate-300 font-bold">Posisi Sekarang</div>
+                  <div className="font-black text-red-300 mt-0.5">{myElevation === null ? '? mdpl' : `${myElevation} mdpl`}</div>
                 </div>
-                <div className="bg-slate-800/80 p-2.5 rounded-xl text-center">
-                  <div className="text-[10px] text-slate-400 font-bold uppercase">Target Ketinggian</div>
-                  <div className="font-black text-emerald-400 mt-0.5">{pointElevation(safePoint) ?? 'tidak tercantum'}</div>
+                <div className="bg-panel-raised p-2.5 rounded-xl text-center">
+                  <div className="text-[11px] text-slate-300 font-bold">Target Ketinggian</div>
+                  <div className="font-black text-emerald-300 mt-0.5">{pointElevation(safePoint) ?? 'tidak tercantum'}</div>
                 </div>
-                <div className="bg-slate-800/80 p-2.5 rounded-xl text-center">
-                  <div className="text-[10px] text-slate-400 font-bold uppercase">Jarak Tempuh</div>
-                  <div className="font-black text-slate-200 mt-0.5">{safePoint.jarakKm} km ({safePoint.waktuMenit} mnt)</div>
+                <div className="bg-panel-raised p-2.5 rounded-xl text-center">
+                  <div className="text-[11px] text-slate-300 font-bold">Jarak Tempuh</div>
+                  <div className="font-black text-slate-100 mt-0.5">{safePoint.jarakKm} km ({safePoint.waktuMenit} mnt)</div>
                 </div>
               </div>
             </div>
@@ -472,27 +540,24 @@ export const BerandaView: React.FC<BerandaViewProps> = ({
             />
           )}
         </div>
-      </div>
+      </section>
 
-      {/* 2.5. REAL SEISMIC NETWORK FEED - LATEST RECORDED EARTHQUAKES */}
+      {/* RECENT QUAKES FROM THE ACTIVE NETWORK */}
       {earthquakes && earthquakes.length > 0 && (
-        <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs space-y-4">
+        <section className={`${CARD} p-5 sm:p-6 space-y-4`} aria-label="Gempa dari jejaring seismik">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <div className="flex items-center gap-2">
-                <Radio className="w-4 h-4 text-red-600 animate-pulse" />
-                <h2 className="font-extrabold text-sm sm:text-base text-slate-900">
-                  Gempa Terkini dari Jejaring Seismik Aktif (BMKG, USGS, EMSC)
-                </h2>
-              </div>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <h2 className="font-extrabold text-sm sm:text-base text-white">
+                Gempa Terkini dari Jejaring Seismik Aktif (BMKG, USGS, EMSC)
+              </h2>
+              <p className="text-xs text-slate-300 mt-0.5">
                 Pilih salah satu laporan gempa untuk ditinjau pada peta.
               </p>
             </div>
 
             <button
               onClick={() => onSelectTab('riwayat')}
-              className="text-xs font-bold text-red-600 hover:text-red-700 flex items-center gap-1 shrink-0 self-start sm:self-auto cursor-pointer"
+              className="min-h-11 text-xs font-bold text-red-300 hover:text-red-200 flex items-center gap-1 shrink-0 self-start sm:self-auto cursor-pointer"
             >
               <span>Lihat Semua ({earthquakes.length})</span>
               <ChevronRight className="w-4 h-4" />
@@ -503,44 +568,40 @@ export const BerandaView: React.FC<BerandaViewProps> = ({
             {earthquakes.slice(0, 4).map((eq) => {
               const isSelected = eq.id === earthquake?.id;
               const distKm = distanceFromUser(eq);
-              const badgeClass =
-                eq.sumber === 'BMKG'
-                  ? 'bg-blue-100 text-blue-800'
-                  : eq.sumber === 'USGS'
-                  ? 'bg-emerald-100 text-emerald-800'
-                  : 'bg-purple-100 text-purple-800';
 
               return (
-                <div
+                <button
+                  type="button"
                   key={eq.id}
                   onClick={() => onSelectEarthquake && onSelectEarthquake(eq)}
-                  className={`p-3.5 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between ${
+                  aria-pressed={isSelected}
+                  className={`text-left p-3.5 rounded-2xl border transition-colors cursor-pointer flex flex-col justify-between ${
                     isSelected
-                      ? 'bg-red-50/70 border-red-300 ring-2 ring-red-500/20 shadow-xs'
-                      : 'bg-slate-50/70 hover:bg-slate-100/80 border-slate-200'
+                      ? 'bg-red-500/10 border-red-400/60'
+                      : 'bg-panel-raised hover:bg-ink border-line'
                   }`}
                 >
                   <div>
                     <div className="flex items-center justify-between gap-1.5 mb-2">
-                      <span className={`px-2 py-0.5 rounded-md text-[10px] font-black ${badgeClass}`}>
+                      <span className="px-2 py-0.5 rounded-md text-[11px] font-black bg-ink text-slate-100 border border-line">
                         {eq.sumber}
                       </span>
                       <span className={`px-2 py-0.5 rounded-lg text-xs font-black ${
                         eq.magnitudo >= 7.0
                           ? 'bg-red-600 text-white'
                           : eq.magnitudo >= 6.0
-                          ? 'bg-amber-500 text-white'
-                          : 'bg-slate-700 text-white'
+                          ? 'bg-amber-700 text-white'
+                          : 'bg-slate-600 text-white'
                       }`}>
                         M {eq.magnitudo}
                       </span>
                     </div>
 
-                    <div className="font-bold text-xs text-slate-900 line-clamp-2 leading-snug">
+                    <div className="font-bold text-xs text-white line-clamp-2 leading-snug">
                       {eq.lokasi}
                     </div>
 
-                    <div className="mt-2 text-[11px] text-slate-500 space-y-0.5">
+                    <div className="mt-2 text-[11px] text-slate-300 space-y-0.5">
                       <div className="flex items-center gap-1">
                         <Clock className="w-3 h-3 text-slate-400" />
                         <span>{eq.waktuRelatif}</span>
@@ -552,202 +613,80 @@ export const BerandaView: React.FC<BerandaViewProps> = ({
                     </div>
                   </div>
 
-                  <div className="mt-3 pt-2 border-t border-slate-200/60 flex items-center justify-between text-[11px]">
-                    <span className={`text-[10px] ${eq.potensiTsunami ? 'font-black text-red-700' : 'text-slate-600'}`}>
+                  <div className="mt-3 pt-2 border-t border-line flex items-center justify-between gap-2 text-[11px]">
+                    <span className={eq.potensiTsunami ? 'font-black text-red-300' : 'text-slate-300'}>
                       {tsunamiStatement(eq).title}
                     </span>
-
-                    <span className="font-bold text-slate-700 group-hover:underline">
+                    <span className="font-bold text-slate-100 shrink-0">
                       {isSelected ? 'Aktif Saat Ini' : 'Pilih'}
                     </span>
                   </div>
-                </div>
+                </button>
               );
             })}
           </div>
-        </div>
+        </section>
       )}
 
-      {/* 3. FOUR KEY METRIC CARDS - Exact match to screenshots */}
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-5">
-        {/* Metric 1: Elevasi Saya */}
-        <div className="p-6 rounded-2xl bg-white border border-slate-200 shadow-xs flex flex-col justify-between">
+      {/* NEAREST SAFE POINT + DRILL */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <section className={`${CARD} p-5 flex flex-col justify-between`} aria-label="Titik aman terdekat">
           <div>
-            <div className="flex items-center justify-between mb-3">
-              <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Elevasi Saya</span>
-              <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase ${
-                zone === 'low' ? 'bg-red-100 text-red-700' : zone === 'high' ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-700'
-              }`}>
-                {zone === 'low' ? 'Zona Berisiko' : zone === 'high' ? 'Di atas 40 m' : 'Belum terbaca'}
-              </span>
-            </div>
-            <div className="flex items-baseline gap-1.5">
-              <span className="text-4xl font-black text-slate-900 tracking-tight">{myElevation ?? '?'}</span>
-              <span className="text-sm font-bold text-slate-500">mdpl</span>
-            </div>
-            <p className="text-xs text-slate-600 mt-2 leading-relaxed">
-              {myElevation === null
-                ? 'Ketinggian belum bisa dipastikan. Jika Anda di pesisir dan gempa terasa kuat atau lama, langsung naik ke tempat tinggi.'
-                : myElevation < SAFE_ELEVATION_M
-                ? `Anda ${SAFE_ELEVATION_M - myElevation} m di bawah ambang aman 40 mdpl. Saat ada peringatan tsunami, segera naik.`
-                : 'Anda di atas ambang 40 mdpl. Tetap waspada gempa susulan.'}
-            </p>
-          </div>
-
-          {myElevation !== null && (
-            <div className="mt-4 pt-3 border-t border-slate-100">
-              <div className="flex justify-between text-[11px] font-bold text-slate-600 mb-1">
-                <span>{myElevation} m saat ini</span>
-                <span>Minimal 40 m</span>
-              </div>
-              <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
-                <div
-                  className={`h-full rounded-full ${zone === 'low' ? 'bg-red-500' : 'bg-emerald-600'}`}
-                  style={{ width: `${Math.min(Math.max(myElevation, 0) / SAFE_ELEVATION_M, 1) * 100}%` }}
-                />
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* Metric 2: Titik Aman Terdekat */}
-        <div className="p-6 rounded-2xl bg-white border border-slate-200 shadow-xs flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between mb-3">
-              <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
+            <div className="flex items-center justify-between gap-2 mb-3">
+              <h2 className="font-extrabold text-base text-white">
                 {safePoint?.jenis === 'perkiraan' ? 'Tanah Lebih Tinggi (Perkiraan)' : 'Titik Aman Terdekat'}
-              </span>
+              </h2>
               {!userLocation.isPlaceholder && safePoint && pointElevation(safePoint) && (
-                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase bg-emerald-100 text-emerald-800">
+                <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-200">
                   {pointElevation(safePoint)}
                 </span>
               )}
             </div>
             {userLocation.isPlaceholder ? (
-              <p className="text-xs text-slate-600 leading-relaxed">
+              <p className="text-sm text-slate-300 leading-relaxed">
                 Jarak belum bisa dihitung karena lokasi Anda belum terbaca.
               </p>
             ) : !safePoint ? (
-              <p className="text-xs font-bold text-slate-800 leading-relaxed">{noSafePointMessage(higherGroundStatus)}</p>
+              <p className="text-sm font-bold text-white leading-relaxed">{noSafePointMessage(higherGroundStatus)}</p>
             ) : (
               <>
                 <div className="flex items-baseline gap-1.5">
-                  <span className="text-4xl font-black text-slate-900 tracking-tight">{safePoint.jarakKm}</span>
-                  <span className="text-sm font-bold text-slate-500">km</span>
+                  <span className="text-4xl font-black text-white tracking-tight">{safePoint.jarakKm}</span>
+                  <span className="text-sm font-bold text-slate-300">km</span>
                 </div>
-                <div className="text-sm font-bold text-slate-800 mt-1">{safePoint.nama}</div>
-                <p className="text-xs text-slate-600 mt-1">
+                <div className="text-sm font-bold text-white mt-1">{safePoint.nama}</div>
+                <p className="text-xs text-slate-300 mt-1">
                   Sekitar {safePoint.waktuMenit} menit jalan kaki, dihitung dari jarak garis lurus. Lewat jalan bisa lebih lama.
                 </p>
                 <div className="mt-2">
-                  <SafePointSource point={safePoint} />
+                  <SafePointSource point={safePoint} onDark />
                 </div>
               </>
             )}
           </div>
 
-          <div className="mt-4 pt-3 border-t border-slate-100 space-y-2">
-            <GoogleMapsLink destination={userLocation.isPlaceholder ? undefined : safePoint} />
+          <div className="mt-4 pt-3 border-t border-line space-y-2">
+            <GoogleMapsLink destination={userLocation.isPlaceholder ? undefined : safePoint} onDark />
             <button
               onClick={userLocation.isPlaceholder ? onUseRealGps : () => onSelectTab('peta')}
-              className="w-full min-h-11 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+              className="w-full min-h-11 px-3 rounded-xl border border-emerald-400/40 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-100 font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
             >
               <span>{userLocation.isPlaceholder ? 'Gunakan GPS Asli' : safePoint ? 'Lihat Jalur di Peta' : 'Buka Peta'}</span>
               <ChevronRight className="w-4 h-4" />
             </button>
           </div>
-        </div>
+        </section>
 
-        {/* Metric 3: Panduan Singkat */}
-        <div className="p-6 rounded-2xl bg-white border border-slate-200 shadow-xs flex flex-col justify-between">
+        <section className="rounded-2xl border border-amber-400/40 bg-amber-950 p-5 flex flex-col justify-between" aria-label="Mode latihan">
           <div>
-            <div className="flex items-center justify-between mb-3">
-              <span className="text-xs font-bold uppercase tracking-wider text-slate-400">Panduan Singkat</span>
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-blue-100 text-blue-700">
-                4 Aturan
-              </span>
-            </div>
-            <div className="space-y-2 text-xs">
-              <div className="flex items-start gap-2 text-slate-700">
-                <span className="w-4 h-4 rounded-full bg-slate-100 text-slate-700 font-bold text-[10px] flex items-center justify-center shrink-0 mt-0.5">1</span>
-                <span>Jauhi pantai segera</span>
-              </div>
-              <div className="flex items-start gap-2 text-slate-700">
-                <span className="w-4 h-4 rounded-full bg-slate-100 text-slate-700 font-bold text-[10px] flex items-center justify-center shrink-0 mt-0.5">2</span>
-                <span>Cari tempat &ge; 40 mdpl</span>
-              </div>
-              <div className="flex items-start gap-2 text-slate-700">
-                <span className="w-4 h-4 rounded-full bg-slate-100 text-slate-700 font-bold text-[10px] flex items-center justify-center shrink-0 mt-0.5">3</span>
-                <span>Utamakan jalan kaki</span>
-              </div>
-              <div className="flex items-start gap-2 text-slate-700">
-                <span className="w-4 h-4 rounded-full bg-slate-100 text-slate-700 font-bold text-[10px] flex items-center justify-center shrink-0 mt-0.5">4</span>
-                <span>Pantau info resmi BMKG</span>
-              </div>
-            </div>
-          </div>
-
-          <div className="mt-4 pt-3 border-t border-slate-100">
-            <button
-              onClick={() => onSelectTab('panduan')}
-              className="w-full py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs flex items-center justify-center gap-1.5 transition-colors"
-            >
-              <span>Lihat Panduan Lengkap</span>
-              <ChevronRight className="w-4 h-4" />
-            </button>
-          </div>
-        </div>
-
-        {/* Metric 4: Status Sistem */}
-        <div className="p-6 rounded-2xl bg-white border border-slate-200 shadow-xs flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between mb-3">
-              <span className="text-xs font-bold uppercase tracking-wider text-slate-400">Status Sistem</span>
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-slate-100 text-slate-700">
-                {connected} dari 3 tersambung
-              </span>
-            </div>
-            <div className="space-y-2 text-xs">
-              {(['BMKG', 'USGS', 'EMSC'] as const).map((source) => {
-                const status = networkStatuses?.[source];
-                return (
-                  <div key={source} className="flex items-center justify-between">
-                    <span className="text-slate-600 font-medium">{source}</span>
-                    <span className={`font-bold flex items-center gap-1 ${status?.online ? 'text-emerald-700' : 'text-slate-600'}`}>
-                      <span className={`w-1.5 h-1.5 rounded-full ${status?.online ? 'bg-emerald-500' : 'bg-slate-400'}`}></span>
-                      {sourceLabel(status)}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="mt-4 pt-3 border-t border-slate-100">
-            <button
-              onClick={() => onSelectTab('status')}
-              className="w-full py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs flex items-center justify-center gap-1.5 transition-colors"
-            >
-              <span>Detail Status Sistem</span>
-              <ChevronRight className="w-4 h-4" />
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* 4. BOTTOM ACTION CARDS */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-        {/* Mode Latihan Card */}
-        <div className="p-6 rounded-2xl bg-amber-700 text-white border border-amber-600 shadow-sm flex flex-col justify-between">
-          <div>
-            <div className="flex items-center gap-2 text-amber-200 text-xs font-bold uppercase tracking-wider mb-2">
+            <div className="flex items-center gap-2 text-amber-200 text-xs font-bold mb-2">
               <BellRing className="w-4 h-4" />
-              <span>Simulasi & Kesiapan</span>
+              <span>Simulasi &amp; Kesiapan</span>
             </div>
-            <h3 className="text-xl font-extrabold tracking-tight leading-snug">
-              Uji Alarm & Latihan Evakuasi Mandiri
-            </h3>
-            <p className="text-xs text-amber-100 mt-2 leading-relaxed">
+            <h2 className="text-xl font-extrabold tracking-tight leading-snug text-white">
+              Uji Alarm &amp; Latihan Evakuasi Mandiri
+            </h2>
+            <p className="text-sm text-amber-100 mt-2 leading-relaxed">
               Latih reflek evakuasi Anda dan keluarga dengan membunyikan simulasi sirine bahaya tanpa memicu panik.
             </p>
           </div>
@@ -755,37 +694,59 @@ export const BerandaView: React.FC<BerandaViewProps> = ({
             <button
               id="btn-beranda-start-drill"
               onClick={() => onSelectTab('latihan')}
-              className="min-h-[44px] py-2.5 px-5 rounded-xl bg-white text-amber-900 font-extrabold text-xs hover:bg-amber-50 transition-colors shadow-xs"
+              className="min-h-11 py-2.5 px-5 rounded-xl bg-white text-amber-950 font-extrabold text-xs hover:bg-amber-50 transition-colors cursor-pointer"
             >
               Buka Mode Latihan
             </button>
           </div>
-        </div>
+        </section>
+      </div>
 
-        {/* SOS Otomatis Card */}
-        <div className="p-6 rounded-2xl bg-slate-900 text-white border border-slate-800 shadow-sm flex flex-col justify-between">
+      {/* SOS, CONTACTS, TIPS */}
+      <div className={`grid grid-cols-1 gap-5 ${safetyActive ? 'lg:grid-cols-2' : 'lg:grid-cols-3'}`}>
+        {!safetyActive && <div>{safetyBanner}</div>}
+
+        <section className={`${CARD} p-5 flex flex-col justify-between gap-4`} aria-label="Kontak darurat">
           <div>
-            <div className="flex items-center gap-2 text-slate-400 text-xs font-bold uppercase tracking-wider mb-2">
-              <PhoneCall className="w-4 h-4" />
-              <span>Jalur Komunikasi Darurat</span>
+            <div className="flex items-center gap-2 mb-2">
+              <PhoneCall className="w-5 h-5 text-red-400" />
+              <h2 className="font-extrabold text-base text-white">Kontak Darurat</h2>
             </div>
-            <h3 className="text-xl font-extrabold tracking-tight leading-snug">
-              Kontak Darurat & Broadcast Posisi
-            </h3>
-            <p className="text-xs text-slate-300 mt-2 leading-relaxed">
-              Daftarkan nomor telepon keluarga dan instansi SAR untuk pengiriman koordinat otomatis saat peringatan aktif.
+            <p className="text-sm text-slate-300 leading-relaxed">
+              {contactCount === undefined
+                ? 'Atur kontak Anda untuk menerima notifikasi SOS.'
+                : contactCount === 0
+                ? 'Belum ada kontak. Tambahkan keluarga atau instansi SAR agar SOS punya tujuan.'
+                : `${contactCount} kontak terdaftar untuk menerima koordinat Anda saat SOS dikirim.`}
             </p>
           </div>
-          <div className="mt-5">
-            <button
-              id="btn-beranda-open-contacts"
-              onClick={() => onSelectTab('pengaturan')}
-              className="min-h-[44px] py-2.5 px-5 rounded-xl bg-white text-slate-900 font-extrabold text-xs hover:bg-slate-100 transition-colors shadow-xs"
-            >
-              Atur Kontak Darurat
-            </button>
+          <button
+            id="btn-beranda-open-contacts"
+            onClick={() => onSelectTab('pengaturan')}
+            className={`${SECONDARY_BTN} w-full`}
+          >
+            Atur Kontak
+          </button>
+        </section>
+
+        <section className={`${CARD} p-5 flex flex-col justify-between gap-4`} aria-label="Tips kesiapsiagaan">
+          <div>
+            <div className="flex items-center gap-2 mb-2">
+              <Lightbulb className="w-5 h-5 text-amber-300" />
+              <h2 className="font-extrabold text-base text-white">Tips Kesiapsiagaan</h2>
+            </div>
+            <ol className="space-y-1.5 text-sm text-slate-200 list-decimal pl-5">
+              <li>Jauhi pantai segera</li>
+              <li>Cari tempat &ge; 40 mdpl</li>
+              <li>Utamakan jalan kaki</li>
+              <li>Pantau info resmi BMKG</li>
+            </ol>
           </div>
-        </div>
+          <button onClick={() => onSelectTab('panduan')} className={`${SECONDARY_BTN} w-full`}>
+            <span>Lihat Panduan Lengkap</span>
+            <ChevronRight className="w-4 h-4" />
+          </button>
+        </section>
       </div>
     </div>
   );
