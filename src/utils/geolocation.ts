@@ -111,10 +111,16 @@ export async function getRealDeviceLocation(): Promise<GpsDetectionResult> {
 
         resolve({ location });
       },
-      (err) => {
+      async (err) => {
         let message = t('Gagal mengakses GPS perangkat.');
         if (err.code === 1) {
-          message = t('Izin akses lokasi ditolak oleh pengguna.');
+          // Chrome and Edge also report code 1 when the operating system's location service is off,
+          // so the stored permission tells the two causes apart.
+          const state = await navigator.permissions?.query({ name: 'geolocation' }).then((p) => p.state).catch(() => undefined);
+          message =
+            state === 'denied'
+              ? t('Izin lokasi diblokir untuk situs ini. Klik ikon gembok di sebelah alamat situs, ubah Lokasi menjadi Izinkan, lalu muat ulang halaman.')
+              : t('Situs ini sudah boleh memakai lokasi, tetapi perangkat menolak memberikannya. Nyalakan layanan lokasi di perangkat (Windows: Pengaturan, Privasi, Lokasi, dan izinkan aplikasi desktop), lalu coba lagi.');
         } else if (err.code === 2) {
           message = t('Sinyal GPS tidak tersedia atau perangkat sedang offline.');
         } else if (err.code === 3) {
