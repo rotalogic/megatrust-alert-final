@@ -75,8 +75,30 @@ export async function getRealDeviceLocation(): Promise<GpsDetectionResult> {
       return;
     }
 
-    navigator.geolocation.getCurrentPosition(
-      async (pos) => {
+    // The first fix is often a coarse Wi-Fi or cell guess. Keep listening for a few seconds
+    // and use the sharpest reading, so the pin lands where the person actually is.
+    const wanted = 40;
+    const patienceMs = 10000;
+    let best: GeolocationPosition | null = null;
+    let finished = false;
+    let watchId = 0;
+    let timer = 0;
+
+    const finish = (action: () => void) => {
+      if (finished) return;
+      finished = true;
+      navigator.geolocation.clearWatch(watchId);
+      clearTimeout(timer);
+      action();
+    };
+
+    const onPosition = (pos: GeolocationPosition) => {
+      if (!best || pos.coords.accuracy < best.coords.accuracy) best = pos;
+      if (pos.coords.accuracy <= wanted) finish(() => accept(pos));
+    };
+
+    const accept = async (pos: GeolocationPosition) => {
+      {
         const { latitude, longitude, accuracy } = pos.coords;
 
         // The device's altitude is measured from the WGS84 ellipsoid, not sea level, so it is not used.
@@ -110,8 +132,13 @@ export async function getRealDeviceLocation(): Promise<GpsDetectionResult> {
         }
 
         resolve({ location });
-      },
-      async (err) => {
+      }
+    };
+
+    const onError = async (err: GeolocationPositionError) => {
+      // A usable reading already arrived, so a later hiccup does not matter.
+      if (best) return finish(() => accept(best!));
+      {
         let message = t('Gagal mengakses GPS perangkat.');
         if (err.code === 1) {
           // Chrome and Edge also report code 1 when the operating system's location service is off,
@@ -126,14 +153,19 @@ export async function getRealDeviceLocation(): Promise<GpsDetectionResult> {
         } else if (err.code === 3) {
           message = t('Waktu permintaan lokasi habis (timeout).');
         }
-        reject(new Error(message));
-      },
-      {
-        enableHighAccuracy: true,
-        timeout: 12000,
-        maximumAge: 0,
+        finish(() => reject(new Error(message)));
       }
-    );
+    };
+
+    watchId = navigator.geolocation.watchPosition(onPosition, onError, {
+      enableHighAccuracy: true,
+      timeout: 12000,
+      maximumAge: 0,
+    });
+    timer = window.setTimeout(() => {
+      if (best) finish(() => accept(best!));
+      else finish(() => reject(new Error(t('Waktu permintaan lokasi habis (timeout).'))));
+    }, patienceMs);
   });
 }
 

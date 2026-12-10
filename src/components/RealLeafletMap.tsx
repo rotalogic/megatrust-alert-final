@@ -165,6 +165,19 @@ export const RealLeafletMap: React.FC<RealLeafletMapProps> = ({
       layerGroup.addLayer(hazardCircle);
     }
 
+    // The GPS reading is only as sharp as its accuracy, so show how far off it could be.
+    if (userLocation.isRealGps && userLocation.accuracyMeters && userLocation.accuracyMeters > 30) {
+      const accuracyCircle = L.circle([userLocation.lat, userLocation.lng], {
+        radius: userLocation.accuracyMeters,
+        color: '#2563eb',
+        fillColor: '#3b82f6',
+        fillOpacity: 0.12,
+        weight: 1,
+        interactive: false,
+      });
+      layerGroup.addLayer(accuracyCircle);
+    }
+
     // 2. Safe Points (Titik Evakuasi)
     if (showSafePoints && safePoints.length > 0) {
       safePoints.forEach((sp) => {
@@ -413,10 +426,16 @@ export const RealLeafletMap: React.FC<RealLeafletMapProps> = ({
         routeCoordinates.forEach((c) => bounds.extend(c));
       }
       map.fitBounds(bounds, { padding: [55, 55], maxZoom: 15 });
+    } else if (userLocation.isRealGps && userLocation.accuracyMeters) {
+      // Zoom to match the reading: a sharp fix gets a close view, a coarse one shows its whole circle.
+      const accuracy = userLocation.accuracyMeters;
+      if (accuracy <= 60) map.setView([userLocation.lat, userLocation.lng], 17);
+      else if (accuracy <= 250) map.setView([userLocation.lat, userLocation.lng], 16);
+      else map.fitBounds(L.latLng(userLocation.lat, userLocation.lng).toBounds(accuracy * 2), { maxZoom: 15 });
     } else {
       map.panTo([userLocation.lat, userLocation.lng]);
     }
-  }, [userLocation.lat, userLocation.lng, selectedSafePoint?.id, selectedSafePoint?.lat, selectedSafePoint?.lng, showRoute, routeCoordinates]);
+  }, [userLocation.lat, userLocation.lng, userLocation.accuracyMeters, userLocation.isRealGps, selectedSafePoint?.id, selectedSafePoint?.lat, selectedSafePoint?.lng, showRoute, routeCoordinates]);
 
   // Recenter to user
   const handleRecenter = () => {
