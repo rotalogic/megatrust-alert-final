@@ -78,7 +78,10 @@ export async function getRealDeviceLocation(): Promise<GpsDetectionResult> {
     // The first fix is often a coarse Wi-Fi or cell guess. Keep listening for a few seconds
     // and use the sharpest reading, so the pin lands where the person actually is.
     const wanted = 40;
-    const patienceMs = 10000;
+    // A laptop can take a long time for its first reading, but once one arrives only a few more seconds are worth it.
+    const firstReadingMs = 25000;
+    const refineMs = 8000;
+    let lastError: GeolocationPositionError | null = null;
     let best: GeolocationPosition | null = null;
     // Some devices replay a position they stored earlier; it is only used when nothing fresher arrives.
     let replayed: GeolocationPosition | null = null;
@@ -95,7 +98,20 @@ export async function getRealDeviceLocation(): Promise<GpsDetectionResult> {
       action();
     };
 
+    const useBestSoFar = () => {
+      const pick = best ?? replayed;
+      if (pick) finish(() => accept(pick));
+      else failWith(lastError ?? { code: 3 } as GeolocationPositionError);
+    };
+
+    let refining = false;
     const onPosition = (pos: GeolocationPosition) => {
+      if (finished) return;
+      if (!refining) {
+        refining = true;
+        clearTimeout(timer);
+        timer = window.setTimeout(useBestSoFar, refineMs);
+      }
       if (Date.now() - pos.timestamp > freshMs) {
         replayed = pos;
         return;
@@ -142,37 +158,47 @@ export async function getRealDeviceLocation(): Promise<GpsDetectionResult> {
       }
     };
 
-    const onError = async (err: GeolocationPositionError) => {
-      // A usable reading already arrived, so a later hiccup does not matter.
-      if (best ?? replayed) return finish(() => accept((best ?? replayed)!));
-      {
-        let message = t('Gagal mengakses GPS perangkat.');
-        if (err.code === 1) {
-          // Chrome and Edge also report code 1 when the operating system's location service is off,
-          // so the stored permission tells the two causes apart.
-          const state = await navigator.permissions?.query({ name: 'geolocation' }).then((p) => p.state).catch(() => undefined);
-          message =
-            state === 'denied'
-              ? t('Izin lokasi diblokir untuk situs ini. Klik ikon gembok di sebelah alamat situs, ubah Lokasi menjadi Izinkan, lalu muat ulang halaman.')
-              : t('Situs ini sudah boleh memakai lokasi, tetapi perangkat menolak memberikannya. Nyalakan layanan lokasi di perangkat (Windows: Pengaturan, Privasi, Lokasi, dan izinkan aplikasi desktop), lalu coba lagi.');
-        } else if (err.code === 2) {
-          message = t('Sinyal GPS tidak tersedia atau perangkat sedang offline.');
-        } else if (err.code === 3) {
-          message = t('Waktu permintaan lokasi habis (timeout).');
-        }
-        finish(() => reject(new Error(message)));
+    const failWith = async (err: GeolocationPositionError) => {
+      let message = t('Gagal mengakses GPS perangkat.');
+      if (err.code === 1) {
+        // Chrome and Edge also report code 1 when the operating system's location service is off,
+        // so the stored permission tells the two causes apart.
+        const state = await navigator.permissions?.query({ name: 'geolocation' }).then((p) => p.state).catch(() => undefined);
+        message =
+          state === 'denied'
+            ? t('Izin lokasi diblokir untuk situs ini. Klik ikon gembok di sebelah alamat situs, ubah Lokasi menjadi Izinkan, lalu muat ulang halaman.')
+            : t('Situs ini sudah boleh memakai lokasi, tetapi perangkat menolak memberikannya. Nyalakan layanan lokasi di perangkat (Windows: Pengaturan, Privasi, Lokasi, dan izinkan aplikasi desktop), lalu coba lagi.');
+      } else if (err.code === 2) {
+        message = t('Sinyal GPS tidak tersedia atau perangkat sedang offline.');
+      } else if (err.code === 3) {
+        message = t('Waktu permintaan lokasi habis (timeout).');
       }
+      finish(() => reject(new Error(message)));
     };
 
+    // Slow or unavailable errors are not final while the other request may still answer.
+    const onError = (err: GeolocationPositionError) => {
+      if (finished) return;
+      if (err.code === 1) {
+        if (best ?? replayed) useBestSoFar();
+        else failWith(err);
+        return;
+      }
+      lastError = err;
+    };
+
+    // A quick network reading first, then the high-accuracy watch refines it.
+    navigator.geolocation.getCurrentPosition(onPosition, onError, {
+      enableHighAccuracy: false,
+      timeout: 20000,
+      maximumAge: 30000,
+    });
     watchId = navigator.geolocation.watchPosition(onPosition, onError, {
       enableHighAccuracy: true,
-      timeout: 12000,
+      timeout: 30000,
       maximumAge: 0,
     });
-    timer = window.setTimeout(() => {
-      if (best ?? replayed) finish(() => accept((best ?? replayed)!));
-      else finish(() => reject(new Error(t('Waktu permintaan lokasi habis (timeout).'))));
-    }, patienceMs);
+    timer = window.setTimeout(useBestSoFar, firstReadingMs);
   });
 }
 
