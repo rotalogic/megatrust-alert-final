@@ -80,6 +80,9 @@ export async function getRealDeviceLocation(): Promise<GpsDetectionResult> {
     const wanted = 40;
     const patienceMs = 10000;
     let best: GeolocationPosition | null = null;
+    // Some devices replay a position they stored earlier; it is only used when nothing fresher arrives.
+    let replayed: GeolocationPosition | null = null;
+    const freshMs = 2 * 60 * 1000;
     let finished = false;
     let watchId = 0;
     let timer = 0;
@@ -93,6 +96,10 @@ export async function getRealDeviceLocation(): Promise<GpsDetectionResult> {
     };
 
     const onPosition = (pos: GeolocationPosition) => {
+      if (Date.now() - pos.timestamp > freshMs) {
+        replayed = pos;
+        return;
+      }
       if (!best || pos.coords.accuracy < best.coords.accuracy) best = pos;
       if (pos.coords.accuracy <= wanted) finish(() => accept(pos));
     };
@@ -137,7 +144,7 @@ export async function getRealDeviceLocation(): Promise<GpsDetectionResult> {
 
     const onError = async (err: GeolocationPositionError) => {
       // A usable reading already arrived, so a later hiccup does not matter.
-      if (best) return finish(() => accept(best!));
+      if (best ?? replayed) return finish(() => accept((best ?? replayed)!));
       {
         let message = t('Gagal mengakses GPS perangkat.');
         if (err.code === 1) {
@@ -163,7 +170,7 @@ export async function getRealDeviceLocation(): Promise<GpsDetectionResult> {
       maximumAge: 0,
     });
     timer = window.setTimeout(() => {
-      if (best) finish(() => accept(best!));
+      if (best ?? replayed) finish(() => accept((best ?? replayed)!));
       else finish(() => reject(new Error(t('Waktu permintaan lokasi habis (timeout).'))));
     }, patienceMs);
   });

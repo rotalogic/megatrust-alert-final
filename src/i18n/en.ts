@@ -913,6 +913,8 @@ export const en: Record<string, string> = {
   "Pusat gempa di darat, {km} km {arah} {tempat}": "Epicenter inland, {km} km {arah} of {tempat}",
   "nama@email.com": "name@email.com",
   "Menyinkronkan...": "Syncing...",
+  "Posisi ini perkiraan dari jaringan, bisa meleset sekitar {akurasi}. Perangkat tanpa chip GPS (kebanyakan laptop) paling sering begini. Bila tidak sesuai, atur lokasi manual atau geser pin merah di peta.": "This position is a network estimate and may be off by about {akurasi}. Devices without a GPS chip (most laptops) often do this. If it is wrong, set the location by hand or drag the red pin on the map.",
+  "Atur lokasi manual": "Set location manually",
 };
 
 /** Texts that read the same in both languages (names, units, codes), so they need no entry above. */

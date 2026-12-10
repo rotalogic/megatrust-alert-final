@@ -29,6 +29,7 @@ import { GoogleMapsLink } from '../components/GoogleMapsLink';
 import { SafePointSource } from '../components/SafePointSource';
 import { tsunamiStatement } from '../../shared/quake';
 import { t } from '../i18n';
+import { LocationAccuracyNotice } from '../components/LocationAccuracyNotice';
 import { placeText, coordinateText } from '../utils/quakeText';
 
 /** One card style for the whole home screen: opaque navy, thin border, 16px radius (DESIGN.md). */
@@ -130,6 +131,8 @@ export const BerandaView: React.FC<BerandaViewProps> = ({
     <div className="space-y-5">
       {/* A running timer or a sent SOS must not be missed, so it leads the page. */}
       {safetyActive && safetyBanner}
+
+      <LocationAccuracyNotice location={userLocation} onSetManually={onOpenLocationModal} />
 
       {/* PAGE HEADER */}
       <div className="flex flex-wrap items-end justify-between gap-3">

@@ -26,6 +26,7 @@ import { lookupCoordinates } from '../utils/geolocation';
 import { GoogleMapsLink } from '../components/GoogleMapsLink';
 import { SafePointSource } from '../components/SafePointSource';
 import { t } from '../i18n';
+import { LocationAccuracyNotice } from '../components/LocationAccuracyNotice';
 
 interface PetaViewProps {
   initialSubTab?: MapSubTab;
@@ -137,6 +138,8 @@ export const PetaView: React.FC<PetaViewProps> = ({
 
   return (
     <div className="space-y-6">
+      {onOpenLocationModal && <LocationAccuracyNotice location={userLocation} onSetManually={onOpenLocationModal} />}
+
       {/* Subtab Navigation Pill Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3 bg-panel p-3 rounded-2xl border border-line shadow-xs">
         <div className="flex p-1 rounded-xl bg-panel-raised text-xs font-bold w-full sm:w-auto">

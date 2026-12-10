@@ -69,7 +69,27 @@ function AuthenticatedApp({ user, onLogout }: { user: SessionUser; onLogout: () 
   const [isAudioPlaying, setIsAudioPlaying] = useState(false);
 
   // App core data state
-  const [userLocation, setUserLocation] = useState<UserLocation>(initialUserLocation);
+  // The last position is the starting point, so the first screen is not a placeholder.
+  const [userLocation, setUserLocation] = useState<UserLocation>(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('megatrust_user_location') ?? 'null');
+      if (saved && typeof saved.lat === 'number' && typeof saved.lng === 'number') return saved as UserLocation;
+    } catch {
+      // unreadable saved position: start from the placeholder
+    }
+    return initialUserLocation;
+  });
+
+  /** A place picked by hand is remembered and is not replaced by the next automatic GPS read. */
+  const chooseLocation = (location: UserLocation) => {
+    const chosen = location.isRealGps ? location : { ...location, isManual: true };
+    setUserLocation(chosen);
+    try {
+      localStorage.setItem('megatrust_user_location', JSON.stringify(chosen));
+    } catch {
+      // the choice then lasts only until reload
+    }
+  };
   // Set by the user or an alarm; otherwise the latest report from the feed is shown.
   const [pickedEarthquake, setPickedEarthquake] = useState<Earthquake | null>(null);
 
@@ -215,18 +235,6 @@ function AuthenticatedApp({ user, onLogout }: { user: SessionUser; onLogout: () 
 
   // Auto-detect Real GPS and fetch live seismic feeds on launch
   useEffect(() => {
-    try {
-      const saved = localStorage.getItem('megatrust_user_location');
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (parsed && typeof parsed.lat === 'number') {
-          setUserLocation(parsed);
-        }
-      }
-    } catch {
-      // ignore
-    }
-
     handleSyncRealFeeds();
   }, []);
 
@@ -240,7 +248,7 @@ function AuthenticatedApp({ user, onLogout }: { user: SessionUser; onLogout: () 
     if (!('geolocation' in navigator)) return;
     const refresh = () => {
       const current = userLocationRef.current;
-      const pickedByHand = !current.isPlaceholder && !current.isRealGps;
+      const pickedByHand = current.isManual === true || (!current.isPlaceholder && !current.isRealGps);
       if (gpsBusy.current || document.hidden || pickedByHand) return;
       gpsBusy.current = true;
       getRealDeviceLocation()
@@ -432,7 +440,7 @@ function AuthenticatedApp({ user, onLogout }: { user: SessionUser; onLogout: () 
               higherGroundStatus={higherGroundStatus}
               selectedSafePoint={activeSafePoint}
               onSelectSafePoint={(sp) => setPickedSafePointId(sp.id)}
-              onUpdateUserLocation={(newLoc) => setUserLocation(newLoc)}
+              onUpdateUserLocation={chooseLocation}
               onOpenAlarm={handleToggleAlarm}
               onOpenLocationModal={() => setIsLocationModalOpen(true)}
               onUseRealGps={handleRequestRealGps}
@@ -540,7 +548,7 @@ function AuthenticatedApp({ user, onLogout }: { user: SessionUser; onLogout: () 
         isOpen={isLocationModalOpen}
         onClose={() => setIsLocationModalOpen(false)}
         currentLocation={userLocation}
-        onSelectLocation={setUserLocation}
+        onSelectLocation={chooseLocation}
       />
     </div>
   );

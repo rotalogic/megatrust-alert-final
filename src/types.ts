@@ -85,6 +85,8 @@ export interface UserLocation {
   elevasi: number;
   isRisky: boolean;
   isRealGps?: boolean;
+  /** Picked by hand (search, coordinates or the dragged pin). Kept across reloads and never replaced by an automatic GPS read. */
+  isManual?: boolean;
   accuracyMeters?: number;
   updatedAt?: string;
   recordedAt?: string;
