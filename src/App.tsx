@@ -6,7 +6,7 @@ import { seismicNetworkMonitor } from './utils/seismicMonitor';
 import { getCachedSeismicFeed, relativeToNow, LiveSeismicFeedResult } from './utils/realSeismicFeed';
 import { useAccountSettings } from './hooks/useAccountSettings';
 import { useSosTimer } from './hooks/useSosTimer';
-import { findTriggerQuakes, isSameEvent, pickHeadline, tsunamiStatement, QuakeMatch } from '../shared/quake';
+import { distanceKm, findTriggerQuakes, isSameEvent, pickHeadline, tsunamiStatement, QuakeMatch } from '../shared/quake';
 import { getRealDeviceLocation } from './utils/geolocation';
 import { getSafePointsForLocation, preferredSafePoint } from './utils/routeService';
 import { useHigherGround } from './hooks/useHigherGround';
@@ -227,15 +227,48 @@ function AuthenticatedApp({ user, onLogout }: { user: SessionUser; onLogout: () 
       // ignore
     }
 
-    if ('geolocation' in navigator) {
-      getRealDeviceLocation()
-        .then(({ location }) => setUserLocation(location))
-        .catch((err) => {
-          console.log('Background GPS acquisition:', err);
-        });
-    }
-
     handleSyncRealFeeds();
+  }, []);
+
+  // The saved position is only a starting point. Read the GPS again on launch, whenever the app
+  // comes back to the foreground, and every few minutes, so a trip to another city shows up
+  // without a reload. A place the person picked by hand is not overwritten.
+  const gpsBusy = useRef(false);
+  const userLocationRef = useRef(userLocation);
+  userLocationRef.current = userLocation;
+  useEffect(() => {
+    if (!('geolocation' in navigator)) return;
+    const refresh = () => {
+      const current = userLocationRef.current;
+      const pickedByHand = !current.isPlaceholder && !current.isRealGps;
+      if (gpsBusy.current || document.hidden || pickedByHand) return;
+      gpsBusy.current = true;
+      getRealDeviceLocation()
+        .then(({ location }) => {
+          const before = userLocationRef.current;
+          // Ignore a re-read of the same spot so the map is not re-centred for nothing.
+          const moved = distanceKm(before.lat, before.lng, location.lat, location.lng) * 1000;
+          if (before.isPlaceholder || !before.isRealGps || moved > Math.max(50, location.accuracyMeters ?? 0)) {
+            setUserLocation(location);
+          }
+        })
+        .catch((err) => console.log('Background GPS acquisition:', err))
+        .finally(() => {
+          gpsBusy.current = false;
+        });
+    };
+    refresh();
+    const onVisible = () => {
+      if (!document.hidden) refresh();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('online', refresh);
+    const every = setInterval(refresh, 5 * 60 * 1000);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('online', refresh);
+      clearInterval(every);
+    };
   }, []);
 
   const handleToggleAlarm = () => {
